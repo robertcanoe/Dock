@@ -35,10 +35,6 @@ jobs:
           xcodebuild -version
           echo "SIMULATOR_ID=$(.github/scripts/pick-simulator.py)" >> "$GITHUB_ENV"
 
-      # Arrancar el simulador tarda minutos: se hace en paralelo a la compilación.
-      - name: Arrancar simulador
-        run: xcrun simctl boot "$SIMULATOR_ID"
-
       - name: Compilar
         run: |
           set -o pipefail
