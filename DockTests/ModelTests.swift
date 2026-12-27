@@ -1,0 +1,53 @@
+import Foundation
+import Testing
+@testable import Dock
+
+struct ModelTests {
+    @Test func batteryLevelIsClampedToPercentage() {
+        #expect(BatteryInfo(level: 140).level == 100)
+        #expect(BatteryInfo(level: -1).level == 0)
+    }
+
+    @Test func lowBatteryIsNotReportedWhileCharging() {
+        #expect(BatteryInfo(level: 15, state: .unplugged).isLow)
+        #expect(!BatteryInfo(level: 15, state: .charging).isLow)
+        #expect(!BatteryInfo(level: 21, state: .unplugged).isLow)
+    }
+
+    @Test func updateStatusComparesInstalledWithLatest() {
+        var device = Device(type: .iPad, name: "Mi iPad")
+        #expect(device.updateStatus == .notConfigured)
+
+        device.installedVersion = "27.2"
+        #expect(device.updateStatus == .unknown)
+
+        device.update = UpdateInfo(latestVersion: "27.3.1")
+        #expect(device.updateStatus == .available("27.3.1"))
+        #expect(device.hasPendingUpdate)
+
+        device.installedVersion = "27.3.1"
+        #expect(device.updateStatus == .upToDate)
+        #expect(!device.hasPendingUpdate)
+    }
+
+    @Test func newerInstalledVersionCountsAsUpToDate() {
+        // Una beta instalada puede ir por delante de la última versión pública.
+        #expect(UpdateInfo(latestVersion: "27.3.1").status(installed: "27.4") == .upToDate)
+    }
+
+    @Test func computersDoNotTrackUpdates() {
+        #expect(Device(type: .computer, name: "PC Casa").updateStatus == nil)
+    }
+
+    @Test func devicesSurviveAJSONRoundTrip() throws {
+        let devices = DemoData.devices(now: Date(timeIntervalSince1970: 1_800_000_000))
+        let data = try JSONEncoder().encode(devices)
+        #expect(try JSONDecoder().decode([Device].self, from: data) == devices)
+    }
+
+    @Test func demoDataCoversEveryDeviceType() {
+        let devices = DemoData.devices()
+        #expect(Set(devices.map(\.type)) == Set(DeviceType.allCases))
+        #expect(Set(devices.map(\.id)).count == devices.count)
+    }
+}

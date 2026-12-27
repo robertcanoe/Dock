@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DERIVED_DATA: build/DerivedData
+
+jobs:
+  tests:
+    name: Tests · ${{ matrix.xcode }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - xcode: Xcode 26
+            runner: macos-26
+          - xcode: Xcode 27
+            runner: xcode-27
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Elegir simulador de iPhone
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          version = lambda key: tuple(map(int, re.findall(r"\d+", key.rsplit("iOS-", 1)[1])))
+          for key in sorted((k for k in runtimes if "iOS-" in k), key=version, reverse=True):
+              phones = [d for d in runtimes[key] if d["name"].startswith("iPhone")]
+              if phones:
+                  print("SIMULATOR_ID=" + phones[0]["udid"])
+                  print("::notice::Simulador:", phones[0]["name"], key.rsplit(".", 1)[1], file=sys.stderr)
+                  break
+          else:
+              sys.exit("No hay ningún simulador de iPhone disponible")
+          ' >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Dock.xcodeproj -scheme Dock \
+            -destination "id=$SIMULATOR_ID" \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO | tee build.log
+
+      - name: Ejecutar DockTests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Dock.xcodeproj -scheme Dock \
+            -destination "id=$SIMULATOR_ID" \
+            -derivedDataPath "$DERIVED_DATA" | tee test.log
+
+      - name: Anotar errores y avisos
+        if: always()
+        run: .github/scripts/annotate.sh build.log test.log
+
+  device-build:
+    name: Release para iPhone
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Compilar sin firmar
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Dock.xcodeproj -scheme Dock -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO | tee build.log
+
+      - name: Anotar errores y avisos
+        if: always()
+        run: .github/scripts/annotate.sh build.log

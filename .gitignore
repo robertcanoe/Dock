@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode: estado de usuario y productos de compilación
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcresult
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+
+# Firma y secretos: nunca deben subirse
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.p12
+*.cer
+Signing.local.xcconfig
+
+# Editores
+.vscode/
+.idea/
+*.swp
