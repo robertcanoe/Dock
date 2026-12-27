@@ -51,7 +51,7 @@ extension SmartHomeState {
     /// Luz que se ve ahora mismo, blanca o de color, o `nil` si está apagada.
     var light: LightColor? {
         guard kind == .light, isOnline, isOn == true else { return nil }
-        return color ?? LightColor(hue: 42, saturation: 0.35, brightness: brightness ?? 1)
+        return color ?? LightColor(hue: 45, saturation: 0.35, brightness: brightness ?? 1)
     }
 
     /// Brillo de 0 a 1.
