@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 
 @main
@@ -6,15 +5,8 @@ struct DockApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
-    @State private var model: DevicesViewModel
+    @State private var model = DevicesViewModel.shared
     @State private var navigator = Navigator()
-
-    init() {
-        let model = DevicesViewModel(isDemo: DemoMode.isEnabled, makeServices: DockServices.make)
-        _model = State(initialValue: model)
-        // Para la acción de Atajos, que se ejecuta sin interfaz.
-        AppDependencyManager.shared.add(dependency: model)
-    }
 
     var body: some Scene {
         WindowGroup {
@@ -46,4 +38,10 @@ struct DockApp: App {
             await model.checkForUpdatesInBackground()
         }
     }
+}
+
+extension DevicesViewModel {
+    /// La biblioteca de la app: la misma para la interfaz, las comprobaciones en segundo plano y la
+    /// acción de Atajos, que se ejecuta sin interfaz.
+    static let shared = DevicesViewModel(isDemo: DemoMode.isEnabled, makeServices: DockServices.make)
 }

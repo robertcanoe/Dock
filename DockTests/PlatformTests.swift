@@ -34,6 +34,21 @@ struct PlatformTests {
         }
     }
 
+    /// iOS fija el color de la app la primera vez que algo lo consulta. Si ocurre demasiado pronto al
+    /// arrancar, se queda con el azul estándar.
+    @MainActor
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func controlsUseTheAccentColorOfTheApp(style: UIUserInterfaceStyle) throws {
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        func components(_ color: UIColor) -> [CGFloat] {
+            var (red, green, blue) = (CGFloat.zero, CGFloat.zero, CGFloat.zero)
+            color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: nil)
+            return [red, green, blue].map { ($0 * 255).rounded() }
+        }
+        let accent = try #require(UIColor(named: "AccentColor"))
+        #expect(components(.tintColor) == components(accent))
+    }
+
     @Test func infoPlistExplainsEveryPermission() throws {
         let info = try #require(Bundle.main.infoDictionary)
         for key in ["NSBluetoothAlwaysUsageDescription", "NSLocalNetworkUsageDescription"] {

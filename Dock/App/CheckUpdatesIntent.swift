@@ -6,10 +6,11 @@ struct CheckUpdatesIntent: AppIntent {
     static let title: LocalizedStringResource = "Comprobar actualizaciones"
     static let description = IntentDescription("Mira si han salido versiones nuevas y te avisa si hay alguna.")
 
-    @Dependency private var model: DevicesViewModel
-
+    // `AppDependencyManager` serviría para pasar la biblioteca, pero al usarlo mientras arranca la app
+    // iOS pierde su color de acento.
+    @MainActor
     func perform() async throws -> some IntentResult {
-        await model.checkForUpdatesInBackground()
+        await DevicesViewModel.shared.checkForUpdatesInBackground()
         return .result()
     }
 }
