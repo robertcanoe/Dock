@@ -51,19 +51,35 @@ enum DemoData {
             name: "COROS Watch",
             modelName: "COROS PACE 3",
             installedVersion: "3.1808.0",
-            battery: BatteryInfo(level: 64, state: .unplugged, readAt: now.addingTimeInterval(-25 * minute)),
+            // El servicio de batería por Bluetooth da el nivel, pero no si el reloj está cargando.
+            battery: BatteryInfo(level: 64, readAt: now.addingTimeInterval(-25 * minute)),
             update: UpdateInfo(
                 latestVersion: "3.1908.0",
                 releaseDate: now.addingTimeInterval(-20 * day),
-                notesURL: URL(string: "https://support.coros.com/hc/en-us/articles/20087694119828"),
+                notesURL: CorosModel.pace3.releaseNotesURL,
                 highlights: [
                     "Climb Alerts are now available for cycling modes.",
                     "New power usage statistics in the battery widget."
                 ],
                 checkedAt: now.addingTimeInterval(-10 * minute)
+            ),
+            coros: CorosConfiguration(
+                model: .pace3,
+                watch: CorosConfiguration.LinkedWatch(id: watchPeripheral.id, name: watchPeripheral.name)
             )
         )
     }
+
+    /// Lo que encuentra el escáner de Bluetooth en el modo demo.
+    static func peripherals(includingAll: Bool) -> [NearbyPeripheral] {
+        [watchPeripheral]
+            + [NearbyPeripheral(id: id(11), name: "HRM-Dual", signal: -71, hasBatteryService: true)]
+            + (includingAll ? [NearbyPeripheral(id: id(12), name: "Altavoz salón", signal: -83)] : [])
+    }
+
+    private static let watchPeripheral = NearbyPeripheral(
+        id: id(10), name: "COROS PACE 3 7F3A21", signal: -52, isConnectedToPhone: true, hasBatteryService: true
+    )
 
     static func computer() -> Device {
         Device(id: id(4), type: .computer, name: "PC Casa", modelName: "Windows 11")

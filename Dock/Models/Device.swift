@@ -13,6 +13,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     var installedVersion: String?
     var battery: BatteryInfo?
     var update: UpdateInfo?
+    /// Solo en relojes COROS.
+    var coros: CorosConfiguration?
 
     init(
         id: UUID = UUID(),
@@ -22,7 +24,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         modelIdentifier: String? = nil,
         installedVersion: String? = nil,
         battery: BatteryInfo? = nil,
-        update: UpdateInfo? = nil
+        update: UpdateInfo? = nil,
+        coros: CorosConfiguration? = nil
     ) {
         self.id = id
         self.type = type
@@ -32,12 +35,22 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         self.installedVersion = installedVersion
         self.battery = battery
         self.update = update
+        self.coros = coros
+    }
+
+    /// De dónde sale la última versión de este dispositivo, o `nil` si falta configurarlo.
+    var updateSource: UpdateSource? {
+        switch type {
+        case .iPhone, .iPad: modelIdentifier.map(UpdateSource.apple)
+        case .corosWatch: coros?.releaseNotesURL.map(UpdateSource.coros)
+        case .computer: nil
+        }
     }
 
     /// Estado de actualización, o `nil` si Dock no controla el software de este tipo de dispositivo.
     var updateStatus: UpdateStatus? {
         guard type.softwareName != nil else { return nil }
-        guard installedVersion != nil, type != .iPad || modelIdentifier != nil else { return .notConfigured }
+        guard installedVersion != nil, updateSource != nil else { return .notConfigured }
         return update?.status(installed: installedVersion) ?? .unknown
     }
 
@@ -55,6 +68,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         device.modelName = trimmed(modelName)
         device.modelIdentifier = trimmed(modelIdentifier)
         device.installedVersion = trimmed(installedVersion)?.replacingOccurrences(of: ",", with: ".")
+        device.coros?.customNotesURL = trimmed(coros?.customNotesURL)
+        if type == .corosWatch { device.modelName = coros?.model.map { "COROS \($0.title)" } }
         return device
     }
 }

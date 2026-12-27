@@ -14,6 +14,12 @@ struct ModelTests {
         #expect(!BatteryInfo(level: 21, state: .unplugged).isLow)
     }
 
+    @Test func readingsOlderThanAnHourAreOutdated() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(!BatteryInfo(level: 50, readAt: now.addingTimeInterval(-3000)).isOutdated(now: now))
+        #expect(BatteryInfo(level: 50, readAt: now.addingTimeInterval(-4000)).isOutdated(now: now))
+    }
+
     @Test func updateStatusComparesInstalledWithLatest() {
         var device = Device(type: .iPad, name: "Mi iPad")
         #expect(device.updateStatus == .notConfigured)

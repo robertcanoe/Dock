@@ -7,4 +7,6 @@ struct DockServices {
     var store: any DeviceStoring
     var local: any LocalDeviceProviding
     var appleUpdates: any AppleUpdateChecking
+    var corosFirmware: any CorosFirmwareChecking
+    var watch: any WatchBluetoothService
 }

@@ -6,7 +6,9 @@ extension DockServices {
         return DockServices(
             store: FileDeviceStore(url: .applicationSupportDirectory.appending(path: "Dock/devices.json")),
             local: LocalDeviceService(),
-            appleUpdates: AppleUpdateService(http: http)
+            appleUpdates: AppleUpdateService(http: http),
+            corosFirmware: CorosFirmwareService(http: http),
+            watch: CorosBLEService()
         )
     }
 
