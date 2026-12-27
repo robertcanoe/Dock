@@ -35,6 +35,7 @@ jobs:
           xcodebuild -version
           echo "SIMULATOR_ID=$(.github/scripts/pick-simulator.py)" >> "$GITHUB_ENV"
 
+      # Con la firma local del simulador, porque sin firma no hay llavero que probar.
       - name: Compilar
         run: |
           set -o pipefail
@@ -42,7 +43,7 @@ jobs:
             -project Dock.xcodeproj -scheme Dock \
             -destination "id=$SIMULATOR_ID" \
             -derivedDataPath "$DERIVED_DATA" \
-            CODE_SIGNING_ALLOWED=NO | tee build.log
+            CODE_SIGN_IDENTITY=- | tee build.log
 
       - name: Ejecutar DockTests
         run: |
