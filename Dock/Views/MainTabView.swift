@@ -11,6 +11,7 @@ struct MainTabView: View {
         ZStack {
             DockBackground()
             screen
+            StatusBarFade()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .sheet(item: $navigator.sheet) { sheet in
@@ -62,6 +63,26 @@ struct MainTabView: View {
         } set: { text in
             if navigator.query != nil { navigator.query = text }
         }
+    }
+}
+
+/// Difumina con el propio fondo lo que pasa por debajo de la hora al deslizar. Sin deslizar no se nota.
+private struct StatusBarFade: View {
+    var body: some View {
+        GeometryReader { proxy in
+            DockBackground()
+                .mask(alignment: .top) {
+                    LinearGradient(
+                        stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: proxy.safeAreaInsets.top + 6)
+                }
+                .ignoresSafeArea()
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -36,6 +36,35 @@ struct ScreenTests {
         render(AddDeviceSheet(), style: style, textSize: textSize)
     }
 
+    /// Al deslizar, el título no se puede montar con la hora.
+    @Test func contentFadesOutUnderTheStatusBar() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: MainTabView().dockPreview())
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        func snapshot() -> UIImage {
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: .now.addingTimeInterval(0.3))
+            return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+        }
+        let top = window.safeAreaInsets.top
+        try #require(top > 20)
+        let atRest = snapshot()
+        let scrollView = try #require(window.firstScrollView)
+        // Lo justo para que el título, que está bajo los botones, quede a la altura de la hora.
+        scrollView.contentOffset.y += 120
+        let scrolled = snapshot()
+
+        let statusBar = CGRect(x: 0, y: 0, width: window.bounds.width, height: top * 0.75)
+        let content = CGRect(x: 0, y: top + 20, width: window.bounds.width, height: 200)
+        #expect(atRest.meanDifference(with: scrolled, in: content) > 3, "No se ha deslizado")
+        #expect(atRest.meanDifference(with: scrolled, in: statusBar) < 0.5)
+    }
+
     @Test(arguments: DemoData.devices(), textSizes)
     func detailAndForm(device: Device, textSize: DynamicTypeSize) {
         render(DeviceDetailSheet(deviceID: device.id), textSize: textSize)
@@ -70,5 +99,40 @@ struct ScreenTests {
         render(DeviceCardView(device: device, issue: "No hay conexión a internet."))
         render(DeviceRowView(device: device))
         render(AddDeviceSheet(prefilled: device))
+    }
+}
+
+private extension UIView {
+    var firstScrollView: UIScrollView? {
+        if let scrollView = self as? UIScrollView { return scrollView }
+        for subview in subviews {
+            if let scrollView = subview.firstScrollView { return scrollView }
+        }
+        return nil
+    }
+}
+
+private extension UIImage {
+    /// Cuánto cambia de media cada componente de color dentro de una zona, de 0 a 255.
+    func meanDifference(with other: UIImage, in area: CGRect) -> Double {
+        let (lhs, rhs) = (pixels(in: area), other.pixels(in: area))
+        guard !lhs.isEmpty, lhs.count == rhs.count else { return .infinity }
+        let total = zip(lhs, rhs).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+        return Double(total) / Double(lhs.count)
+    }
+
+    private func pixels(in area: CGRect) -> [UInt8] {
+        let area = area.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+        guard let image = cgImage?.cropping(to: area) else { return [] }
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height,
+                bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        return bytes
     }
 }
