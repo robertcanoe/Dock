@@ -24,7 +24,7 @@ struct SmartHomeLibraryTests {
         #expect(try await model.connectSmartHome(key: " sk-EU123\n") == 2)
         #expect(model.isSmartHomeConnected)
         #expect(secrets.read(DevicesViewModel.smartHomeKey) == "sk-EU123")
-        #expect(model.devices.map(\.name) == ["luz comedor", "luz comedor"])
+        #expect(model.devices.map(\.name) == ["Luz comedor", "Luz comedor"])
         #expect(model.devices.allSatisfy { $0.type == .smartHome && $0.modelName == "Luz" })
     }
 
@@ -50,7 +50,7 @@ struct SmartHomeLibraryTests {
 
         home.answer([light(on: true), light("nueva")])
         #expect(try await model.syncSmartHome() == 2)
-        #expect(model.devices.map(\.name) == ["Lámpara", "luz comedor"])
+        #expect(model.devices.map(\.name) == ["Lámpara", "Luz comedor"])
         #expect(model.devices[0].home?.isOn == true)
     }
 
@@ -152,7 +152,7 @@ struct SmartHomeLibraryTests {
         _ = try await model.connectSmartHome(key: "sk-EU123")
         let report = model.devices.smartHomeReport
         #expect(report.contains("switch_led"))
-        #expect(report.contains("luz comedor"))
+        #expect(report.contains("Luz comedor"))
         #expect(!report.contains("bf0123456789"))
         #expect(!report.contains("sk-EU123"))
     }
