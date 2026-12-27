@@ -27,6 +27,7 @@ enum DockTab: String, CaseIterable, Identifiable {
 
 enum DockSheet: Identifiable, Hashable {
     case detail(Device.ID)
+    case edit(Device.ID)
     case settings
 
     var id: Self { self }

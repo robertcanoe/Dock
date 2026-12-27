@@ -19,6 +19,9 @@ struct ModelTests {
         #expect(device.updateStatus == .notConfigured)
 
         device.installedVersion = "27.2"
+        #expect(device.updateStatus == .notConfigured, "Sin modelo no se puede buscar su última versión")
+
+        device.modelIdentifier = "iPad14,5"
         #expect(device.updateStatus == .unknown)
 
         device.update = UpdateInfo(latestVersion: "27.3.1")

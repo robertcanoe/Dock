@@ -1,0 +1,32 @@
+import Foundation
+
+/// Fallos al consultar una fuente externa, con un mensaje listo para mostrar.
+enum ServiceError: LocalizedError, Equatable {
+    case offline
+    case timedOut
+    case http(Int)
+    case connectionFailed
+    case unexpectedFormat
+    case unknownModel(String)
+    case noSignedFirmware
+
+    init(_ error: URLError) {
+        self = switch error.code {
+        case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .networkConnectionLost: .offline
+        case .timedOut: .timedOut
+        default: .connectionFailed
+        }
+    }
+
+    var errorDescription: String? {
+        switch self {
+        case .offline: "No hay conexión a internet."
+        case .timedOut: "El servidor ha tardado demasiado en responder."
+        case .http(let code): "El servidor ha respondido con un error (\(code))."
+        case .connectionFailed: "No se ha podido conectar con el servidor."
+        case .unexpectedFormat: "La respuesta del servidor no tiene el formato esperado."
+        case .unknownModel(let identifier): "No existe ningún modelo «\(identifier)». Revisa el identificador."
+        case .noSignedFirmware: "Apple no firma ahora mismo ninguna versión para este modelo."
+        }
+    }
+}

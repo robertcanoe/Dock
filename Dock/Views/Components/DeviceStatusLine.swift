@@ -9,24 +9,26 @@ struct DeviceStatus: Hashable {
 }
 
 extension Device {
-    var status: DeviceStatus {
+    var status: DeviceStatus { status(issue: nil) }
+
+    /// Estado para mostrar. Mientras no haya datos, el detalle explica por qué ha fallado la
+    /// última comprobación.
+    func status(issue: String?) -> DeviceStatus {
         guard let updateStatus else {
             return DeviceStatus(title: "Sin comprobar", symbolName: "questionmark.circle", tint: .secondary)
         }
+        let detail: String? = switch updateStatus {
+        case .notConfigured: "Toca para completar"
+        case .unknown: issue ?? installedVersionTitle
+        case .upToDate: installedVersionTitle
+        case .available: nil
+        }
         return DeviceStatus(
             title: updateStatus.title,
-            detail: statusDetail(for: updateStatus),
+            detail: detail,
             symbolName: updateStatus.symbolName,
             tint: updateStatus.tint
         )
-    }
-
-    private func statusDetail(for status: UpdateStatus) -> String? {
-        switch status {
-        case .notConfigured: "Toca para completar"
-        case .unknown, .upToDate: installedVersionTitle
-        case .available: nil
-        }
     }
 
     /// «iOS 27.3.1», «Firmware 3.1908.0»…

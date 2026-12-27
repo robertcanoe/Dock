@@ -19,6 +19,7 @@ struct MainTabView: View {
         .sheet(item: $navigator.sheet) { sheet in
             switch sheet {
             case .detail(let id): DeviceDetailSheet(deviceID: id)
+            case .edit(let id): if let device = model.device(id) { EditDeviceSheet(device: device) }
             case .settings: SettingsView()
             }
         }

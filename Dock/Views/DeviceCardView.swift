@@ -3,6 +3,7 @@ import SwiftUI
 /// Tarjeta de un dispositivo en la cuadrícula.
 struct DeviceCardView: View {
     let device: Device
+    var issue: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -24,7 +25,7 @@ struct DeviceCardView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            DeviceStatusLine(status: device.status)
+            DeviceStatusLine(status: device.status(issue: issue))
                 .frame(minHeight: 32)
         }
         .frame(maxWidth: .infinity, minHeight: 158, alignment: .leading)
@@ -36,6 +37,7 @@ struct DeviceCardView: View {
 /// Fila de un dispositivo en la vista de lista, en la búsqueda y en `Updates`.
 struct DeviceRowView: View {
     let device: Device
+    var issue: String?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -44,7 +46,7 @@ struct DeviceRowView: View {
                 Text(device.name)
                     .font(.headline)
                     .lineLimit(1)
-                DeviceStatusLine(status: device.status)
+                DeviceStatusLine(status: device.status(issue: issue))
             }
             if let battery = device.battery {
                 BatteryPill(battery: battery)

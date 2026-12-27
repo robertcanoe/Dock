@@ -1,0 +1,10 @@
+import Foundation
+
+/// Dependencias de la biblioteca: `live` habla con el sistema y la red, `demo` responde con datos
+/// ficticios, y los tests aportan las suyas.
+@MainActor
+struct DockServices {
+    var store: any DeviceStoring
+    var local: any LocalDeviceProviding
+    var appleUpdates: any AppleUpdateChecking
+}

@@ -37,9 +37,24 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     /// Estado de actualización, o `nil` si Dock no controla el software de este tipo de dispositivo.
     var updateStatus: UpdateStatus? {
         guard type.softwareName != nil else { return nil }
-        guard installedVersion?.isEmpty == false else { return .notConfigured }
+        guard installedVersion != nil, type != .iPad || modelIdentifier != nil else { return .notConfigured }
         return update?.status(installed: installedVersion) ?? .unknown
     }
 
     var hasPendingUpdate: Bool { updateStatus?.isAvailable == true }
+
+    /// Limpia lo que se ha escrito a mano en el formulario: quita espacios, convierte los campos
+    /// vacíos en `nil` y acepta la coma decimal en la versión («27,2»).
+    func cleanedUp() -> Device {
+        func trimmed(_ text: String?) -> String? {
+            let text = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text?.isEmpty == false ? text : nil
+        }
+        var device = self
+        device.name = trimmed(name) ?? type.title
+        device.modelName = trimmed(modelName)
+        device.modelIdentifier = trimmed(modelIdentifier)
+        device.installedVersion = trimmed(installedVersion)?.replacingOccurrences(of: ",", with: ".")
+        return device
+    }
 }
