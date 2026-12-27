@@ -4,7 +4,7 @@ import Foundation
 /// previews, sin red, sin Bluetooth y sin dispositivos reales.
 enum DemoData {
     static func devices(now: Date = .now) -> [Device] {
-        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)]
+        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)] + smartHome(now: now)
     }
 
     static func iPhone(now: Date = .now) -> Device {
@@ -100,6 +100,43 @@ enum DemoData {
                 )
             )
         )
+    }
+
+    static func smartHome(now: Date = .now) -> [Device] {
+        let light = SmartHomeState(
+            tuyaID: "demo-luz", category: "dj", kind: .light, isOnline: true,
+            values: [
+                "switch_led": .bool(true), "work_mode": .text("white"), "bright_value_v2": .number(800),
+                "colour_data_v2": .object(["h": .number(265), "s": .number(700), "v": .number(1000)])
+            ],
+            properties: [
+                TuyaProperty(code: "switch_led"), TuyaProperty(code: "colour_data_v2"),
+                TuyaProperty(code: "bright_value_v2", minimum: 10, maximum: 1000)
+            ],
+            updatedAt: now
+        )
+        let airConditioner = SmartHomeState(
+            tuyaID: "demo-aire", category: "kt", kind: .airConditioner, isOnline: true,
+            values: [
+                "switch": .bool(true), "mode": .text("cold"), "temp_set": .number(22), "temp_current": .number(25)
+            ],
+            properties: [
+                TuyaProperty(code: "switch"), TuyaProperty(code: "temp_set", minimum: 16, maximum: 31),
+                TuyaProperty(code: "mode", options: ["auto", "cold", "hot", "wind"])
+            ],
+            updatedAt: now
+        )
+        let doorbell = SmartHomeState(
+            tuyaID: "demo-timbre", category: "wxml", kind: .doorbell, isOnline: true,
+            lastActivity: now.addingTimeInterval(-95 * minute), updatedAt: now
+        )
+        return [("Luz Habitación", light), ("Aire Salón", airConditioner), ("Timbre Cancela", doorbell)]
+            .enumerated()
+            .map { index, item in
+                Device(
+                    id: id(5 + UInt8(index)), type: .smartHome, name: item.0, modelName: item.1.kind.title, home: item.1
+                )
+            }
     }
 
     /// Lo que encuentra la búsqueda en la red local en el modo demo.

@@ -6,6 +6,8 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
     case iPad
     case corosWatch
     case computer
+    /// Luces, aires y demás aparatos de la cuenta de Smart Life.
+    case smartHome
 
     var id: Self { self }
 
@@ -15,6 +17,7 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
         case .iPad: "iPad"
         case .corosWatch: "Reloj COROS"
         case .computer: "Ordenador"
+        case .smartHome: "Smart Life"
         }
     }
 
@@ -24,6 +27,7 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
         case .iPad: "ipad"
         case .corosWatch: "watch.analog"
         case .computer: "desktopcomputer"
+        case .smartHome: "house"
         }
     }
 
@@ -33,7 +37,7 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
         case .iPhone: "iOS"
         case .iPad: "iPadOS"
         case .corosWatch: "Firmware"
-        case .computer: nil
+        case .computer, .smartHome: nil
         }
     }
 }

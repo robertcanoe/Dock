@@ -3,6 +3,7 @@ import Foundation
 extension DockServices {
     static func live() -> DockServices {
         let http = URLSessionHTTPClient()
+        let secrets = KeychainService()
         return DockServices(
             store: FileDeviceStore(url: .applicationSupportDirectory.appending(path: "Dock/devices.json")),
             local: LocalDeviceService(),
@@ -11,7 +12,9 @@ extension DockServices {
             watch: CorosBLEService(),
             hosts: NetworkCheckService(prober: NWPortProber()),
             localNetwork: BonjourBrowser(),
-            alerts: UpdateAlertService()
+            alerts: UpdateAlertService(),
+            smartHome: TuyaCloudService(http: http) { secrets.read(DevicesViewModel.smartHomeKey) },
+            secrets: secrets
         )
     }
 
