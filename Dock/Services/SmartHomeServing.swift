@@ -9,6 +9,8 @@ struct SmartHomeListing: Hashable, Sendable {
 
 /// Aparatos de casa que se controlan por internet.
 protocol SmartHomeServing: Sendable {
+    /// Cuántos aparatos hay en la cuenta. Es la forma más ligera de saber si la clave funciona.
+    func deviceCount() async throws -> Int
     /// Aparatos de la cuenta y cómo están. A los conocidos no se les vuelve a pedir qué saben hacer.
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing]
     /// Vuelve a leer un aparato.
