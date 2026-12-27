@@ -68,6 +68,9 @@ struct DeviceGridView: View {
                 label(device)
             }
             .buttonStyle(PressableStyle())
+            .contentShape(
+                .contextMenuPreview, RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous)
+            )
             .contextMenu { DeviceMenuItems(device: device) }
             .deviceMenu(for: device)
         }

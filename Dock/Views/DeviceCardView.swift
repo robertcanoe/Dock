@@ -27,6 +27,8 @@ struct DeviceCardView: View {
                 }
                 DeviceStatusLine(status: device.status(issue: issue))
             }
+            // VoiceOver lee primero de qué dispositivo se trata y luego su batería.
+            .accessibilitySortPriority(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 14)
