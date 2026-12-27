@@ -53,6 +53,12 @@ extension [NearbyPeripheral] {
         } else {
             append(found)
         }
+        // Muchos auriculares emiten dos señales con el mismo nombre, una de ellas «LE-…» (*Low Energy*).
+        let names = Set(map(\.name))
+        removeAll { signal in
+            guard let match = signal.name.firstMatch(of: /^LE[-_](.+)/) else { return false }
+            return !signal.hasBatteryService && names.contains(String(match.output.1))
+        }
         sort { lhs, rhs in
             if lhs.isCoros != rhs.isCoros { return lhs.isCoros }
             if lhs.isConnectedToPhone != rhs.isConnectedToPhone { return lhs.isConnectedToPhone }
