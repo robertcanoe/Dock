@@ -1,0 +1,43 @@
+name: Capturas
+
+on:
+  push:
+    branches: ['feature/**']
+    paths: ['Dock/**', '.github/workflows/screenshots.yml', '.github/scripts/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Capturas de la interfaz
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild build -project Dock.xcodeproj -scheme Dock \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tee build.log
+
+      - name: Capturar
+        run: .github/scripts/screenshots.sh build/DerivedData/Build/Products/Debug-iphonesimulator/Dock.app screenshots "iPhone 17 Pro" "iPhone 18 Pro"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: screenshots
+          if-no-files-found: ignore
+
+      - name: Anotar errores y avisos
+        if: always()
+        run: .github/scripts/annotate.sh build.log
