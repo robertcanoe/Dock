@@ -5,7 +5,7 @@ set -euo pipefail
 
 app="$1"; output="$2"; shift 2
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
-screens=(library nearby updates settings add detail.iPhone detail.iPad detail.corosWatch detail.computer)
+screens=(library list nearby updates search settings add detail.iPhone detail.iPad detail.corosWatch detail.computer)
 
 device="$("$(dirname "$0")/pick-simulator.py" "$@")"
 mkdir -p "$output"
@@ -17,8 +17,9 @@ xcrun simctl install "$device" "$app"
 for appearance in light dark; do
   xcrun simctl ui "$device" appearance "$appearance"
   for screen in "${screens[@]}"; do
+    layout=grid; [ "$screen" = list ] && layout=list
     xcrun simctl launch --terminate-running-process "$device" "$bundle_id" \
-      -screen "$screen" -AppleLanguages '(es)' -AppleLocale es_ES
+      -screen "$screen" -libraryLayout "$layout" -AppleLanguages '(es)' -AppleLocale es_ES
     sleep 4
     xcrun simctl io "$device" screenshot "$output/$screen-$appearance.png"
   done
