@@ -62,7 +62,8 @@ private struct UpdateRow: View {
 
     var body: some View {
         AdaptiveRow {
-            DeviceIcon(symbolName: device.symbolName, size: 44)
+            DeviceImage(device.artwork)
+                .frame(width: 66, height: 56)
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name)
                     .font(.headline)

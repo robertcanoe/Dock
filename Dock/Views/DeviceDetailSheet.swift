@@ -74,7 +74,9 @@ private struct DetailHeader: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            DeviceIcon(symbolName: device.symbolName, size: 96)
+            DeviceImage(device.artwork)
+                .frame(height: 190)
+                .padding(.bottom, 6)
             VStack(spacing: 3) {
                 Text(device.name)
                     .font(.title2.weight(.bold))

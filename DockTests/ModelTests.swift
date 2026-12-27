@@ -54,6 +54,15 @@ struct ModelTests {
         #expect(try JSONDecoder().decode([Device].self, from: data) == devices)
     }
 
+    @Test func everyDeviceGetsItsOwnImage() {
+        #expect(DemoData.devices().map(\.artwork) == [.iPhone, .iPadMini, .corosWatch, .linuxPC])
+        #expect(Device(type: .iPad, name: "Mi iPad").artwork == .iPad)
+        #expect(Device(type: .iPad, name: "Mi iPad mini").artwork == .iPadMini)
+        // Con un modelo elegido, el nombre ya no cuenta.
+        #expect(Device(type: .iPad, name: "Mini", modelName: "iPad Air 11\" (M3)").artwork == .iPad)
+        #expect(Set(RemoteHost.Kind.allCases.map(\.artwork)).count == RemoteHost.Kind.allCases.count)
+    }
+
     @Test func demoDataCoversEveryDeviceType() {
         let devices = DemoData.devices()
         #expect(Set(devices.map(\.type)) == Set(DeviceType.allCases))

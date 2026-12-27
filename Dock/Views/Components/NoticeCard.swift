@@ -4,16 +4,22 @@ import SwiftUI
 struct NoticeCard: View {
     let title: String
     let message: String
-    let systemImage: String
+    var systemImage: String?
+    var artwork: DeviceArtwork?
     var actionTitle: String?
     var action: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: 34, weight: .medium))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
+            if let artwork {
+                DeviceImage(artwork)
+                    .frame(height: 104)
+            } else if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.system(size: 34, weight: .medium))
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+            }
             VStack(spacing: 4) {
                 Text(title)
                     .font(.headline)
@@ -38,7 +44,7 @@ struct NoticeCard: View {
     NoticeCard(
         title: "Encuentra tu reloj",
         message: "Dock lee la batería de tu COROS por Bluetooth.",
-        systemImage: "watch.analog",
+        artwork: .corosWatch,
         actionTitle: "Buscar relojes"
     )
     .padding()

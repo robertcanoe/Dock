@@ -16,7 +16,7 @@ struct DevicesViewModelTests {
         ("mi ip", 2),
         ("PACE", 1),
         ("ordenador", 1),
-        ("iPad14,5", 1),
+        ("iPad16,1", 1),
         ("nevera", 0)
     ])
     func searchMatchesNameModelAndType(query: String, count: Int) {

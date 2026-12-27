@@ -18,15 +18,6 @@ struct RemoteHost: Codable, Hashable, Sendable {
             case .raspberryPi: "Raspberry Pi"
             }
         }
-
-        var symbolName: String {
-            switch self {
-            case .mac: "laptopcomputer"
-            case .windows: "desktopcomputer"
-            case .linux: "server.rack"
-            case .raspberryPi: "cpu"
-            }
-        }
     }
 
     enum Route: String, Codable, Sendable {
