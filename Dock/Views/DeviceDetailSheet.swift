@@ -21,7 +21,7 @@ struct DeviceDetailSheet: View {
                         if device.updateStatus == .notConfigured {
                             PendingSetupSection(device: device) { editedDevice = device }
                         }
-                        if device.type == .corosWatch || device.battery != nil {
+                        if device.type == .corosWatch || device.type == .iPad || device.battery != nil {
                             BatterySection(device: device)
                         }
                         if device.type.softwareName != nil {

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Bloque de batería: porcentaje, estado de carga, última lectura y, en los relojes, la conexión.
+/// Bloque de batería: porcentaje, estado de carga, última lectura y de dónde sale.
 struct BatterySection: View {
     let device: Device
 
     @Environment(DevicesViewModel.self) private var model
+    @State private var isSettingUp = false
 
     var body: some View {
         DetailSection(title: "Batería", systemImage: device.battery?.symbolName ?? "battery.0percent") {
@@ -31,6 +32,31 @@ struct BatterySection: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            if device.type == .iPad { iPadSource }
+        }
+        .sheet(isPresented: $isSettingUp) { BatterySetupSheet(deviceID: device.id) }
+    }
+
+    @ViewBuilder
+    private var iPadSource: some View {
+        if device.batteryFile == nil {
+            Text("iOS no deja leer la batería de otro dispositivo, pero el iPad puede apuntarla en iCloud Drive con un atajo. "
+                + "No hay que instalar nada ni queda nada en marcha.")
+                .font(.subheadline)
+            QuickActionButton(title: "Configurar batería", systemImage: "slider.horizontal.3") { isSettingUp = true }
+        } else {
+            let issue = model.batteryIssues[device.id]
+            HStack(spacing: 12) {
+                Label(
+                    issue ?? "La apunta un atajo del iPad en iCloud Drive.",
+                    systemImage: issue == nil ? "icloud" : "exclamationmark.triangle"
+                )
+                .foregroundStyle(issue == nil ? .secondary : DockTheme.warning)
+                Spacer(minLength: 0)
+                Button("Configurar") { isSettingUp = true }
+                    .fontWeight(.semibold)
+            }
+            .font(.footnote)
         }
     }
 }

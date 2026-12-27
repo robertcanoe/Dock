@@ -57,6 +57,8 @@ capture() {
     list) arguments=(-screen library -libraryLayout list) ;;
     first-run) arguments=(-screen library -demoMode NO) ;;
     first-run-nearby) arguments=(-screen nearby -demoMode NO) ;;
+    first-run-iPad) arguments=(-screen detail.iPad -demoMode NO) ;;
+    first-run-battery) arguments=(-screen battery-setup -demoMode NO) ;;
     *) arguments=(-screen "$1") ;;
   esac
   xcrun simctl launch --terminate-running-process "$device" "$bundle_id" \
@@ -72,11 +74,12 @@ xcrun simctl install "$device" "$app"
 
 for style in $styles; do
   screens="library list nearby updates search settings add
-    detail.iPhone detail.iPad detail.corosWatch detail.computer first-run first-run-nearby"
+    detail.iPhone detail.iPad detail.corosWatch detail.computer battery-setup
+    first-run first-run-nearby first-run-iPad first-run-battery"
   if [ "$style" = large-text ]; then
     xcrun simctl ui "$device" appearance light
     xcrun simctl ui "$device" content_size accessibility-large
-    screens="library nearby updates detail.corosWatch"
+    screens="library nearby updates detail.corosWatch battery-setup"
   else
     xcrun simctl ui "$device" appearance "$style"
   fi

@@ -5,10 +5,12 @@ struct DeviceCardView: View {
     let device: Device
     var issue: String?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             DeviceImage(device.artwork)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: makesRoomForBattery ? .trailing : .center)
                 .frame(height: 114)
                 .padding(.top, 4)
                 .overlay(alignment: .topLeading) {
@@ -33,6 +35,12 @@ struct DeviceCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 14)
         .contentShape(RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous))
+    }
+
+    /// El iPad es tan ancho que, centrado, quedaría debajo de su batería. En las tarjetas anchas de los
+    /// tamaños de accesibilidad cabe de sobra.
+    private var makesRoomForBattery: Bool {
+        device.type == .iPad && device.battery != nil && !dynamicTypeSize.isAccessibilitySize
     }
 }
 
@@ -123,6 +131,9 @@ struct DeviceMenuItems: View {
             Task { await model.refresh(device.id) }
         }
         Button("Editar", systemImage: "pencil") { navigator.sheet = .edit(device.id) }
+        if device.type == .iPad {
+            Button("Batería", systemImage: "battery.75percent") { navigator.sheet = .batterySetup(device.id) }
+        }
         if let host = device.host, host.endpoints.count > 1 {
             Picker("Prioridad", selection: priority(of: host)) {
                 ForEach(RemoteHost.Priority.allCases) { Text($0.title).tag($0) }
