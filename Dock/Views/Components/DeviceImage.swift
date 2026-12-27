@@ -23,8 +23,9 @@ struct DeviceImage: View {
     var body: some View {
         image
             .overlay { if let light, isTinted { TintedGlobe(light: light) { image } } }
-            .background { if let light { Glow(light: light) } }
             .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.22), radius: 7, y: 6)
+            // Después de la sombra, para que no lo oscurezca.
+            .background { if let light { Glow(light: light) } }
             .accessibilityHidden(true)
     }
 
@@ -78,7 +79,7 @@ private struct Glow: View {
     }
 
     private var color: Color {
-        Color(LightColor(hue: light.hue, saturation: max(light.saturation, 0.55), brightness: 1))
+        Color(LightColor(hue: light.hue, saturation: max(light.saturation, 0.5), brightness: 1))
     }
 }
 
