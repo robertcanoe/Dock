@@ -8,6 +8,10 @@ struct DockApp: App {
     @State private var model = DevicesViewModel.shared
     @State private var navigator = Navigator()
 
+    init() {
+        BackgroundCheck.register()
+    }
+
     var body: some Scene {
         WindowGroup {
             MainTabView()
@@ -33,9 +37,6 @@ struct DockApp: App {
             case .background: model.alerts.scheduleNextCheck()
             default: break
             }
-        }
-        .backgroundTask(.appRefresh(UpdateSchedule.taskIdentifier)) { [model] in
-            await model.checkForUpdatesInBackground()
         }
     }
 }
