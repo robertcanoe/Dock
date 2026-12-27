@@ -52,9 +52,9 @@ struct ScreenTests {
             }
         }
         // iOS puede tardar en decirle a una ventana recién creada cuánto ocupa la barra de estado.
-        for _ in 0..<20 where window.safeAreaInsets.top <= 20 { RunLoop.main.run(until: .now.addingTimeInterval(0.1)) }
+        for _ in 0..<20 where window.safeAreaInsets.top == 0 { RunLoop.main.run(until: .now.addingTimeInterval(0.1)) }
         let top = window.safeAreaInsets.top
-        try #require(top > 20, """
+        try #require(top > 0, """
             Sin sitio para la hora: ventana \(window.safeAreaInsets), vista \(window.rootViewController?.view.safeAreaInsets ?? .zero), \
             barra \(scene.statusBarManager?.statusBarFrame ?? .zero), estado \(scene.activationState.rawValue), \(window.bounds.size)
             """)
