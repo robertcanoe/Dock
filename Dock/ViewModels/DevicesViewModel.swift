@@ -339,7 +339,9 @@ final class DevicesViewModel {
         apply(listings, readSince: started)
         let known = Set(devices.compactMap(\.home?.tuyaID))
         for listing in listings where !known.contains(listing.state.tuyaID) {
-            save(Device(type: .smartHome, name: listing.name, home: listing.state))
+            // En Smart Life es habitual escribirlos en minúsculas.
+            let name = listing.name.prefix(1).localizedUppercase + listing.name.dropFirst()
+            save(Device(type: .smartHome, name: name, home: listing.state))
         }
         return listings.count
     }
