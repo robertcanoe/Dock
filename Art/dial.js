@@ -18,7 +18,7 @@ const lettering = [...'COROS']
   .map((letter, i) => {
     const degrees = 196.9 - i * 8.46;
     const [x, y] = point(16.6, degrees);
-    return `<text transform="translate(${x} ${y}) rotate(${90 - degrees}) scale(1.24 1)" font-family="M" font-size="74" text-anchor="middle" dominant-baseline="central" fill="#f4f4f6" stroke="#f4f4f6" stroke-width="5">${letter}</text>`;
+    return `<text transform="translate(${x} ${y}) rotate(${90 - degrees}) scale(1.2 1)" font-family="M" font-size="80" text-anchor="middle" dominant-baseline="central" fill="#f4f4f6" stroke="#f4f4f6" stroke-width="1.5">${letter}</text>`;
   })
   .join('');
 
