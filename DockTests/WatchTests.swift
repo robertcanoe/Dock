@@ -120,10 +120,12 @@ struct WatchLibraryTests {
     @Test func unlinkingOrRemovingDisconnects() throws {
         let model = DevicesViewModel(services: .stub(watch: watch))
         model.link(pace)
+        watch.onBatteryLevel?(pace.id, 71)
         var device = try #require(model.linkedDevice(for: pace.id))
         device.coros?.watch = nil
         model.save(device)
         #expect(watch.disconnected == [pace.id])
+        #expect(model.device(device.id)?.battery == nil, "La lectura era del reloj desvinculado")
 
         model.link(pace)
         model.remove(device.id)

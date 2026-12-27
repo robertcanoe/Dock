@@ -175,6 +175,39 @@ struct DevicesViewModelTests {
         #expect(model.device(iPad.id)?.update == nil)
     }
 
+    @Test func savingTheFormKeepsReadingsTakenMeanwhile() async throws {
+        let iPad = Device(type: .iPad, name: "Mi iPad", modelIdentifier: "iPad14,5", installedVersion: "27.2")
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([iPad]), appleUpdates: StubAppleUpdates(versions: ["iPad14,5": "27.3.1"])
+        ))
+        var draft = iPad
+        await model.refresh(iPad.id)
+
+        draft.name = "iPad del salón"
+        model.save(draft)
+        #expect(model.device(iPad.id)?.name == "iPad del salón")
+        #expect(model.device(iPad.id)?.updateStatus == .available("27.3.1"))
+    }
+
+    @Test func changingTheModelDuringACheckRestartsIt() async {
+        let iPad = Device(type: .iPad, name: "Mi iPad", modelIdentifier: "iPad99,9", installedVersion: "27.2")
+        let store = MemoryDeviceStore([iPad])
+        var model: DevicesViewModel?
+        let corrected = { @MainActor in
+            var iPad = iPad
+            iPad.modelIdentifier = "iPad14,5"
+            model?.save(iPad)
+        }
+        model = DevicesViewModel(services: .stub(store: store, appleUpdates: StubAppleUpdates(
+            versions: ["iPad14,5": "27.3.1"],
+            beforeAnswering: { identifier in if identifier == "iPad99,9" { await corrected() } }
+        )))
+        await model?.refresh(iPad.id)
+
+        #expect(model?.issues.isEmpty == true)
+        #expect(model?.device(iPad.id)?.updateStatus == .available("27.3.1"))
+    }
+
     @Test func handwrittenFieldsAreCleanedUp() {
         let model = DevicesViewModel(services: .stub())
         let device = Device(type: .iPad, name: "  ", modelIdentifier: " iPad14,5 ", installedVersion: "27,2")
