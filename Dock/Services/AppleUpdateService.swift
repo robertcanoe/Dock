@@ -19,11 +19,10 @@ struct AppleUpdateService: AppleUpdateChecking {
 
     func latestRelease(for identifier: String) async throws -> AppleRelease {
         guard let url = Self.endpoint(for: identifier) else { throw ServiceError.unknownModel(identifier) }
-        do {
-            return try Self.parse(try await http.data(from: url))
-        } catch ServiceError.http(404) {
-            throw ServiceError.unknownModel(identifier)
-        }
+        let data = try await http.data(from: url)
+        // A un modelo que no conoce, ipsw.me no contesta 404, sino 200 con el texto «An error occurred.».
+        guard data.first == UInt8(ascii: "{") else { throw ServiceError.unknownModel(identifier) }
+        return try Self.parse(data)
     }
 
     static func endpoint(for identifier: String) -> URL? {

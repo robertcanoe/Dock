@@ -54,6 +54,7 @@ enum AppleModelCatalog {
             pair("iPad (7.ª gen.)", "iPad7,11", "iPad7,12")
         ].flatMap(\.self)),
         Family(name: "iPad mini", models: [
+            pair("iPad mini (A20 Pro)", "iPad19,1", "iPad19,2"),
             pair("iPad mini (A17 Pro)", "iPad16,1", "iPad16,2"),
             pair("iPad mini (6.ª gen.)", "iPad14,1", "iPad14,2"),
             pair("iPad mini (5.ª gen.)", "iPad11,1", "iPad11,2")
