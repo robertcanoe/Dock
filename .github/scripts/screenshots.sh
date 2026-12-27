@@ -58,7 +58,7 @@ capture() {
   case "$1" in
     list) arguments=(-screen library -libraryLayout list) ;;
     first-run) arguments=(-screen library -demoMode NO) ;;
-    first-run-nearby) arguments=(-screen nearby -demoMode NO) ;;
+    first-run-*) arguments=(-screen "${1#first-run-}" -demoMode NO) ;;
     *) arguments=(-screen "$1") ;;
   esac
   xcrun simctl launch --terminate-running-process "$device" "$bundle_id" \
@@ -73,12 +73,14 @@ xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifi
 xcrun simctl install "$device" "$app"
 
 for style in $styles; do
-  screens="library list nearby updates search settings add
-    detail.iPhone detail.iPad detail.corosWatch detail.computer first-run first-run-nearby"
+  screens="library list home nearby updates search settings add
+    detail.iPhone detail.iPad detail.corosWatch detail.computer
+    detail.light detail.airConditioner detail.doorbell
+    first-run first-run-home first-run-nearby first-run-settings"
   if [ "$style" = large-text ]; then
     xcrun simctl ui "$device" appearance light
     xcrun simctl ui "$device" content_size accessibility-large
-    screens="library nearby updates detail.corosWatch"
+    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner"
   else
     xcrun simctl ui "$device" appearance "$style"
   fi
