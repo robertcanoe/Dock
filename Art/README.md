@@ -1,6 +1,6 @@
 # Imágenes de Dock
 
-Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple ni de COROS. Los dispositivos se modelan con sus medidas reales y se renderizan con Blender; el fondo y las pantallas se generan con código.
+Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple, de COROS ni de Tuya. Los dispositivos se modelan con sus medidas reales y se renderizan con Blender; el fondo y las pantallas se generan con código.
 
 ```sh
 ./render.sh
@@ -9,7 +9,7 @@ Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple 
 | Fichero | Qué contiene |
 | --- | --- |
 | `studio.py` | Geometría, materiales, luces y cámara comunes |
-| `iphone.py`, `ipad.py`, `watch.py`, `computers.py` | Un modelo por dispositivo |
+| `iphone.py`, `ipad.py`, `watch.py`, `computers.py`, `home.py` | Un modelo por dispositivo |
 | `weave.py`, `dial.js` | Trama de la correa de nylon y cristal del reloj |
 | `wallpapers.py`, `screens.js` | Fondos y contenido de las pantallas |
 | `waves.py` | Fondo de la app, en claro y en oscuro |
