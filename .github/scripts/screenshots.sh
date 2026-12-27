@@ -1,10 +1,10 @@
 #!/bin/bash
 # Abre la app en el simulador y captura cada pantalla en claro, en oscuro y con letra grande. Usa el
 # modo demo, salvo en las capturas del primer arranque.
-# Uso: screenshots.sh <ruta de Dock.app> <carpeta de salida> [nombre del simulador ...]
+# Uso: screenshots.sh <ruta de Dock.app> <carpeta de salida> "<light|dark|large-text ...>" [simulador ...]
 set -euo pipefail
 
-app="$1"; output="$2"; shift 2
+app="$1"; output="$2"; styles="$3"; shift 3
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
 device="$("$(dirname "$0")/pick-simulator.py" "$@")"
 
@@ -29,16 +29,17 @@ xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifi
   --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 xcrun simctl install "$device" "$app"
 
-for appearance in light dark; do
-  xcrun simctl ui "$device" appearance "$appearance"
-  for screen in library list nearby updates search settings add \
-    detail.iPhone detail.iPad detail.corosWatch detail.computer first-run first-run-nearby; do
-    capture "$screen" "$appearance"
+for style in $styles; do
+  screens="library list nearby updates search settings add
+    detail.iPhone detail.iPad detail.corosWatch detail.computer first-run first-run-nearby"
+  if [ "$style" = large-text ]; then
+    xcrun simctl ui "$device" appearance light
+    xcrun simctl ui "$device" content_size accessibility-large
+    screens="library nearby updates detail.corosWatch"
+  else
+    xcrun simctl ui "$device" appearance "$style"
+  fi
+  for screen in $screens; do
+    capture "$screen" "$style"
   done
-done
-
-xcrun simctl ui "$device" appearance light
-xcrun simctl ui "$device" content_size accessibility-large
-for screen in library nearby updates detail.corosWatch; do
-  capture "$screen" large-text
 done
