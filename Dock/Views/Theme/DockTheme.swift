@@ -9,6 +9,10 @@ enum DockTheme {
     static let success = Color(light: 0x14855A, dark: 0x5BE3B4)
     static let warning = Color(light: 0xB45F06, dark: 0xFFC06B)
     static let danger = Color(light: 0xC23B3B, dark: 0xFF8A8A)
+    /// Punto de estado: más vivo que `success`, porque no lleva texto.
+    static let online = Color(light: 0x1DB877, dark: 0x4FE3A5)
+    /// Luz encendida.
+    static let lamp = Color(light: 0xC98500, dark: 0xFFD166)
 
     /// Velo sobre el material: blanco en claro, azul marino en oscuro.
     static let cardTint = Color(light: 0xFFFFFF, dark: 0x0B1540, lightAlpha: 0.45, darkAlpha: 0.55)
