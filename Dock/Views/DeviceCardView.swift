@@ -128,6 +128,11 @@ struct DeviceMenuItems: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
+        if let home = device.home, home.isOnline, let isOn = home.isOn {
+            Button(isOn ? "Apagar" : "Encender", systemImage: "power") {
+                model.control(device.id) { $0.turning(on: !isOn) }
+            }
+        }
         Button("Comprobar ahora", systemImage: "arrow.clockwise") {
             Task { await model.refresh(device.id) }
         }

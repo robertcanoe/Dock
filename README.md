@@ -93,7 +93,7 @@ Dock usa una clave personal de Tuya, la empresa que hay detrás de Smart Life. E
 3. Copia la clave, que empieza por `sk-`, y pásala al iPhone.
 4. En Dock, abre **Ajustes → Smart Life**, pégala y pulsa **Conectar**.
 
-Tus aparatos aparecen en **Library → Casa**. Si más adelante añades otro en Smart Life, pulsa **Sincronizar dispositivos**. Trata la clave como una contraseña: con ella se pueden manejar tus aparatos.
+Tus aparatos aparecen en **Library → Casa**. Las luces y los aires se encienden desde su ficha o con los tres puntos de su tarjeta. Si más adelante añades otro en Smart Life, pulsa **Sincronizar dispositivos**. Trata la clave como una contraseña: con ella se pueden manejar tus aparatos.
 
 Si uno sale con los controles equivocados, cambia **Qué es** en **Editar**. Y si falta algo, **Copiar diagnóstico** dice qué admite cada aparato, sin incluir la clave.
 
