@@ -74,6 +74,17 @@ struct PlatformTests {
         #expect(SystemBatteryLevel.level(state: state, near: rounded) == level)
     }
 
+    /// El llavero de verdad, con un servicio aparte para no tocar la clave del usuario.
+    @Test func keychainKeepsASecretUntilItIsDeleted() throws {
+        let keychain = KeychainService(service: "com.robertcanoe.Dock.tests")
+        try keychain.save("primera", as: "clave")
+        try keychain.save("segunda", as: "clave")
+        #expect(keychain.read("clave") == "segunda")
+        #expect(keychain.read("otra") == nil)
+        try keychain.save(nil, as: "clave")
+        #expect(keychain.read("clave") == nil)
+    }
+
     @MainActor
     @Test func localDeviceReportsItsModelAndVersion() {
         let snapshot = LocalDeviceService().snapshot()
