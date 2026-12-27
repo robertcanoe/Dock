@@ -1,0 +1,43 @@
+# Temporal: averigua qué pieza hace que iOS 26 pierda el color de acento de la app.
+name: Diagnóstico
+on:
+  push:
+    paths: ['.github/workflows/diagnostico.yml']
+permissions:
+  contents: read
+jobs:
+  color:
+    name: Color · ${{ matrix.variante }}
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [sin registro, sin acción, sin nada]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Preparar la variante
+        run: |
+          variante="${{ matrix.variante }}"
+          if [ "$variante" != "sin acción" ]; then
+            rm Dock/App/BackgroundCheck.swift
+            sed -i '' 's/BackgroundCheck.register()//' Dock/App/DockApp.swift
+          fi
+          if [ "$variante" != "sin registro" ]; then rm Dock/App/CheckUpdatesIntent.swift; fi
+          if [ "$variante" = "sin nada" ]; then
+            /usr/libexec/PlistBuddy -c 'Delete :UIBackgroundModes' -c 'Delete :BGTaskSchedulerPermittedIdentifiers' Dock/Info.plist
+          fi
+          git diff --stat
+      - name: Probar el color
+        run: |
+          xcodebuild test -project Dock.xcodeproj -scheme Dock \
+            -destination "id=$(.github/scripts/pick-simulator.py)" \
+            -only-testing:DockTests/PlatformTests CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || true
+          grep -E "error:" test.log | head -5 || true
+          if grep -q "✔ Test controlsUseTheAccentColorOfTheApp" test.log; then
+            echo "::notice::${{ matrix.variante }}: el color se conserva"
+          elif grep -q "✘ Test controlsUseTheAccentColorOfTheApp" test.log; then
+            echo "::notice::${{ matrix.variante }}: el color se pierde"
+          else
+            echo "::warning::${{ matrix.variante }}: no se ha ejecutado el test"
+          fi
