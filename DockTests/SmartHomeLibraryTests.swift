@@ -10,8 +10,12 @@ struct SmartHomeLibraryTests {
         ))
     }
 
-    private func library(_ home: StubSmartHome, secrets: MemorySecrets = MemorySecrets()) -> DevicesViewModel {
-        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([]), smartHome: home, secrets: secrets))
+    private func library(
+        _ home: StubSmartHome, secrets: MemorySecrets = MemorySecrets(), alerts: StubAlerts = StubAlerts()
+    ) -> DevicesViewModel {
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([]), alerts: alerts, smartHome: home, secrets: secrets
+        ))
         model.confirmationDelay = .zero
         return model
     }
@@ -214,6 +218,57 @@ struct SmartHomeLibraryTests {
         await model.refreshAll()
         #expect(model.smartHomeIssue == nil)
         #expect(model.devices[0].home?.isOn == false)
+    }
+
+    @Test func aDeviceThatLosesItsConnectionIsAnnouncedOnceInTheBackground() async throws {
+        let home = StubSmartHome([light("luz"), light("timbre")])
+        let alerts = StubAlerts()
+        let model = library(home, alerts: alerts)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        let reads = home.fullReads
+
+        home.answer([light("luz"), light("timbre", isOnline: false)])
+        await model.checkInBackground()
+        await model.checkInBackground()
+        #expect(alerts.sent.map(\.title) == ["Luz comedor no comunica con el wifi"])
+        #expect(model.isOnline(model.devices[1]) == false)
+        // Con la app cerrada basta con la consulta ligera.
+        #expect(home.fullReads == reads)
+
+        // Vuelve y se cae otra vez: es otra desconexión.
+        home.answer([light("luz"), light("timbre")])
+        await model.checkInBackground()
+        home.answer([light("luz"), light("timbre", isOnline: false)])
+        await model.refreshAll()
+        #expect(alerts.sent.count == 2)
+    }
+
+    /// Si no se puede preguntar a Tuya, quizá sea el iPhone el que no tiene internet.
+    @Test func aFailedCheckIsNotADisconnection() async throws {
+        let home = StubSmartHome([light()])
+        let alerts = StubAlerts()
+        let model = library(home, alerts: alerts)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        home.fail(with: .rejectedKey)
+        await model.checkInBackground()
+        #expect(alerts.sent.isEmpty)
+        #expect(model.isOnline(model.devices[0]) == true)
+    }
+
+    @Test func theChoiceAboutAlertsSurvivesARefresh() async throws {
+        let home = StubSmartHome([light()])
+        let alerts = StubAlerts()
+        let model = library(home, alerts: alerts)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        var edited = try #require(model.devices.first)
+        edited.wantsConnectionAlerts = false
+        model.save(edited)
+        await model.refreshAll()
+        #expect(!model.devices[0].wantsConnectionAlerts)
+
+        home.answer([light(isOnline: false)])
+        await model.checkInBackground()
+        #expect(alerts.sent.isEmpty)
     }
 
     @Test func disconnectingForgetsTheKeyAndTheDevices() async throws {

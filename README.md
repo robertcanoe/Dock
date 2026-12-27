@@ -99,13 +99,18 @@ Tus aparatos aparecen en **Library → Casa**. Las luces y los aires se enciende
 
 Si uno sale con los controles equivocados, cambia **Qué es** en **Editar**. Y si falta algo, **Copiar diagnóstico** dice qué admite cada aparato, sin incluir la clave.
 
-### Avisos de actualizaciones
+### Avisos
 
-En **Updates**, pulsa **Activar avisos**. Cuando salga una versión nueva de iOS, de iPadOS o del firmware del reloj, llega una notificación aunque Dock esté cerrada.
+En **Updates**, pulsa **Activar avisos**. Llega una notificación, aunque Dock esté cerrada, en dos casos:
 
-Son notificaciones locales, sin servidor: iOS despierta la app unas pocas veces al día para que lo mire, y decide él cuándo según la batería y lo que la uses. Si la cierras deslizándola hacia arriba, deja de hacerlo hasta que vuelvas a abrirla.
+- Cuando sale una versión nueva de iOS, de iPadOS o del firmware del reloj.
+- Cuando un aparato de Smart Life deja de comunicar con el wifi. Si caen varios a la vez, llega una sola. Se puede quitar para un aparato concreto en **Editar → Avisar si se desconecta**.
 
-Para enterarte cuanto antes, en **Atajos → Automatización** crea una de **Hora del día** a las 19:05, con **Ejecutar inmediatamente** y la acción **Comprobar actualizaciones** de Dock. Apple suele publicar a las 19:00, hora peninsular española.
+Son notificaciones locales, sin servidor: iOS despierta la app de vez en cuando para que lo mire, y decide él cuándo según la batería y lo que la uses. Por eso un aviso puede tardar unas horas. Si la cierras deslizándola hacia arriba, deja de hacerlo hasta que vuelvas a abrirla.
+
+Para enterarte cuanto antes de una actualización, en **Atajos → Automatización** crea una de **Hora del día** a las 19:05, con **Ejecutar inmediatamente** y la acción **Comprobar dispositivos** de Dock. Apple suele publicar a las 19:00, hora peninsular española.
+
+Para enterarte antes de una desconexión, activa además en la app de Smart Life la opción de avisar sin conexión (*Offline Notification*), en los ajustes de cada aparato que la tenga: ese aviso lo manda Tuya desde sus servidores.
 
 ### Modo demo
 
@@ -133,7 +138,7 @@ Art/              Escenas 3D y código que generan las imágenes
 | `AppleUpdateService` | Último firmware firmado de un modelo, según ipsw.me |
 | `CorosBLEService` | Batería (`180F` / `2A19`) y firmware (`180A` / `2A26`, `2A28`) con CoreBluetooth |
 | `CorosFirmwareService` | Lee las *Release Notes* oficiales y extrae versión, fecha y cambios |
-| `UpdateAlertService` | Notificaciones locales y comprobaciones en segundo plano |
+| `DeviceAlertService` | Notificaciones locales y comprobaciones en segundo plano |
 | `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |
 | `BonjourBrowser` | Equipos con acceso remoto en la red local |
 | `TuyaCloudService` | Aparatos de Smart Life con la [API para usuarios de Tuya](https://tuya.ai/developer/docs) |
@@ -165,12 +170,12 @@ La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas
 - Los ordenadores que añadas.
 - La nube de Tuya, si conectas Smart Life: en España, `openapi.tuyaeu.com` u `openapi-weaz.tuyaeu.com`.
 
-La clave de Tuya se guarda en el llavero del iPhone. No sale de él salvo para identificarte ante Tuya, ni entra en las copias de seguridad.
+La clave de Tuya se guarda en el llavero del iPhone. No sale de él salvo para identificarte ante Tuya, ni entra en las copias de seguridad. Se conserva al actualizar Dock mientras lo firmes con el mismo Apple ID.
 
 ## Límites conocidos
 
 - La batería del iPhone puede salir aproximada, como «≈25 %»: desde iOS 17, el sistema se la da a las apps redondeada de 5 en 5. Dock intenta leer la exacta de un dato interno que Apple no documenta y que podría dejar de funcionar.
-- Con la app cerrada, iOS decide cuándo puede comprobar si hay versiones nuevas: un aviso puede llegar unas horas después.
+- Con la app cerrada, iOS decide cuándo puede comprobar los dispositivos: un aviso puede llegar unas horas después, y una desconexión breve puede pasar desapercibida.
 - El servicio de batería Bluetooth da el porcentaje, pero no indica si el reloj está cargando.
 - El firmware de COROS sale del artículo oficial de cada reloj, que se lee con la API pública de su centro de ayuda porque la web rechaza a las apps. Si COROS la cierra o cambia el formato de las notas, la ficha lo indica y enlaza el artículo para verlo a mano.
 - Tuya no avisa a Dock de lo que se hace con el mando o desde otra app. El estado se lee al abrir Dock, al abrir una ficha, al deslizar hacia abajo y después de cada orden.

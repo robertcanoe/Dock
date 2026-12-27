@@ -33,6 +33,29 @@ struct DeviceStoreTests {
         #expect(devices[1].battery?.level == 94)
     }
 
+    /// Biblioteca guardada por la primera versión con Smart Life. Lo que se añada después a estos tipos tiene
+    /// que ser opcional, o el usuario perdería sus dispositivos al actualizar.
+    @Test func librariesFromTheFirstVersionWithSmartLifeStillOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let json = """
+        [{"id": "D00C0000-0000-0000-0000-000000000003", "type": "smartHome", "name": "Luz comedor", "modelName": "Luz",
+          "home": {"tuyaID": "bf01", "category": "dj", "kind": "light", "isOnline": true, "lastOnline": 820092000,
+                   "hasFirmwareUpdate": false, "values": {"switch_led": true, "bright_value": 1000, "work_mode": "white"},
+                   "properties": [{"code": "bright_value", "type": "value", "isWritable": true, "minimum": 10,
+                                   "maximum": 1000, "step": 1, "scale": 0, "options": []}]}},
+         {"id": "D00C0000-0000-0000-0000-000000000004", "type": "corosWatch", "name": "COROS PACE 3",
+          "installedVersion": "3.2208.0", "coros": {"model": "pace3", "reportedVersion": "3.2208.0"}}]
+        """
+        try FileManager.default.createDirectory(at: store.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.url)
+
+        let devices = try #require(try store.load())
+        #expect(devices[0].home?.isOn == true)
+        #expect(devices[0].home?.brightness == 1)
+        #expect(devices[0].wantsConnectionAlerts)
+        #expect(devices[1].coros?.reportedVersion == "3.2208.0")
+    }
+
     @Test func unreadableFileIsKeptAsBackup() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.save([])

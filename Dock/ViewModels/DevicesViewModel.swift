@@ -44,8 +44,8 @@ final class DevicesViewModel {
     var watch: any WatchBluetoothService { services.watch }
     /// Equipos que se anuncian en la red local.
     var localNetwork: any LocalNetworkBrowsing { services.localNetwork }
-    /// Notificaciones de versiones nuevas.
-    var alerts: any UpdateAlerting { services.alerts }
+    /// Notificaciones de versiones nuevas y de aparatos desconectados.
+    var alerts: any DeviceAlerting { services.alerts }
 
     // MARK: - Consulta
 
@@ -188,13 +188,21 @@ final class DevicesViewModel {
         }
     }
 
-    /// Con la app cerrada solo se mira si han salido versiones nuevas: nada de Bluetooth ni de red local.
-    func checkForUpdatesInBackground() async {
+    /// Pide a iOS la próxima comprobación con la app cerrada.
+    func scheduleNextCheck() {
+        let watchesHome = devices.contains(where: \.wantsConnectionAlerts)
+        services.alerts.scheduleCheck(at: CheckSchedule.nextCheck(after: .now, watchingHome: watchesHome))
+    }
+
+    /// Con la app cerrada solo se mira si han salido versiones nuevas y si los aparatos de casa siguen
+    /// conectados: nada de Bluetooth ni de red local.
+    func checkInBackground() async {
         await services.alerts.refreshPermission()
         // Se pide ya la siguiente, por si iOS corta esta a medias.
-        services.alerts.scheduleNextCheck()
+        scheduleNextCheck()
         syncLocalDevice()
         await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.checkConnections() }
             for device in devices {
                 group.addTask { await self.checkUpdate(device.id) }
             }
@@ -285,7 +293,7 @@ final class DevicesViewModel {
                 device.modelName = device.modelName ?? latest.modelName
                 device.update = latest.update
             }
-            if let alert = device(id)?.alert(since: current.update) { await services.alerts.send(alert) }
+            if let alert = device(id)?.updateAlert(since: current.update) { await services.alerts.send(alert) }
         case .failure(let error):
             issues[id] = error.localizedDescription
             isOffline = (error as? ServiceError) == .offline
@@ -376,7 +384,7 @@ final class DevicesViewModel {
 
     /// Comprueba que la clave guardada sigue funcionando. Devuelve cuántos aparatos hay en la cuenta.
     func testSmartHome() async throws -> Int {
-        try await services.smartHome.deviceCount()
+        try await services.smartHome.connections().count
     }
 
     /// Orden que ya se ve en pantalla pero todavía no se ha mandado.
@@ -446,7 +454,10 @@ final class DevicesViewModel {
         defer { busy.subtract(ids) }
         let started = Date.now
         do {
-            apply(try await services.smartHome.devices(known: devices.compactMap(\.home)), readSince: started)
+            let listings = try await services.smartHome.devices(known: devices.compactMap(\.home))
+            let before = devices
+            apply(listings, readSince: started)
+            await warnAboutDisconnections(since: before)
             smartHomeIssue = nil
         } catch {
             smartHomeIssue = error.localizedDescription
@@ -461,10 +472,30 @@ final class DevicesViewModel {
             let state = try await services.smartHome.refreshed(home)
             guard lastCommands[id] ?? .distantPast < started else { return }
             issues[id] = nil
+            let before = devices
             edit(id) { $0.home = state }
+            await warnAboutDisconnections(since: before)
         } catch {
             issues[id] = error.localizedDescription
         }
+    }
+
+    /// Mira con una sola consulta si los aparatos de casa siguen conectados. Si falla no se sabe nada nuevo,
+    /// así que no se avisa: puede que quien no tenga internet sea el iPhone.
+    private func checkConnections() async {
+        guard devices.contains(where: { $0.type == .smartHome }),
+              let connections = try? await services.smartHome.connections()
+        else { return }
+        let before = devices
+        for device in before {
+            guard let home = device.home, let isOnline = connections[home.tuyaID] else { continue }
+            edit(device.id) { $0.home?.isOnline = isOnline }
+        }
+        await warnAboutDisconnections(since: before)
+    }
+
+    private func warnAboutDisconnections(since before: [Device]) async {
+        if let alert = devices.disconnectionAlert(since: before) { await services.alerts.send(alert) }
     }
 
     /// Actualiza los aparatos que ya están en la biblioteca con lo que ha contestado la nube.

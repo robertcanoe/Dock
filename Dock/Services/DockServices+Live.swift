@@ -12,7 +12,7 @@ extension DockServices {
             watch: CorosBLEService(),
             hosts: NetworkCheckService(prober: NWPortProber()),
             localNetwork: BonjourBrowser(),
-            alerts: UpdateAlertService(),
+            alerts: DeviceAlertService(),
             smartHome: TuyaCloudService(http: http) { secrets.read(DevicesViewModel.smartHomeKey) },
             secrets: secrets
         )

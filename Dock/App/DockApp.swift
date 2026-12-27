@@ -34,7 +34,7 @@ struct DockApp: App {
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active: Task { await model.becomeActive() }
-            case .background: model.alerts.scheduleNextCheck()
+            case .background: model.scheduleNextCheck()
             default: break
             }
         }

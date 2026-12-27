@@ -5,7 +5,7 @@ import UserNotifications
 /// Avisos con las notificaciones locales de iOS, sin servidores de por medio.
 @MainActor
 @Observable
-final class UpdateAlertService: UpdateAlerting {
+final class DeviceAlertService: DeviceAlerting {
     private(set) var permission: AlertPermission = .notDetermined
 
     func refreshPermission() async {
@@ -27,21 +27,20 @@ final class UpdateAlertService: UpdateAlerting {
         await refreshPermission()
     }
 
-    func send(_ alert: UpdateAlert) async {
+    func send(_ alert: DeviceAlert) async {
         guard permission == .granted else { return }
         let content = UNMutableNotificationContent()
         content.title = alert.title
         content.body = alert.body
         content.sound = .default
-        // Con el dispositivo como identificador, una versión más nueva sustituye al aviso anterior.
-        let request = UNNotificationRequest(identifier: alert.deviceID.uuidString, content: content, trigger: nil)
+        let request = UNNotificationRequest(identifier: alert.id, content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
     }
 
-    func scheduleNextCheck() {
+    func scheduleCheck(at date: Date) {
         guard permission == .granted else { return }
-        let request = BGAppRefreshTaskRequest(identifier: UpdateSchedule.taskIdentifier)
-        request.earliestBeginDate = UpdateSchedule.nextCheck(after: .now)
+        let request = BGAppRefreshTaskRequest(identifier: CheckSchedule.taskIdentifier)
+        request.earliestBeginDate = date
         // Falla en el simulador y si el usuario ha desactivado la actualización en segundo plano.
         try? BGTaskScheduler.shared.submit(request)
     }

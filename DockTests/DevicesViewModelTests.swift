@@ -120,11 +120,11 @@ struct DevicesViewModelTests {
             watch: bluetooth,
             alerts: alerts
         ))
-        await model.checkForUpdatesInBackground()
-        await model.checkForUpdatesInBackground()
+        await model.checkInBackground()
+        await model.checkInBackground()
 
         #expect(alerts.sent.map(\.title) == ["iOS 27.3.1 disponible"])
-        #expect(alerts.scheduledChecks == 2)
+        #expect(alerts.scheduledChecks.count == 2)
         // Con la app cerrada no se toca el Bluetooth.
         #expect(bluetooth.connected.isEmpty)
     }

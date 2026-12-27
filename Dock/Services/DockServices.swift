@@ -11,7 +11,7 @@ struct DockServices {
     var watch: any WatchBluetoothService
     var hosts: any HostChecking
     var localNetwork: any LocalNetworkBrowsing
-    var alerts: any UpdateAlerting
+    var alerts: any DeviceAlerting
     var smartHome: any SmartHomeServing
     var secrets: any SecretStoring
 }
