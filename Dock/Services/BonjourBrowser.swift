@@ -9,7 +9,7 @@ import os
 @Observable
 final class BonjourBrowser: LocalNetworkBrowsing {
     /// Tipos de servicio que se buscan. Tienen que estar también en `NSBonjourServices`.
-    private static let types: [(type: String, service: RemoteService.Kind?)] = [
+    nonisolated static let types: [(type: String, service: RemoteService.Kind?)] = [
         ("_ssh._tcp", .ssh),
         ("_rfb._tcp", .vnc),
         ("_smb._tcp", nil),
@@ -17,15 +17,15 @@ final class BonjourBrowser: LocalNetworkBrowsing {
     ]
 
     private(set) var status: LocalNetworkStatus = .idle
-    /// Equipos vistos en cada tipo de servicio.
-    private var found: [String: Set<String>] = [:]
+    /// Equipos vistos en cada tipo de servicio: nombre para mostrar y nombre exacto del servicio.
+    private var found: [String: [String: String]] = [:]
 
     @ObservationIgnored private var browsers: [NWBrowser] = []
 
     var hosts: [NearbyHost] {
         var hosts: [String: NearbyHost] = [:]
         for (type, service) in Self.types {
-            for name in found[type] ?? [] {
+            for name in (found[type] ?? [:]).keys {
                 hosts[name, default: NearbyHost(name: name)].services.formUnion(service.map { [$0] } ?? [])
             }
         }
@@ -45,7 +45,7 @@ final class BonjourBrowser: LocalNetworkBrowsing {
                 }
             }
             browser.browseResultsChangedHandler = { [weak self] results, _ in
-                let names = Set(results.compactMap(Self.name))
+                let names = Self.names(in: results)
                 MainActor.assumeIsolated { self?.found[type] = names }
             }
             browser.start(queue: .main)
@@ -59,8 +59,11 @@ final class BonjourBrowser: LocalNetworkBrowsing {
     }
 
     func resolveAddress(of host: NearbyHost) async -> String? {
-        for (type, _) in Self.types where found[type]?.contains(host.name) == true {
-            if let target = await BonjourResolver.hostname(ofService: host.name, type: type) { return target }
+        for (type, _) in Self.types {
+            if let service = found[type]?[host.name],
+               let hostname = await BonjourResolver.hostname(ofService: service, type: type) {
+                return hostname
+            }
         }
         return nil
     }
@@ -75,10 +78,12 @@ final class BonjourBrowser: LocalNetworkBrowsing {
         }
     }
 
-    private nonisolated static func name(of result: NWBrowser.Result) -> String? {
-        guard case .service(let name, _, _, _) = result.endpoint else { return nil }
-        // `_workstation._tcp` añade la dirección MAC al nombre: «raspberrypi [b8:27:eb:…]».
-        return name.replacing(/\s*\[[0-9a-fA-F:]+\]$/, with: "")
+    private nonisolated static func names(in results: Set<NWBrowser.Result>) -> [String: String] {
+        results.reduce(into: [:]) { names, result in
+            guard case .service(let service, _, _, _) = result.endpoint else { return }
+            // `_workstation._tcp` añade la dirección MAC al nombre: «raspberrypi [b8:27:eb:…]».
+            names[service.replacing(/\s*\[[0-9a-fA-F:]+\]$/, with: "")] = service
+        }
     }
 }
 
