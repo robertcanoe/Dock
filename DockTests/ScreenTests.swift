@@ -51,8 +51,13 @@ struct ScreenTests {
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
         }
+        // iOS puede tardar en decirle a una ventana recién creada cuánto ocupa la barra de estado.
+        for _ in 0..<20 where window.safeAreaInsets.top <= 20 { RunLoop.main.run(until: .now.addingTimeInterval(0.1)) }
         let top = window.safeAreaInsets.top
-        try #require(top > 20)
+        try #require(top > 20, """
+            Sin sitio para la hora: ventana \(window.safeAreaInsets), vista \(window.rootViewController?.view.safeAreaInsets ?? .zero), \
+            barra \(scene.statusBarManager?.statusBarFrame ?? .zero), estado \(scene.activationState.rawValue), \(window.bounds.size)
+            """)
         let atRest = snapshot()
         let scrollView = try #require(window.firstScrollView)
         // Lo justo para que el título, que está bajo los botones, quede a la altura de la hora.
