@@ -8,7 +8,6 @@ extension DockServices {
             local: LocalDeviceService(),
             appleUpdates: AppleUpdateService(http: http),
             corosFirmware: CorosFirmwareService(http: http),
-            batteryFiles: BatteryFileService(),
             watch: CorosBLEService(),
             hosts: NetworkCheckService(prober: NWPortProber()),
             localNetwork: BonjourBrowser(),

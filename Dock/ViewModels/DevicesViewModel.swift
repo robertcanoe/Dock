@@ -10,8 +10,6 @@ final class DevicesViewModel {
     private(set) var busy: Set<Device.ID> = []
     /// Último fallo de cada dispositivo, hasta que una comprobación sale bien.
     private(set) var issues: [Device.ID: String] = [:]
-    /// Por qué no se ha podido leer la batería que apunta el iPad.
-    private(set) var batteryIssues: [Device.ID: String] = [:]
     /// La última consulta ha fallado porque no hay internet: lo que se ve puede estar anticuado.
     private(set) var isOffline = false
     private(set) var isDemo: Bool
@@ -88,7 +86,6 @@ final class DevicesViewModel {
         if let watch = device(id)?.coros?.watch { services.watch.disconnect(from: watch.id) }
         devices.removeAll { $0.id == id }
         issues[id] = nil
-        batteryIssues[id] = nil
         persist()
     }
 
@@ -105,16 +102,6 @@ final class DevicesViewModel {
         if coros.model == nil, coros.customNotesURL == nil { coros.model = peripheral.corosModel }
         device.coros = coros
         save(device)
-    }
-
-    /// Elige de qué archivo se lee la batería de un iPad, o deja de leerla.
-    func setBatteryFile(_ file: BatteryFile?, for id: Device.ID) async {
-        batteryIssues[id] = nil
-        edit(id) { device in
-            if device.batteryFile?.name != file?.name { device.battery = nil }
-            device.batteryFile = file
-        }
-        await readBatteryFile(of: id)
     }
 
     /// Cambia la ruta preferida de un ordenador y vuelve a comprobarlo.
@@ -148,9 +135,7 @@ final class DevicesViewModel {
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
             syncLocalDevice()
             for device in devices { readWatchBattery(of: device) }
-            async let batteries: Void = readBatteryFiles()
             await refresh(devices.filter { $0.type == .computer })
-            await batteries
         } else {
             await refreshAll()
         }
@@ -198,9 +183,7 @@ final class DevicesViewModel {
             syncLocalDevice()
             await checkUpdate(id)
         case .iPad:
-            async let battery: Void = readBatteryFile(of: id)
             await checkUpdate(id)
-            await battery
         case .corosWatch:
             readWatchBattery(of: device)
             await checkUpdate(id)
@@ -214,31 +197,6 @@ final class DevicesViewModel {
     private func readWatchBattery(of device: Device) {
         guard let watch = device.coros?.watch, !services.watch.wouldAskForPermission else { return }
         services.watch.connect(to: watch.id)
-    }
-
-    private func readBatteryFiles() async {
-        for device in devices { await readBatteryFile(of: device.id) }
-    }
-
-    /// Lee la batería que ha apuntado el iPad. Si falla, se conserva la última lectura.
-    private func readBatteryFile(of id: Device.ID) async {
-        guard let file = device(id)?.batteryFile else { return }
-        let result: Result<BatteryInfo, any Error>
-        do {
-            result = .success(try await services.batteryFiles.battery(in: file))
-        } catch {
-            result = .failure(error)
-        }
-
-        // Si han elegido otro archivo mientras tanto, la lectura es del anterior.
-        guard device(id)?.batteryFile == file else { return await readBatteryFile(of: id) }
-        switch result {
-        case .success(let battery):
-            batteryIssues[id] = nil
-            edit(id) { $0.battery = battery }
-        case .failure(let error):
-            batteryIssues[id] = error.localizedDescription
-        }
     }
 
     private func checkHost(_ id: Device.ID) async {
@@ -326,7 +284,6 @@ final class DevicesViewModel {
     private func load() {
         busy = []
         issues = [:]
-        batteryIssues = [:]
         isOffline = false
         lastRefresh = nil
         do {

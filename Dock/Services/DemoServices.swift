@@ -9,7 +9,6 @@ extension DockServices {
             local: DemoLocalDeviceService(),
             appleUpdates: DemoAppleUpdateService(),
             corosFirmware: DemoCorosFirmwareService(),
-            batteryFiles: DemoBatteryFiles(),
             watch: DemoWatchService(),
             hosts: DemoHostChecker(),
             localNetwork: DemoLocalNetwork(),
@@ -55,13 +54,6 @@ private struct DemoCorosFirmwareService: CorosFirmwareChecking {
         update.notesURL = notesURL
         update.checkedAt = .now
         return update
-    }
-}
-
-private struct DemoBatteryFiles: BatteryFileReading {
-    func battery(in file: BatteryFile) async throws -> BatteryInfo {
-        guard let battery = DemoData.iPad().battery else { throw BatteryFileError.noLevel }
-        return battery
     }
 }
 

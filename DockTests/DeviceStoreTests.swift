@@ -30,7 +30,6 @@ struct DeviceStoreTests {
 
         let devices = try #require(try store.load())
         #expect(devices.map(\.name) == ["Mi iPad mini", "COROS PACE 3"])
-        #expect(devices[0].batteryFile == nil)
         #expect(devices[1].battery?.level == 94)
     }
 

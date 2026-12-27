@@ -62,23 +62,6 @@ struct PlatformTests {
         #expect(Set(info["NSBonjourServices"] as? [String] ?? []) == Set(BonjourBrowser.types.map(\.type)))
     }
 
-    @Test func batteryFileIsReadWithItsDate() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).txt")
-        let date = Date(timeIntervalSince1970: 1_800_000_000)
-        try Data("90\n72.4\n".utf8).write(to: url)
-        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path())
-
-        let file = try BatteryFile(picked: url)
-        #expect(file.name == url.lastPathComponent)
-        #expect(try await BatteryFileService().battery(in: file) == BatteryInfo(level: 72, readAt: date))
-
-        try Data("sin datos".utf8).write(to: url)
-        await #expect(throws: BatteryFileError.noLevel) { try await BatteryFileService().battery(in: file) }
-
-        try FileManager.default.removeItem(at: url)
-        await #expect(throws: BatteryFileError.unreadable) { try await BatteryFileService().battery(in: file) }
-    }
-
     @MainActor
     @Test func localDeviceReportsItsModelAndVersion() {
         let snapshot = LocalDeviceService().snapshot()

@@ -42,11 +42,6 @@ struct ScreenTests {
         render(EditDeviceSheet(device: device), textSize: textSize)
     }
 
-    @Test(arguments: textSizes)
-    func batterySetup(textSize: DynamicTypeSize) {
-        render(BatterySetupSheet(deviceID: DemoData.iPad().id), textSize: textSize)
-    }
-
     @Test(arguments: DeviceType.allCases)
     func emptyDevicesHaveSomethingToShow(type: DeviceType) {
         let device = Device.draft(type)
