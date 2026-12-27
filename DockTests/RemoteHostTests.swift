@@ -7,6 +7,17 @@ struct RemoteHostTests {
         kind: .windows, tailscaleAddress: "pc.tail1234.ts.net", localAddress: "pc.local", username: "ana"
     )
 
+    @Test(arguments: [
+        ("MacBook Pro de Ana", RemoteHost.Kind.mac),
+        ("iMac del salón", .mac),
+        ("raspberrypi", .raspberryPi),
+        ("DESKTOP-4F2A9KQ", .windows),
+        ("servidor", .linux)
+    ])
+    func nearbyHostSuggestsItsSystem(name: String, kind: RemoteHost.Kind) {
+        #expect(NearbyHost(name: name).likelyKind == kind)
+    }
+
     @Test func routesFollowThePriority() {
         var host = host
         #expect(host.endpoints.map(\.address) == ["pc.tail1234.ts.net", "pc.local"])

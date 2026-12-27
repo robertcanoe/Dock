@@ -7,6 +7,17 @@ struct NearbyHost: Identifiable, Hashable, Sendable {
     var services: Set<RemoteService.Kind> = []
 
     var id: String { name }
+
+    /// Sistema más probable, por el nombre con el que se anuncia. Solo sirve de punto de partida: en
+    /// el formulario se puede cambiar.
+    var likelyKind: RemoteHost.Kind {
+        let name = name.lowercased()
+        if name.contains("raspberry") { return .raspberryPi }
+        if name.contains("mac") { return .mac }
+        // Windows pone nombres como DESKTOP-4F2A9KQ si no se cambian.
+        if name.hasPrefix("desktop-") || name.hasPrefix("laptop-") || name.contains("windows") { return .windows }
+        return .linux
+    }
 }
 
 enum LocalNetworkStatus: Equatable, Sendable {
