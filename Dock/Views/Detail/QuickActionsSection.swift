@@ -14,6 +14,11 @@ struct QuickActionsSection: View {
                 RemoteAccessButtons(host: host)
                 checkButton("Comprobar conexión")
             }
+        } else if device.type == .smartHome {
+            section {
+                checkButton("Actualizar estado")
+                QuickActionButton(title: "Abrir Smart Life", systemImage: "arrow.up.forward.app", action: openSmartLife)
+            }
         } else if device.type == .corosWatch || device.updateSource != nil {
             section {
                 if device.updateSource != nil { checkButton("Comprobar actualizaciones") }
@@ -30,6 +35,16 @@ struct QuickActionsSection: View {
     private func checkButton(_ title: String) -> some View {
         QuickActionButton(title: title, systemImage: "arrow.clockwise", isBusy: model.busy.contains(device.id)) {
             Task { await model.refresh(device.id) }
+        }
+    }
+
+    /// Tuya no documenta la dirección de su app. Si esta no responde, su ficha de la App Store tiene el
+    /// botón «Abrir».
+    private func openSmartLife() {
+        guard let app = URL(string: "smartlife://"), let store = URL(string: "https://apps.apple.com/app/id1115101477")
+        else { return }
+        openURL(app) { accepted in
+            if !accepted { openURL(store) }
         }
     }
 

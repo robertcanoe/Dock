@@ -30,6 +30,9 @@ struct DeviceDetailSheet: View {
                         if let host = device.host {
                             ConnectivitySection(deviceID: deviceID, host: host)
                         }
+                        if let home = device.home {
+                            SmartHomeSection(deviceID: deviceID, home: home)
+                        }
                         QuickActionsSection(device: device)
                     }
                     .padding(.horizontal, DockTheme.margin)
@@ -49,6 +52,10 @@ struct DeviceDetailSheet: View {
         }
         .presentationDragIndicator(.visible)
         .sheet(item: $editedDevice) { EditDeviceSheet(device: $0) }
+        .task {
+            // Tuya no avisa de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha.
+            if model.device(deviceID)?.type == .smartHome { await model.refresh(deviceID) }
+        }
         .onChange(of: model.device(deviceID) == nil) { _, isGone in
             if isGone { dismiss() }
         }
@@ -74,7 +81,7 @@ private struct DetailHeader: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            DeviceImage(device.artwork)
+            DeviceImage(device)
                 .frame(height: 190)
                 .padding(.bottom, 6)
             VStack(spacing: 3) {
