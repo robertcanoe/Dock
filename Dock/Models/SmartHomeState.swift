@@ -4,9 +4,12 @@ import Foundation
 struct TuyaProperty: Codable, Hashable, Sendable {
     let code: String
     var isWritable = true
-    /// Límites de una propiedad numérica, sin aplicar la escala.
+    /// Tipo de dato según Tuya: `bool`, `value`, `enum`, `string`…
+    var type: String?
+    /// Límites y paso de una propiedad numérica, sin aplicar la escala.
     var minimum: Double?
     var maximum: Double?
+    var step: Double?
     /// Decimales implícitos: con escala 1, `220` son 22,0.
     var scale = 0
     /// Valores posibles de una propiedad con opciones.
@@ -18,12 +21,14 @@ struct TuyaProperty: Codable, Hashable, Sendable {
 
 /// Aparato de la cuenta de Smart Life: qué es, qué sabe hacer y cómo está.
 struct SmartHomeState: Codable, Hashable, Sendable {
-    enum Kind: String, Codable, Sendable {
+    enum Kind: String, Codable, CaseIterable, Identifiable, Sendable {
         case light
         case airConditioner
         case doorbell
-        /// Cualquier otro: solo se enseña si está en línea.
+        /// Cualquier otro: se enseña si está conectado y, si se puede, su interruptor.
         case other
+
+        var id: Self { self }
     }
 
     /// Identificador en Tuya.
@@ -72,7 +77,7 @@ extension SmartHomeState.Kind {
         case .light: "Luz"
         case .airConditioner: "Aire acondicionado"
         case .doorbell: "Timbre"
-        case .other: "Smart Life"
+        case .other: "Otro aparato"
         }
     }
 }

@@ -14,23 +14,23 @@ extension SmartHomeState {
     // MARK: - Encendido
 
     private var power: TuyaProperty? {
-        property(["switch_led", "switch", "switch_1", "Power", "power"]).flatMap { $0.isWritable ? $0 : nil }
+        let power = property(["switch_led", "switch", "switch_led_1", "switch_1", "Power", "power"])
+        return power?.isWritable == true ? power : nil
     }
 
     /// `nil` si no se puede encender y apagar.
     var isOn: Bool? { power.flatMap { values[$0.code]?.bool } }
 
     func turning(on: Bool) -> SmartHomeCommand? { power.map { [$0.code: .bool(on)] } }
+
+    /// Añade el encendido a una orden si el aparato está apagado.
+    func turnedOn(_ command: SmartHomeCommand?) -> SmartHomeCommand? {
+        guard isOn == false, let on = turning(on: true) else { return command }
+        return command?.merging(on) { command, _ in command }
+    }
 }
 
 // MARK: - Luces
-
-/// Color de una luz: tono de 0 a 360 y saturación y brillo de 0 a 1.
-struct LightColor: Hashable, Sendable {
-    var hue: Double
-    var saturation: Double
-    var brightness: Double
-}
 
 extension SmartHomeState {
     private var brightnessProperty: TuyaProperty? { property(["bright_value_v2", "bright_value", "bright_value_1"]) }
@@ -42,18 +42,21 @@ extension SmartHomeState {
 
     /// Color que da ahora mismo, o `nil` si da luz blanca.
     var color: LightColor? {
-        guard isColorMode, let property = colorProperty, let value = values[property.code],
-              let hue = value["h"]?.number, let saturation = value["s"]?.number, let brightness = value["v"]?.number
-        else { return nil }
-        let top = Self.colorMaximum(of: property)
-        return LightColor(hue: hue, saturation: saturation / top, brightness: brightness / top)
+        guard isColorMode, let property = colorProperty, let value = values[property.code] else { return nil }
+        return LightColor(value, format: colorFormat(of: property))
+    }
+
+    /// Luz que se ve ahora mismo, blanca o de color, o `nil` si está apagada.
+    var light: LightColor? {
+        guard kind == .light, isOnline, isOn == true else { return nil }
+        return color ?? LightColor(hue: 42, saturation: 0.35, brightness: brightness ?? 1)
     }
 
     /// Brillo de 0 a 1.
     var brightness: Double? {
         if let color { return color.brightness }
         guard let property = brightnessProperty, let value = values[property.code]?.number else { return nil }
-        let (low, high) = Self.brightnessLimits(of: property)
+        let (low, high) = brightnessLimits(of: property)
         return min(max((value - low) / (high - low), 0), 1)
     }
 
@@ -65,21 +68,13 @@ extension SmartHomeState {
             return setting(color)
         }
         guard let property = brightnessProperty else { return nil }
-        let (low, high) = Self.brightnessLimits(of: property)
+        let (low, high) = brightnessLimits(of: property)
         return [property.code: .number((low + (high - low) * level).rounded())]
     }
 
     func setting(_ color: LightColor) -> SmartHomeCommand? {
         guard let property = colorProperty else { return nil }
-        let top = Self.colorMaximum(of: property)
-        let value = TuyaValue.object([
-            "h": .number(color.hue.rounded()),
-            "s": .number((color.saturation * top).rounded()),
-            "v": .number((max(color.brightness, 0.01) * top).rounded())
-        ])
-        // Se manda igual que lo da el aparato: unos usan un objeto y otros, un texto con el objeto dentro.
-        let isText = values[property.code]?.text != nil
-        return ["work_mode": .text("colour"), property.code: isText ? .text(value.json) : value]
+        return ["work_mode": .text("colour"), property.code: color.value(in: colorFormat(of: property))]
     }
 
     /// Vuelve a la luz blanca conservando el brillo.
@@ -87,22 +82,35 @@ extension SmartHomeState {
         guard supportsColor else { return nil }
         var command: SmartHomeCommand = ["work_mode": .text("white")]
         if let property = brightnessProperty {
-            let (low, high) = Self.brightnessLimits(of: property)
+            let (low, high) = brightnessLimits(of: property)
             command[property.code] = .number((low + (high - low) * (brightness ?? 1)).rounded())
         }
         return command
     }
 
-    private static func brightnessLimits(of property: TuyaProperty) -> (low: Double, high: Double) {
-        let isSecondVersion = property.code.hasSuffix("_v2")
-        let low = property.minimum ?? (isSecondVersion ? 10 : 25)
-        let high = property.maximum ?? (isSecondVersion ? 1000 : 255)
-        return (low, max(high, low + 1))
+    /// Las bombillas antiguas van de 25 a 255 y las nuevas, de 10 a 1000. Sin su modelo se sabe por el
+    /// nombre de la propiedad o porque el valor ya se pasa de 255.
+    private func brightnessLimits(of property: TuyaProperty) -> (low: Double, high: Double) {
+        let isNew = property.code.hasSuffix("_v2") || values[property.code]?.number ?? 0 > 255
+        let low = property.minimum ?? (isNew ? 10 : 25)
+        return (low, max(property.maximum ?? (isNew ? 1000 : 255), low + 1))
     }
 
-    /// La primera versión de los colores va de 0 a 255 y la segunda, de 0 a 1000.
-    private static func colorMaximum(of property: TuyaProperty) -> Double {
-        property.code.hasSuffix("_v2") ? 1000 : 255
+    /// Formato en el que el aparato da el color, que es también en el que hay que mandárselo.
+    private func colorFormat(of property: TuyaProperty) -> LightColor.Format {
+        let value = values[property.code]
+        let isNew = property.code.hasSuffix("_v2") || brightnessProperty.map { brightnessLimits(of: $0).high > 255 } == true
+        let maximum: Double = isNew ? 1000 : 255
+        if case .object? = value { return .object(maximum: maximum) }
+        if value?.object != nil { return .text(maximum: maximum) }
+        switch value?.text?.count {
+        case 12: return .hex
+        case 14: return .legacyHex
+        default: break
+        }
+        // Todavía no ha dado ningún color: se decide por el tipo de la propiedad.
+        guard property.type == "string" else { return .text(maximum: maximum) }
+        return isNew ? .hex : .legacyHex
     }
 }
 
@@ -138,15 +146,18 @@ enum ClimateMode: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Cada fabricante llama a los modos a su manera.
+    private static let names: [ClimateMode: Set<String>] = [
+        .cool: ["cold", "cool", "cooling", "0"],
+        .heat: ["hot", "heat", "heating", "1"],
+        .auto: ["auto", "smart", "ai", "2"],
+        .fan: ["wind", "fan", "fan_only", "air", "3"],
+        .dry: ["wet", "dry", "dehumidify", "dehumidification", "4"]
+    ]
+
     init?(option: String) {
-        switch option.lowercased() {
-        case "cold", "cool", "cooling", "0": self = .cool
-        case "hot", "heat", "heating", "1": self = .heat
-        case "auto", "smart", "ai", "2": self = .auto
-        case "wind", "fan", "fan_only", "air", "3": self = .fan
-        case "wet", "dry", "dehumidification", "dehumidify", "4": self = .dry
-        default: return nil
-        }
+        let option = option.lowercased()
+        guard let mode = Self.names.first(where: { $0.value.contains(option) })?.key else { return nil }
+        self = mode
     }
 }
 
@@ -162,22 +173,32 @@ extension SmartHomeState {
 
     private func temperature(of property: TuyaProperty?) -> Double? {
         guard let property, let value = values[property.code]?.number else { return nil }
-        // Sin su modelo no se sabe la escala, pero nadie pone el aire a 220 grados.
-        let factor = properties.contains(property) ? property.factor : (value > 100 ? 10 : 1)
-        return value / factor
+        return value / temperatureFactor(of: property)
+    }
+
+    /// Sin su modelo no se sabe la escala, pero nadie pone el aire a 220 grados.
+    private func temperatureFactor(of property: TuyaProperty) -> Double {
+        properties.contains(property) ? property.factor : (values[property.code]?.number ?? 0 > 100 ? 10 : 1)
     }
 
     var temperatureLimits: ClosedRange<Double> {
         guard let property = targetProperty, let low = property.minimum, let high = property.maximum, low < high
         else { return 16...30 }
-        return (low / property.factor)...(high / property.factor)
+        let factor = temperatureFactor(of: property)
+        return (low / factor)...(high / factor)
+    }
+
+    /// Cuánto sube o baja cada pulsación: un grado, o medio si el aparato lo admite.
+    var temperatureStep: Double {
+        guard let property = targetProperty, let step = property.step else { return 1 }
+        return step / temperatureFactor(of: property) == 0.5 ? 0.5 : 1
     }
 
     func settingTemperature(_ degrees: Double) -> SmartHomeCommand? {
         guard let property = targetProperty else { return nil }
         let limits = temperatureLimits
-        let factor = properties.contains(property) ? property.factor : ((values[property.code]?.number ?? 0) > 100 ? 10 : 1)
-        return [property.code: .number((min(max(degrees, limits.lowerBound), limits.upperBound) * factor).rounded())]
+        let degrees = min(max(degrees, limits.lowerBound), limits.upperBound)
+        return [property.code: .number((degrees * temperatureFactor(of: property)).rounded())]
     }
 
     var climateMode: ClimateMode? { modeProperty.flatMap { values[$0.code]?.text }.flatMap(ClimateMode.init(option:)) }
@@ -186,7 +207,7 @@ extension SmartHomeState {
     var climateModes: [ClimateMode] {
         guard let property = modeProperty else { return [] }
         let supported = Set(property.options.compactMap(ClimateMode.init(option:)))
-        return supported.isEmpty ? [] : ClimateMode.allCases.filter(supported.contains)
+        return ClimateMode.allCases.filter(supported.contains)
     }
 
     func setting(_ mode: ClimateMode) -> SmartHomeCommand? {
