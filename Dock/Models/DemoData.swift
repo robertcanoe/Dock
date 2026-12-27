@@ -1,0 +1,79 @@
+import Foundation
+
+/// Datos ficticios del modo demo: permiten recorrer toda la interfaz en el simulador y en las
+/// previews, sin red, sin Bluetooth y sin dispositivos reales.
+enum DemoData {
+    static func devices(now: Date = .now) -> [Device] {
+        [iPhone(now: now), iPad(now: now), watch(now: now), computer()]
+    }
+
+    static func iPhone(now: Date = .now) -> Device {
+        Device(
+            id: id(1),
+            type: .iPhone,
+            name: "Mi iPhone",
+            modelName: "iPhone 15 Pro",
+            modelIdentifier: "iPhone16,1",
+            installedVersion: "27.3.1",
+            battery: BatteryInfo(level: 82, state: .charging, readAt: now),
+            update: UpdateInfo(
+                latestVersion: "27.3.1",
+                releaseDate: now.addingTimeInterval(-6 * day),
+                notesURL: URL(string: "https://support.apple.com/149076"),
+                highlights: ["Correcciones de seguridad para tu iPhone."],
+                checkedAt: now.addingTimeInterval(-10 * minute)
+            )
+        )
+    }
+
+    static func iPad(now: Date = .now) -> Device {
+        Device(
+            id: id(2),
+            type: .iPad,
+            name: "Mi iPad",
+            modelName: "iPad Pro 12,9\" (6.ª gen.)",
+            modelIdentifier: "iPad14,5",
+            installedVersion: "27.2",
+            update: UpdateInfo(
+                latestVersion: "27.3.1",
+                releaseDate: now.addingTimeInterval(-6 * day),
+                notesURL: URL(string: "https://support.apple.com/149075"),
+                highlights: ["Correcciones de seguridad para tu iPad."],
+                checkedAt: now.addingTimeInterval(-10 * minute)
+            )
+        )
+    }
+
+    static func watch(now: Date = .now) -> Device {
+        Device(
+            id: id(3),
+            type: .corosWatch,
+            name: "COROS Watch",
+            modelName: "COROS PACE 3",
+            installedVersion: "3.1808.0",
+            battery: BatteryInfo(level: 64, state: .unplugged, readAt: now.addingTimeInterval(-25 * minute)),
+            update: UpdateInfo(
+                latestVersion: "3.1908.0",
+                releaseDate: now.addingTimeInterval(-20 * day),
+                notesURL: URL(string: "https://support.coros.com/hc/en-us/articles/20087694119828"),
+                highlights: [
+                    "Climb Alerts are now available for cycling modes.",
+                    "New power usage statistics in the battery widget."
+                ],
+                checkedAt: now.addingTimeInterval(-10 * minute)
+            )
+        )
+    }
+
+    static func computer() -> Device {
+        Device(id: id(4), type: .computer, name: "PC Casa", modelName: "Windows 11")
+    }
+
+    private static let minute: TimeInterval = 60
+    private static let day: TimeInterval = 86_400
+
+    /// Identificadores fijos para que las previews y los tests sean reproducibles.
+    private static func id(_ index: UInt8) -> UUID {
+        UUID(uuid: (0xD0, 0xC, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, index))
+    }
+}
