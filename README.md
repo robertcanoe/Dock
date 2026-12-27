@@ -89,7 +89,7 @@ DockTests/        Tests unitarios (Swift Testing)
 | `LocalDeviceService` | Batería, versión de iOS y `hw.machine` del propio iPhone |
 | `AppleUpdateService` | Último firmware firmado de un modelo, según ipsw.me |
 | `CorosBLEService` | Servicio de batería `180F` / `2A19` con CoreBluetooth |
-| `CorosFirmwareService` | Descarga las *Release Notes* y extrae versión, fecha y cambios |
+| `CorosFirmwareService` | Lee las *Release Notes* oficiales y extrae versión, fecha y cambios |
 | `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |
 | `BonjourBrowser` | Equipos con acceso remoto en la red local |
 
@@ -121,7 +121,7 @@ La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas
 - Las comprobaciones se hacen con la app abierta. No hay avisos en segundo plano.
 - Desde iOS 17, el sistema redondea la batería del iPhone a múltiplos de 5 para las apps.
 - El servicio de batería Bluetooth da el porcentaje, pero no indica si el reloj está cargando.
-- El firmware de COROS se lee de su web de soporte, que tiene protección antibots y puede rechazar la consulta. Si ocurre, o si cambia el formato de la página, la ficha lo indica y enlaza las notas para verlas a mano.
+- El firmware de COROS sale del artículo oficial de cada reloj, que se lee con la API pública de su centro de ayuda porque la web rechaza a las apps. Si COROS la cierra o cambia el formato de las notas, la ficha lo indica y enlaza el artículo para verlo a mano.
 - El VERTIX 4 necesita que pegues la dirección de su artículo; el formulario enlaza el índice de COROS para encontrarla.
 
 ## Flujo de trabajo
