@@ -72,6 +72,8 @@ private final class DemoUpdateAlerts: UpdateAlerting {
 
 /// Los aparatos obedecen a todo sin salir del iPhone.
 private struct DemoSmartHome: SmartHomeServing {
+    func deviceCount() async throws -> Int { DemoData.smartHome().count }
+
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
         try await Task.sleep(for: .seconds(0.6))
         let known = Dictionary(known.map { ($0.tuyaID, $0) }) { first, _ in first }

@@ -22,8 +22,12 @@ final class DevicesViewModel {
     private var services: DockServices
     @ObservationIgnored private let makeServices: @MainActor (_ isDemo: Bool) -> DockServices
     @ObservationIgnored private var lastRefresh: Date?
-    /// Cuándo se mandó la última orden a cada aparato: una lectura anterior ya no vale.
+    /// Cuándo se cumplió la última orden de cada aparato: una lectura empezada antes ya no vale. Mientras
+    /// la orden está en camino, no vale ninguna.
     @ObservationIgnored private var lastCommands: [Device.ID: Date] = [:]
+    @ObservationIgnored private var pendingCommands: [Device.ID: PendingCommand] = [:]
+    /// Lo que se espera tras una orden para volver a leer el aparato, que tarda un poco en contarlo.
+    @ObservationIgnored var confirmationDelay: Duration = .seconds(3)
 
     init(isDemo: Bool, makeServices: @escaping @MainActor (_ isDemo: Bool) -> DockServices) {
         self.isDemo = isDemo
@@ -85,6 +89,11 @@ final class DevicesViewModel {
             let keepsWatch = device.coros?.watch == current.coros?.watch
             device.battery = keepsWatch ? current.battery : nil
             device.update = device.updateSource == current.updateSource ? current.update : nil
+            // De un aparato de casa solo se edita qué es.
+            if let kind = device.home?.kind {
+                device.home = current.home
+                device.home?.kind = kind
+            }
             if let host = device.host {
                 device.host?.status = current.host?.hasSameTargets(as: host) == true ? current.host?.status : nil
             }
@@ -328,24 +337,71 @@ final class DevicesViewModel {
         for device in devices where device.type == .smartHome { remove(device.id) }
     }
 
-    /// Manda una orden y la da por hecha en pantalla; si falla, vuelve a lo que había.
-    func send(_ command: SmartHomeCommand?, to id: Device.ID) async {
-        guard let command, let before = device(id)?.home else { return }
+    /// Comprueba que la clave guardada sigue funcionando. Devuelve cuántos aparatos hay en la cuenta.
+    func testSmartHome() async throws -> Int {
+        try await services.smartHome.deviceCount()
+    }
+
+    /// Orden que ya se ve en pantalla pero todavía no se ha mandado.
+    private struct PendingCommand {
+        /// Estado al que se vuelve si la orden falla.
+        let before: SmartHomeState
+        var command: SmartHomeCommand = [:]
+        var task: Task<Void, Never>?
+    }
+
+    /// Da una orden a un aparato. Se ve hecha al momento y, si falla, vuelve lo que había.
+    ///
+    /// `settling` es cuánto se espera por si llegan más: arrastrar el brillo o subir tres grados seguidos
+    /// acaba en una sola petición.
+    @discardableResult
+    func control(
+        _ id: Device.ID, settling: Duration = .zero, _ command: (SmartHomeState) -> SmartHomeCommand?
+    ) -> Task<Void, Never>? {
+        guard let index = devices.firstIndex(where: { $0.id == id }), let home = devices[index].home,
+              let command = command(home)
+        else { return nil }
         issues[id] = nil
-        lastCommands[id] = .now
-        edit(id) { $0.home = before.applying(command) }
+        lastCommands[id] = .distantFuture
+        // Sin guardar todavía: mientras se arrastra el brillo, esto pasa muchas veces por segundo.
+        devices[index].home = home.applying(command)
+
+        var pending = pendingCommands[id] ?? PendingCommand(before: home)
+        pending.command.merge(command) { _, new in new }
+        pending.task?.cancel()
+        pending.task = Task {
+            try? await Task.sleep(for: settling)
+            if !Task.isCancelled { await sendPendingCommand(to: id) }
+        }
+        pendingCommands[id] = pending
+        return pending.task
+    }
+
+    private func sendPendingCommand(to id: Device.ID) async {
+        guard let pending = pendingCommands.removeValue(forKey: id) else { return }
         do {
-            try await services.smartHome.send(command, to: before)
-            lastCommands[id] = .now
+            try await services.smartHome.send(pending.command, to: pending.before)
         } catch {
             edit(id) { device in
-                // Si después ha llegado otra orden para la misma propiedad, manda la última.
-                for (code, value) in command where device.home?.values[code] == value {
-                    device.home?.values[code] = before.values[code]
+                // Si después ha llegado otra orden para la misma propiedad, vale la última.
+                for (code, value) in pending.command where device.home?.values[code] == value {
+                    device.home?.values[code] = pending.before.values[code]
                 }
             }
             issues[id] = error.localizedDescription
+            if pendingCommands[id] == nil { lastCommands[id] = .now }
+            return
         }
+        persist()
+        guard pendingCommands[id] == nil else { return }
+
+        let sent = Date.now
+        lastCommands[id] = sent
+        try? await Task.sleep(for: confirmationDelay)
+        guard lastCommands[id] == sent, let home = device(id)?.home,
+              let state = try? await services.smartHome.refreshed(home), lastCommands[id] == sent
+        else { return }
+        edit(id) { $0.home = state }
     }
 
     private func refreshSmartHome() async {
@@ -404,6 +460,8 @@ final class DevicesViewModel {
         isOffline = false
         lastRefresh = nil
         lastCommands = [:]
+        pendingCommands.values.forEach { $0.task?.cancel() }
+        pendingCommands = [:]
         isSmartHomeConnected = services.secrets.read(Self.smartHomeKey) != nil
         do {
             devices = try services.store.load() ?? Self.starterDevices

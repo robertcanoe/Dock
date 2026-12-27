@@ -9,6 +9,10 @@ struct TuyaCloudService: SmartHomeServing {
     /// Se lee en cada petición para que un cambio de clave tenga efecto en el momento.
     let key: @Sendable () -> String?
 
+    func deviceCount() async throws -> Int {
+        Self.summaries(in: try await get("devices/all")).count
+    }
+
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
         let summaries = Self.summaries(in: try await get("devices/all"))
         let known = Dictionary(known.map { ($0.tuyaID, $0) }) { first, _ in first }
@@ -16,12 +20,8 @@ struct TuyaCloudService: SmartHomeServing {
         return await withTaskGroup(of: (Int, SmartHomeListing).self) { group in
             for (index, summary) in summaries.enumerated() {
                 group.addTask {
-                    var state = summary.state
-                    if let known = known[state.tuyaID] {
-                        state.values = known.values
-                        state.properties = known.properties
-                        state.lastActivity = known.lastActivity
-                    }
+                    var state = known[summary.state.tuyaID] ?? summary.state
+                    state.isOnline = summary.state.isOnline
                     // Si falla uno, los demás se enseñan igual y este se queda con lo último que se sabía.
                     return (index, SmartHomeListing(name: summary.name, state: (try? await refreshed(state)) ?? state))
                 }
@@ -65,17 +65,19 @@ struct TuyaCloudService: SmartHomeServing {
     /// Las dos letras que siguen a `sk-` dicen en qué centro de datos está la cuenta.
     static func server(for key: String) -> URL? {
         guard let match = key.prefixMatch(of: /sk-([A-Za-z]{2})/) else { return nil }
-        let host = switch match.output.1.uppercased() {
-        case "AY": "openapi.tuyacn.com"
-        case "AZ": "openapi.tuyaus.com"
-        case "UE": "openapi-ueaz.tuyaus.com"
-        case "WE": "openapi-weaz.tuyaeu.com"
-        case "IN": "openapi.tuyain.com"
-        case "SG": "openapi-sg.iotbing.com"
-        default: "openapi.tuyaeu.com"
-        }
-        return URL(string: "https://\(host)")
+        return URL(string: "https://\(hosts[match.output.1.uppercased()] ?? europe)")
     }
+
+    private static let europe = "openapi.tuyaeu.com"
+    private static let hosts = [
+        "AY": "openapi.tuyacn.com",
+        "AZ": "openapi.tuyaus.com",
+        "UE": "openapi-ueaz.tuyaus.com",
+        "EU": europe,
+        "WE": "openapi-weaz.tuyaeu.com",
+        "IN": "openapi.tuyain.com",
+        "SG": "openapi-sg.iotbing.com"
+    ]
 
     // MARK: - Respuestas
 
@@ -92,11 +94,12 @@ struct TuyaCloudService: SmartHomeServing {
         if response["success"]?.bool == true { return response["result"] ?? .null }
 
         let code = response["code"]?.number.flatMap { Int(exactly: $0) } ?? status
+        let message = response["msg", "message"]?.text ?? "sin explicación"
         throw switch code {
         case 1010, 1011, 1106, 10010, 401, 403: SmartHomeError.rejectedKey
         case 429, 40000309: SmartHomeError.tooManyRequests
         case 40000901: SmartHomeError.deviceNotFound
-        default: SmartHomeError.refused(code: code, message: response["msg", "message"]?.text ?? "sin explicación")
+        default: SmartHomeError.refused(code: code, message: message)
         }
     }
 
@@ -151,8 +154,10 @@ struct TuyaCloudService: SmartHomeServing {
             return TuyaProperty(
                 code: code,
                 isWritable: property["accessMode", "access_mode"]?.text != "ro",
+                type: specification["type"]?.text,
                 minimum: specification["min"]?.number,
                 maximum: specification["max"]?.number,
+                step: specification["step"]?.number,
                 scale: specification["scale"]?.number.flatMap { Int(exactly: $0) } ?? 0,
                 options: specification["range"]?.list?.compactMap(\.text) ?? []
             )

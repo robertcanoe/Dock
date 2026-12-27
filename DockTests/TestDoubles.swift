@@ -119,6 +119,11 @@ final class StubSmartHome: SmartHomeServing, @unchecked Sendable {
 
     private func check() throws { if let failure = lock.withLock({ failure }) { throw failure } }
 
+    func deviceCount() async throws -> Int {
+        try check()
+        return lock.withLock { listings.count }
+    }
+
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
         try check()
         return lock.withLock { listings }
