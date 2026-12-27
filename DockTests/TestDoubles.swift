@@ -78,6 +78,21 @@ final class StubWatchService: WatchBluetoothService {
     func disconnect(from id: UUID) { disconnected.append(id) }
 }
 
+struct StubHostChecker: HostChecking {
+    var status = HostStatus()
+
+    func check(_ host: RemoteHost) async -> HostStatus { status }
+}
+
+final class StubLocalNetwork: LocalNetworkBrowsing {
+    var status: LocalNetworkStatus = .idle
+    var hosts: [NearbyHost] = []
+
+    func start() { status = .browsing }
+    func stop() { status = .idle }
+    func resolveAddress(of host: NearbyHost) async -> String? { "\(host.name).local" }
+}
+
 extension DockServices {
     /// Servicios de prueba: sin red, disco ni Bluetooth, con lo que el test quiera sustituir.
     static func stub(
@@ -85,10 +100,12 @@ extension DockServices {
         local: any LocalDeviceProviding = StubLocalDevice(),
         appleUpdates: any AppleUpdateChecking = StubAppleUpdates(),
         corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
-        watch: any WatchBluetoothService = StubWatchService()
+        watch: any WatchBluetoothService = StubWatchService(),
+        hosts: any HostChecking = StubHostChecker()
     ) -> DockServices {
         DockServices(
-            store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch
+            store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch,
+            hosts: hosts, localNetwork: StubLocalNetwork()
         )
     }
 }

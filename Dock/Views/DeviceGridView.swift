@@ -49,7 +49,7 @@ struct DeviceGridView: View {
             ) {
                 withAnimation(.snappy) { layout = layout.toggled }
             }
-            HeaderButton(title: "Añadir dispositivo", systemImage: "plus") {}
+            HeaderButton(title: "Añadir dispositivo", systemImage: "plus") { navigator.sheet = .add(nil) }
         }
     }
 

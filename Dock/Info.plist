@@ -9,6 +9,19 @@
 	-->
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Dock usa Bluetooth para encontrar tu reloj COROS y leer su nivel de batería.</string>
+	<!--
+	  Permiso de red local. iOS lo pide al buscar equipos en Nearby o al comprobar uno por su
+	  dirección local. NSBonjourServices enumera lo que se busca; coincide con BonjourBrowser.
+	-->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Dock busca tus ordenadores en la red local y comprueba si están encendidos.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ssh._tcp</string>
+		<string>_rfb._tcp</string>
+		<string>_smb._tcp</string>
+		<string>_workstation._tcp</string>
+	</array>
 	<!-- La app solo usa HTTPS del sistema: no hay cifrado propio que declarar a Apple. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

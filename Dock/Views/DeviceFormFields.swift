@@ -12,7 +12,7 @@ struct DeviceFormFields: View {
         case .iPhone: LocalDeviceFields(device: device)
         case .iPad: IPadFields(device: $device)
         case .corosWatch: CorosFields(device: $device)
-        case .computer: EmptyView()
+        case .computer: ComputerFields(device: $device)
         }
     }
 }
@@ -175,5 +175,91 @@ private struct CorosFields: View {
     private var hasInvalidURL: Bool {
         guard let text = device.coros?.customNotesURL, !text.isEmpty else { return false }
         return CorosConfiguration.validNotesURL(text) == nil
+    }
+}
+
+private struct ComputerFields: View {
+    @Binding var device: Device
+
+    var body: some View {
+        Section("Equipo") {
+            Picker("Tipo", selection: host.kind) {
+                ForEach(RemoteHost.Kind.allCases) { Text($0.title).tag($0) }
+            }
+            LabeledContent("Usuario") {
+                addressField("Opcional", text: host.username.orEmpty)
+            }
+        }
+
+        Section {
+            LabeledContent("Tailscale") {
+                addressField("equipo.tailnet.ts.net", text: host.tailscaleAddress.orEmpty)
+            }
+            LabeledContent("Local") {
+                addressField("equipo.local o IP", text: host.localAddress.orEmpty)
+            }
+            Picker("Prioridad", selection: host.priority) {
+                ForEach(RemoteHost.Priority.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Direcciones")
+        } footer: {
+            Text("Dock prueba primero la ruta preferida y, si no responde, la otra. Con una sola basta.")
+        }
+
+        Section {
+            ForEach(RemoteService.Kind.allCases) { kind in
+                ServiceRow(kind: kind, services: host.services)
+            }
+        } header: {
+            Text("Servicios y puertos")
+        } footer: {
+            Text("Tendrás un acceso rápido para cada servicio activado.")
+        }
+    }
+
+    private var host: Binding<RemoteHost> {
+        Binding(get: { device.host ?? RemoteHost() }, set: { device.host = $0 })
+    }
+
+    private func addressField(_ prompt: String, text: Binding<String>) -> some View {
+        TextField(prompt, text: text)
+            .multilineTextAlignment(.trailing)
+            .keyboardType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+    }
+}
+
+private struct ServiceRow: View {
+    let kind: RemoteService.Kind
+    @Binding var services: [RemoteService]
+
+    var body: some View {
+        HStack {
+            Label(kind.title, systemImage: kind.symbolName)
+            Spacer()
+            if let index = services.firstIndex(where: { $0.kind == kind }) {
+                TextField("Puerto", value: $services[index].port, format: .number.grouping(.never))
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(width: 72)
+                    .accessibilityLabel("Puerto de \(kind.title)")
+            }
+            Toggle(kind.title, isOn: isEnabled)
+                .labelsHidden()
+        }
+    }
+
+    private var isEnabled: Binding<Bool> {
+        Binding {
+            services.contains { $0.kind == kind }
+        } set: { isOn in
+            var enabled = services.filter { $0.kind != kind }
+            if isOn { enabled.append(RemoteService(kind: kind)) }
+            services = RemoteService.Kind.allCases.compactMap { kind in enabled.first { $0.kind == kind } }
+        }
     }
 }

@@ -28,6 +28,8 @@ enum DockTab: String, CaseIterable, Identifiable {
 enum DockSheet: Identifiable, Hashable {
     case detail(Device.ID)
     case edit(Device.ID)
+    /// Con un dispositivo, el formulario se abre ya relleno.
+    case add(Device?)
     case settings
 
     var id: Self { self }

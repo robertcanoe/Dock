@@ -27,6 +27,8 @@ final class DevicesViewModel {
 
     /// Relojes cercanos y conexión con los vinculados.
     var watch: any WatchBluetoothService { services.watch }
+    /// Equipos que se anuncian en la red local.
+    var localNetwork: any LocalNetworkBrowsing { services.localNetwork }
 
     // MARK: - Consulta
 
@@ -56,8 +58,9 @@ final class DevicesViewModel {
         var device = edited.cleanedUp()
         if let index = devices.firstIndex(where: { $0.id == device.id }) {
             let previous = devices[index]
-            // Con otro modelo, la última versión que se conocía ya no es la suya.
+            // Con otro modelo o dirección, lo último que se sabía ya no es de este dispositivo.
             if device.updateSource != previous.updateSource { device.update = nil }
+            if let host = device.host, previous.host?.hasSameTargets(as: host) == false { device.host?.status = nil }
             if let watch = previous.coros?.watch, watch != device.coros?.watch { services.watch.disconnect(from: watch.id) }
             devices[index] = device
         } else {
@@ -89,6 +92,12 @@ final class DevicesViewModel {
         save(device)
     }
 
+    /// Cambia la ruta preferida de un ordenador y vuelve a comprobarlo.
+    func setPriority(_ priority: RemoteHost.Priority, for id: Device.ID) async {
+        edit(id) { $0.host?.priority = priority }
+        await refresh(id)
+    }
+
     func linkedDevice(for peripheral: UUID) -> Device? {
         devices.first { $0.coros?.watch?.id == peripheral }
     }
@@ -97,6 +106,7 @@ final class DevicesViewModel {
     func setDemo(_ isDemo: Bool) async {
         guard isDemo != self.isDemo else { return }
         services.watch.stopScan()
+        services.localNetwork.stop()
         for watch in devices.compactMap(\.coros?.watch) { services.watch.disconnect(from: watch.id) }
         self.isDemo = isDemo
         services = makeServices(isDemo)
@@ -106,15 +116,23 @@ final class DevicesViewModel {
 
     // MARK: - Comprobaciones
 
-    /// Al pasar a primer plano: la batería, al momento; lo demás, si ha pasado un rato.
+    /// Al pasar a primer plano: la batería y los ordenadores, siempre; las actualizaciones, solo si
+    /// ha pasado un rato.
     func becomeActive(now: Date = .now) async {
         syncLocalDevice()
-        if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 { return }
-        await refreshAll()
+        if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
+            await refresh(devices.filter { $0.type == .computer })
+        } else {
+            await refreshAll()
+        }
     }
 
     func refreshAll() async {
         lastRefresh = .now
+        await refresh(devices)
+    }
+
+    private func refresh(_ devices: [Device]) async {
         await withTaskGroup(of: Void.self) { group in
             for device in devices {
                 group.addTask { await self.refresh(device.id) }
@@ -136,8 +154,20 @@ final class DevicesViewModel {
             if let watch = device.coros?.watch { services.watch.connect(to: watch.id) }
             await checkUpdate(id)
         case .computer:
-            break
+            await checkHost(id)
         }
+    }
+
+    private func checkHost(_ id: Device.ID) async {
+        guard let host = device(id)?.host, !host.endpoints.isEmpty else { return }
+        let status = await services.hosts.check(host)
+        guard let current = device(id)?.host else { return }
+        // Si han editado el equipo mientras tanto, el resultado es de la configuración anterior.
+        guard current.hasSameTargets(as: host) else { return await checkHost(id) }
+        issues[id] = status.isLocalNetworkDenied && !status.isOnline
+            ? "Dock no tiene permiso para usar la red local. Actívalo en Ajustes → Apps → Dock."
+            : nil
+        edit(id) { $0.host?.status = status }
     }
 
     private func checkUpdate(_ id: Device.ID) async {

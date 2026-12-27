@@ -20,6 +20,7 @@ struct MainTabView: View {
             switch sheet {
             case .detail(let id): DeviceDetailSheet(deviceID: id)
             case .edit(let id): if let device = model.device(id) { EditDeviceSheet(device: device) }
+            case .add(let prefilled): AddDeviceSheet(prefilled: prefilled)
             case .settings: SettingsView()
             }
         }

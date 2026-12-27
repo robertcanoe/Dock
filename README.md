@@ -85,5 +85,5 @@ Cada fase se desarrolla en su rama y solo llega a `main` cuando compila y pasa l
 - [x] `feature/ui-liquid-glass`: tema y pantallas
 - [x] `feature/apple-devices`: iPhone e iPad
 - [x] `feature/coros-ble-firmware`: batería y firmware COROS
-- [ ] `feature/remote-hosts`: ordenadores
+- [x] `feature/remote-hosts`: ordenadores
 - [ ] `feature/tests-polish`: errores, tests y documentación final

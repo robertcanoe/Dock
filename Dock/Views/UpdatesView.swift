@@ -61,7 +61,7 @@ private struct UpdateRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            DeviceIcon(symbolName: device.type.symbolName, size: 44)
+            DeviceIcon(symbolName: device.symbolName, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name)
                     .font(.headline)

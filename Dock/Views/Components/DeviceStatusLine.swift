@@ -14,9 +14,7 @@ extension Device {
     /// Estado para mostrar. Mientras no haya datos, el detalle explica por qué ha fallado la
     /// última comprobación.
     func status(issue: String?) -> DeviceStatus {
-        guard let updateStatus else {
-            return DeviceStatus(title: "Sin comprobar", symbolName: "questionmark.circle", tint: .secondary)
-        }
+        guard let updateStatus else { return connectivityStatus(issue: issue) }
         let detail: String? = switch updateStatus {
         case .notConfigured: "Toca para completar"
         case .unknown: issue ?? installedVersionTitle
@@ -31,10 +29,38 @@ extension Device {
         )
     }
 
+    private func connectivityStatus(issue: String?) -> DeviceStatus {
+        guard let host, !host.endpoints.isEmpty else {
+            return DeviceStatus(
+                title: "Sin configurar", detail: "Toca para completar",
+                symbolName: "slider.horizontal.3", tint: .secondary
+            )
+        }
+        guard let status = host.status else {
+            return DeviceStatus(title: "Sin comprobar", detail: issue, symbolName: "questionmark.circle", tint: .secondary)
+        }
+        guard let route = status.route else {
+            return DeviceStatus(title: "Sin conexión", detail: issue, symbolName: "wifi.slash", tint: .secondary)
+        }
+        return DeviceStatus(
+            title: "En línea",
+            detail: [route.title, status.latencyTitle].compactMap { $0 }.joined(separator: " · "),
+            symbolName: "checkmark.circle.fill",
+            tint: DockTheme.success
+        )
+    }
+
     /// «iOS 27.3.1», «Firmware 3.1908.0»…
     var installedVersionTitle: String? {
         guard let softwareName = type.softwareName, let installedVersion else { return nil }
         return "\(softwareName) \(installedVersion)"
+    }
+}
+
+extension HostStatus {
+    /// «14 ms», o `nil` si el equipo contestó sin aceptar ninguna conexión.
+    var latencyTitle: String? {
+        latency.map { "\(max(1, Int(($0 * 1000).rounded()))) ms" }
     }
 }
 

@@ -5,7 +5,7 @@ set -euo pipefail
 
 app="$1"; output="$2"; shift 2
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
-screens=(library nearby updates settings detail.iPhone detail.iPad detail.corosWatch)
+screens=(library nearby updates settings add detail.iPhone detail.iPad detail.corosWatch detail.computer)
 
 device="$("$(dirname "$0")/pick-simulator.py" "$@")"
 mkdir -p "$output"
