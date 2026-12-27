@@ -19,6 +19,7 @@ struct DeviceGridView: View {
         ScrollView {
             VStack(spacing: 22) {
                 header
+                OfflineBanner()
                 switch layout {
                 case .grid:
                     LazyVGrid(columns: columns, spacing: DockTheme.spacing) {
@@ -34,7 +35,7 @@ struct DeviceGridView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await model.refreshAll() }
+        .refreshable { await model.pullToRefresh() }
     }
 
     private var header: some View {

@@ -46,8 +46,11 @@ final class StubLocalDevice: LocalDeviceProviding {
 /// Responde con la versión asignada a cada identificador; los demás son desconocidos.
 struct StubAppleUpdates: AppleUpdateChecking {
     var versions: [String: String] = [:]
+    /// Se ejecuta antes de contestar, para simular cambios mientras la consulta está en marcha.
+    var beforeAnswering: @Sendable (String) async -> Void = { _ in }
 
     func latestRelease(for identifier: String) async throws -> AppleRelease {
+        await beforeAnswering(identifier)
         guard let version = versions[identifier] else { throw ServiceError.unknownModel(identifier) }
         return AppleRelease(modelName: "Modelo \(identifier)", update: UpdateInfo(latestVersion: version))
     }

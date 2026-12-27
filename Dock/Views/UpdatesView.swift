@@ -13,6 +13,7 @@ struct UpdatesView: View {
                         Task { await model.refreshAll() }
                     }
                 }
+                OfflineBanner()
                 section("Pendientes", devices: model.pendingUpdates)
                 section("Al día", devices: tracked.filter { $0.updateStatus == .upToDate })
                 section("Sin datos", devices: tracked.filter { $0.updateStatus == .unknown || $0.updateStatus == .notConfigured })
@@ -21,7 +22,7 @@ struct UpdatesView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await model.refreshAll() }
+        .refreshable { await model.pullToRefresh() }
     }
 
     private var tracked: [Device] { model.devices.filter { $0.updateStatus != nil } }
@@ -60,7 +61,7 @@ private struct UpdateRow: View {
     let device: Device
 
     var body: some View {
-        HStack(spacing: 14) {
+        AdaptiveRow {
             DeviceIcon(symbolName: device.symbolName, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name)

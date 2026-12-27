@@ -25,10 +25,11 @@ struct FloatingTabBar: View {
 
             Button("Buscar", systemImage: "magnifyingglass", action: onSearch)
                 .labelStyle(.iconOnly)
-                .font(.title3.weight(.semibold))
+                .font(.system(size: 20, weight: .semibold))
                 .frame(width: height, height: height)
                 .contentShape(Circle())
                 .glassControl(in: Circle())
+                .accessibilityShowsLargeContentViewer()
         }
         .buttonStyle(.plain)
     }
@@ -58,6 +59,8 @@ struct FloatingTabBar: View {
             }
             .contentShape(Capsule())
         }
+        // Como la barra del sistema, no crece con la letra: al mantener pulsado se ve en grande.
+        .accessibilityShowsLargeContentViewer { Label(tab.title, systemImage: tab.symbolName) }
         .accessibilityLabel(tab.title)
         .accessibilityValue(tab == .updates && pendingUpdates > 0 ? "\(pendingUpdates) pendientes" : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

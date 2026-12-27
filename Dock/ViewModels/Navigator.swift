@@ -35,10 +35,12 @@ enum DockSheet: Identifiable, Hashable {
     var id: Self { self }
 }
 
-/// Pestaña visible y hoja modal abierta, compartidas por todas las pantallas.
+/// Pestaña visible, hoja modal abierta y búsqueda, compartidas por todas las pantallas.
 @MainActor
 @Observable
 final class Navigator {
     var tab: DockTab = .library
     var sheet: DockSheet?
+    /// Texto de la búsqueda en curso, o `nil` si no se está buscando.
+    var query: String?
 }

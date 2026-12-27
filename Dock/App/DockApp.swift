@@ -23,11 +23,9 @@ struct DockApp: App {
                 } message: { issue in
                     Text(issue)
                 }
-                .onAppear {
-                    #if DEBUG
-                    navigator.openLaunchScreen(devices: model.devices)
-                    #endif
-                }
+                #if DEBUG
+                .task { navigator.openLaunchScreen(devices: model.devices) }
+                #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }

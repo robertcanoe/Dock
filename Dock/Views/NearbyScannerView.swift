@@ -167,12 +167,13 @@ private struct PeripheralRow: View {
     let onLink: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
+        AdaptiveRow {
             DeviceIcon(symbolName: peripheral.isCoros ? "watch.analog" : "dot.radiowaves.right", size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(peripheral.name)
                     .font(.headline)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -282,7 +283,7 @@ private struct NearbyHostRow: View {
     @State private var isResolving = false
 
     var body: some View {
-        HStack(spacing: 14) {
+        AdaptiveRow {
             DeviceIcon(symbolName: "desktopcomputer", size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(host.name)

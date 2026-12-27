@@ -107,13 +107,36 @@ struct WatchLibraryTests {
         #expect(model.device(device.id)?.updateStatus == .available("3.2108.0"))
     }
 
+    @Test func returningToTheAppReadsTheBatteryAgain() async {
+        let device = Device(
+            type: .corosWatch, name: "Reloj", coros: CorosConfiguration(watch: .init(id: pace.id, name: pace.name))
+        )
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([device]), watch: watch))
+        await model.becomeActive()
+        await model.becomeActive(now: .now.addingTimeInterval(60))
+        #expect(watch.connected == [pace.id, pace.id])
+    }
+
+    @Test func automaticChecksNeverTriggerThePermissionPrompt() async {
+        let device = Device(
+            type: .corosWatch, name: "Reloj", coros: CorosConfiguration(watch: .init(id: pace.id, name: pace.name))
+        )
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([device]), watch: watch))
+        watch.wouldAskForPermission = true
+        await model.becomeActive()
+        await model.becomeActive()
+        #expect(watch.connected.isEmpty)
+    }
+
     @Test func unlinkingOrRemovingDisconnects() throws {
         let model = DevicesViewModel(services: .stub(watch: watch))
         model.link(pace)
+        watch.onBatteryLevel?(pace.id, 71)
         var device = try #require(model.linkedDevice(for: pace.id))
         device.coros?.watch = nil
         model.save(device)
         #expect(watch.disconnected == [pace.id])
+        #expect(model.device(device.id)?.battery == nil, "La lectura era del reloj desvinculado")
 
         model.link(pace)
         model.remove(device.id)

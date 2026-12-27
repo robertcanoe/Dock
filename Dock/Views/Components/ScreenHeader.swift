@@ -7,7 +7,7 @@ struct ScreenHeader<Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        AdaptiveRow(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.system(.largeTitle, weight: .bold))

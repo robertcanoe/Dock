@@ -3,23 +3,21 @@ import Testing
 @testable import Dock
 
 struct AppleUpdateServiceTests {
-    /// Recorte de una respuesta real de ipsw.me con los campos que usa la app y alguno más.
+    /// Recorte de una respuesta real de ipsw.me, del 27 de diciembre de 2026.
     private let response = """
     {
       "name": "iPhone 15 Pro",
       "identifier": "iPhone16,1",
-      "boardconfig": "D83AP",
-      "platform": "t8130",
-      "cpid": 33072,
+      "boards": [{ "boardconfig": "D83AP", "platform": "", "cpid": 33072, "bdid": 4 }],
+      "boardconfig": "D83AP", "platform": "", "cpid": 33072, "bdid": 4,
       "firmwares": [
-        { "identifier": "iPhone16,1", "version": "27.4", "buildid": "24E100", "filesize": 9,
-          "url": "https://updates.cdn-apple.com/a.ipsw", "releasedate": "2026-12-28T18:00:00Z", "signed": false },
-        { "identifier": "iPhone16,1", "version": "26.10", "buildid": "23K10", "filesize": 9,
-          "url": "https://updates.cdn-apple.com/b.ipsw", "releasedate": "2026-12-21T18:00:00Z", "signed": true },
-        { "identifier": "iPhone16,1", "version": "27.3.1", "buildid": "24D81", "filesize": 9,
-          "url": "https://updates.cdn-apple.com/c.ipsw", "releasedate": "2026-12-21T18:00:00Z", "signed": true },
-        { "identifier": "iPhone16,1", "version": "27.3", "buildid": "24D60", "filesize": 9,
-          "url": "https://updates.cdn-apple.com/d.ipsw", "releasedate": null, "signed": true }
+        { "identifier": "iPhone16,1", "version": "27.3.1", "buildid": "24C101",
+          "sha1sum": "1c00db951cb50ffdba4fbfbe3ddc6afd1a7dfe42", "filesize": 12772816178,
+          "url": "https://updates.cdn-apple.com/2026FallFCS/iPhone16,1_27.3.1_24C101_Restore.ipsw",
+          "releasedate": "2026-12-21T18:50:49Z", "uploaddate": "2026-12-19T18:11:45Z", "signed": true },
+        { "identifier": "iPhone16,1", "version": "27.3", "buildid": "24C69", "filesize": 1,
+          "url": "https://updates.cdn-apple.com/2026FallFCS/iPhone16,1_27.3_24C69_Restore.ipsw",
+          "releasedate": "2026-12-14T18:21:00Z", "uploaddate": "2026-12-11T00:00:00Z", "signed": true }
       ]
     }
     """
@@ -28,9 +26,20 @@ struct AppleUpdateServiceTests {
         let release = try AppleUpdateService.parse(Data(response.utf8))
         #expect(release.modelName == "iPhone 15 Pro")
         #expect(release.update.latestVersion == "27.3.1")
-        #expect(release.update.build == "24D81")
-        #expect(release.update.releaseDate == Date(timeIntervalSince1970: 1_797_876_000))
+        #expect(release.update.build == "24C101")
+        #expect(release.update.releaseDate == Date(timeIntervalSince1970: 1_797_879_049))
         #expect(release.update.notesURL?.absoluteString == "https://support.apple.com/149076")
+    }
+
+    @Test func comparesVersionsNumericallyAndSkipsUnsignedOnes() throws {
+        let json = """
+        { "name": "iPhone", "identifier": "iPhone16,1", "firmwares": [
+          { "version": "27.4", "buildid": "sin firmar", "releasedate": "2027-01-10T18:00:00Z", "signed": false },
+          { "version": "26.9", "buildid": "a", "releasedate": "2026-12-22T18:00:00Z", "signed": true },
+          { "version": "26.10", "buildid": "b", "releasedate": null, "signed": true }
+        ] }
+        """
+        #expect(try AppleUpdateService.parse(Data(json.utf8)).update.latestVersion == "26.10")
     }
 
     @Test func sameVersionIsResolvedByReleaseDate() throws {
@@ -68,8 +77,9 @@ struct AppleUpdateServiceTests {
         #expect(http.requestedURLs.isEmpty)
     }
 
-    @Test func notFoundMeansUnknownModel() async {
-        let service = AppleUpdateService(http: StubHTTPClient(.failure(.http(404))))
+    @Test func recognisesTheAnswerForAnUnknownModel() async {
+        // Es lo que contesta ipsw.me, con código 200.
+        let service = AppleUpdateService(http: StubHTTPClient("An error occurred."))
         await #expect(throws: ServiceError.unknownModel("iPad99,9")) {
             try await service.latestRelease(for: "iPad99,9")
         }

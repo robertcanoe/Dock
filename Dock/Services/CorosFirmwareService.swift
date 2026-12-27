@@ -10,7 +10,13 @@ struct CorosFirmwareService: CorosFirmwareChecking {
     let http: any HTTPClient
 
     func latestFirmware(at notesURL: URL) async throws -> UpdateInfo {
-        let html = String(decoding: try await http.data(from: notesURL), as: UTF8.self)
+        let html: String
+        do {
+            html = String(decoding: try await http.data(from: notesURL), as: UTF8.self)
+        } catch ServiceError.http(403) {
+            // La web de COROS está detrás de una comprobación antibots que solo supera un navegador.
+            throw ServiceError.corosRefused
+        }
         guard let release = CorosReleaseNotesParser.latestRelease(in: html) else {
             throw ServiceError.noFirmwareInNotes
         }

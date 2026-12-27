@@ -22,7 +22,7 @@ struct RemoteHost: Codable, Hashable, Sendable {
         var symbolName: String {
             switch self {
             case .mac: "laptopcomputer"
-            case .windows: "pc"
+            case .windows: "desktopcomputer"
             case .linux: "server.rack"
             case .raspberryPi: "cpu"
             }

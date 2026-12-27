@@ -1,0 +1,89 @@
+import Foundation
+import Network
+import Testing
+import UIKit
+@testable import Dock
+
+/// Comprobaciones que necesitan iOS: símbolos del sistema, `Info.plist` y servicios reales.
+struct PlatformTests {
+    /// Lee los nombres de símbolo del propio código fuente, así que un símbolo mal escrito se
+    /// detecta aunque nadie abra la pantalla donde se usa.
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: PlatformTests.sources.path())))
+    func everySFSymbolExists() throws {
+        let files = try #require(FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil))
+        var symbols: Set<String> = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let code = try String(contentsOf: file, encoding: .utf8)
+            for line in code.split(separator: "\n") where line.contains(/system(Name|Image)|symbolName|case |default:|return "/) {
+                symbols.formUnion(line.matches(of: /"([a-z0-9]+(?:\.[a-z0-9]+)*)"/).map { String($0.output.1) })
+            }
+        }
+        let missing = symbols.filter { UIImage(systemName: $0) == nil }
+        #expect(symbols.count > 30)
+        #expect(missing.isEmpty, "No existen: \(missing.sorted().joined(separator: ", "))")
+    }
+
+    private static let sources = URL(filePath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appending(path: "Dock")
+
+    @Test func infoPlistExplainsEveryPermission() throws {
+        let info = try #require(Bundle.main.infoDictionary)
+        for key in ["NSBluetoothAlwaysUsageDescription", "NSLocalNetworkUsageDescription"] {
+            let text = try #require(info[key] as? String)
+            #expect(text.count > 20)
+        }
+        // iOS no deja buscar un tipo de servicio que no esté declarado, y falla en silencio.
+        #expect(Set(info["NSBonjourServices"] as? [String] ?? []) == Set(BonjourBrowser.types.map(\.type)))
+    }
+
+    @MainActor
+    @Test func localDeviceReportsItsModelAndVersion() {
+        let snapshot = LocalDeviceService().snapshot()
+        #expect(snapshot.systemVersion == UIDevice.current.systemVersion)
+        #expect(AppleUpdateService.endpoint(for: snapshot.modelIdentifier) != nil)
+    }
+
+    @MainActor
+    @Test func hardwareNameIsReadFromTheSystem() {
+        // Sin la variable del simulador se lee `utsname`, que en un Mac con Apple Silicon da «arm64».
+        #expect(!LocalDeviceService.modelIdentifier(environment: [:]).isEmpty)
+        #expect(LocalDeviceService.modelIdentifier(environment: ["SIMULATOR_MODEL_IDENTIFIER": "iPhone16,1"]) == "iPhone16,1")
+    }
+
+    #if targetEnvironment(simulator)
+    @MainActor
+    @Test(.timeLimit(.minutes(1)))
+    func findsAndResolvesAServiceOnTheLocalNetwork() async throws {
+        let name = "Dock \(UUID().uuidString.prefix(8))"
+        let listener = try NWListener(service: NWListener.Service(name: name, type: "_ssh._tcp"), using: .tcp)
+        listener.newConnectionHandler = { $0.cancel() }
+        listener.start(queue: .global())
+        defer { listener.cancel() }
+
+        let browser = BonjourBrowser()
+        browser.start()
+        defer { browser.stop() }
+        while !browser.hosts.contains(where: { $0.name == name }) { try await Task.sleep(for: .milliseconds(100)) }
+
+        let host = try #require(browser.hosts.first { $0.name == name })
+        #expect(host.services == [.ssh])
+        let address = try #require(await browser.resolveAddress(of: host))
+        #expect(address.hasSuffix(".local"))
+    }
+
+    @MainActor
+    @Test(.timeLimit(.minutes(1)))
+    func bluetoothIsReportedAsUnavailableInTheSimulator() async throws {
+        let service = CorosBLEService()
+        #expect(service.status == .idle)
+
+        service.startScan(includingAll: false)
+        while service.status == .starting { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(service.status == .unsupported)
+        #expect(!service.isScanning)
+        #expect(service.nearby.isEmpty)
+    }
+    #endif
+}

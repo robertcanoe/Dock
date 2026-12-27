@@ -28,6 +28,7 @@ struct BatteryPill: View {
             Text(battery.level, format: .percent)
                 .monospacedDigit()
         }
+        .fixedSize()
         .font(.caption.weight(.semibold))
         .foregroundStyle(battery.tint)
         .padding(.horizontal, 9)

@@ -19,21 +19,25 @@ enum CorosReleaseNotesParser {
 
     static func latestRelease(in html: String) -> CorosRelease? {
         let lines = HTMLText.lines(in: html)
-        let headings = lines.indices.compactMap { index in heading(at: index, in: lines) }
+        var headings = lines.indices.compactMap { heading(at: $0, in: lines, isListItem: false) }
+        // Si no hay encabezados sueltos, puede que la página los haya puesto como lista.
+        if headings.isEmpty { headings = lines.indices.compactMap { heading(at: $0, in: lines, isListItem: true) } }
+
         // Las betas solo se ofrecen a quien participa en ellas: no son una actualización pendiente.
         let published = headings.filter { !$0.isBeta }
+        guard let newest = published.map(\.version).max() else { return nil }
 
-        guard let latest = published.enumerated().max(by: { lhs, rhs in
-            // A igualdad de versión gana la primera que aparece.
-            (lhs.element.version, rhs.offset) < (rhs.element.version, lhs.offset)
-        })?.element else { return nil }
-
-        let end = headings.first { $0.line > latest.line }?.line ?? lines.endIndex
-        return CorosRelease(
-            version: latest.text,
-            date: latest.date,
-            highlights: highlights(in: lines[(latest.lastLine + 1)..<max(end, latest.lastLine + 1)])
-        )
+        let releases = published.filter { $0.version == newest }.map { heading in
+            let start = heading.lastLine + 1
+            let end = headings.first { $0.line > heading.line }?.line ?? lines.endIndex
+            return CorosRelease(
+                version: heading.text,
+                date: heading.date,
+                highlights: highlights(in: lines[start..<max(start, end)])
+            )
+        }
+        // Un índice al principio del artículo repite los encabezados sin los cambios debajo.
+        return releases.first { !$0.highlights.isEmpty } ?? releases.first
     }
 
     // MARK: - Encabezados
@@ -48,9 +52,9 @@ enum CorosReleaseNotesParser {
         let isBeta: Bool
     }
 
-    private static func heading(at index: Int, in lines: [HTMLText.Line]) -> Heading? {
+    private static func heading(at index: Int, in lines: [HTMLText.Line], isListItem: Bool) -> Heading? {
         let line = lines[index]
-        guard !line.isListItem,
+        guard line.isListItem == isListItem,
               let match = line.text.firstMatch(of: /(?i)\bv(?:ersion)?\.?\s*(\d+(?:\.\d+)+)/),
               let version = SemanticVersion(String(match.output.1))
         else { return nil }

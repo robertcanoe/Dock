@@ -15,7 +15,7 @@ enum DemoData {
             modelName: "iPhone 15 Pro",
             modelIdentifier: "iPhone16,1",
             installedVersion: "27.3.1",
-            battery: BatteryInfo(level: 82, state: .charging, readAt: now),
+            battery: BatteryInfo(level: 80, state: .charging, readAt: now),
             update: UpdateInfo(
                 latestVersion: "27.3.1",
                 releaseDate: now.addingTimeInterval(-6 * day),

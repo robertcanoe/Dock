@@ -11,7 +11,7 @@ enum DockTheme {
     static let danger = Color(light: 0xC23B3B, dark: 0xFF8A8A)
 
     /// Velo sobre el material: blanco en claro, azul marino en oscuro.
-    static let cardTint = Color(light: 0xFFFFFF, dark: 0x1B2F66, lightAlpha: 0.55, darkAlpha: 0.38)
+    static let cardTint = Color(light: 0xFFFFFF, dark: 0x1D3A86, lightAlpha: 0.55, darkAlpha: 0.42)
     static let shadow = Color(light: 0x2A5EA8, dark: 0x000000, lightAlpha: 0.16, darkAlpha: 0.38)
 
     /// Borde fino que simula la luz sobre el canto del cristal.

@@ -5,9 +5,6 @@ struct MainTabView: View {
     @Environment(Navigator.self) private var navigator
     @Environment(DevicesViewModel.self) private var model
 
-    @State private var isSearching = false
-    @State private var query = ""
-
     var body: some View {
         @Bindable var navigator = navigator
 
@@ -28,7 +25,7 @@ struct MainTabView: View {
 
     @ViewBuilder
     private var screen: some View {
-        if isSearching {
+        if let query = navigator.query {
             SearchResultsView(query: query)
         } else {
             switch navigator.tab {
@@ -44,19 +41,27 @@ struct MainTabView: View {
         @Bindable var navigator = navigator
 
         Group {
-            if isSearching {
-                FloatingSearchBar(query: $query) {
-                    withAnimation(.snappy) { isSearching = false }
-                    query = ""
+            if navigator.query != nil {
+                FloatingSearchBar(query: searchText) {
+                    withAnimation(.snappy) { navigator.query = nil }
                 }
             } else {
                 FloatingTabBar(selection: $navigator.tab, pendingUpdates: model.pendingUpdates.count) {
-                    withAnimation(.snappy) { isSearching = true }
+                    withAnimation(.snappy) { navigator.query = "" }
                 }
             }
         }
         .padding(.horizontal, DockTheme.margin)
         .padding(.vertical, 8)
+    }
+
+    /// Al cerrarse, el campo puede escribir una última vez su texto: eso no debe reabrir la búsqueda.
+    private var searchText: Binding<String> {
+        Binding {
+            navigator.query ?? ""
+        } set: { text in
+            if navigator.query != nil { navigator.query = text }
+        }
     }
 }
 

@@ -68,6 +68,23 @@ struct CorosReleaseNotesParserTests {
         #expect(CorosReleaseNotesParser.latestRelease(in: html)?.version == "3.2108.0")
     }
 
+    @Test(arguments: [
+        "<p><a>November 2, 2026 - V3.2108.0</a></p><p><a>September 26, 2026 - V3.2008.0</a></p>",
+        "<ul><li><a>November 2, 2026 - V3.2108.0</a></li><li><a>September 26, 2026 - V3.2008.0</a></li></ul>"
+    ])
+    func skipsTheTableOfContents(contents: String) {
+        let html = page(contents + """
+        <h3>November 2, 2026 - V3.2108.0</h3><ul><li>Turkish language.</li></ul>
+        <h3>September 26, 2026 - V3.2008.0</h3><ul><li>Passcode lock.</li></ul>
+        """)
+        #expect(CorosReleaseNotesParser.latestRelease(in: html)?.highlights == ["Turkish language."])
+    }
+
+    @Test func acceptsEntriesWrittenAsAList() {
+        let html = page("<ul><li>November 2, 2026 - V3.2108.0</li><li>September 26, 2026 - V3.2008.0</li></ul>")
+        #expect(CorosReleaseNotesParser.latestRelease(in: html)?.version == "3.2108.0")
+    }
+
     @Test func betasAreNotOfferedAsUpdates() {
         let html = page("<h3>December 1, 2026 - V3.2308.0 (Beta)</h3><h3>November 2, 2026 - V3.2108.0</h3>")
         #expect(CorosReleaseNotesParser.latestRelease(in: html)?.version == "3.2108.0")

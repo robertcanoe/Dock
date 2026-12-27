@@ -10,11 +10,14 @@ final class DevicesViewModel {
     private(set) var busy: Set<Device.ID> = []
     /// Último fallo de cada dispositivo, hasta que una comprobación sale bien.
     private(set) var issues: [Device.ID: String] = [:]
+    /// La última consulta ha fallado porque no hay internet: lo que se ve puede estar anticuado.
+    private(set) var isOffline = false
     private(set) var isDemo: Bool
     /// Fallo al leer o guardar la biblioteca; la vista lo muestra y lo descarta.
     var storageIssue: String?
 
-    @ObservationIgnored private var services: DockServices
+    /// Observable para que las vistas cambien de servicio al entrar o salir del modo demo.
+    private var services: DockServices
     @ObservationIgnored private let makeServices: @MainActor (_ isDemo: Bool) -> DockServices
     @ObservationIgnored private var lastRefresh: Date?
 
@@ -54,14 +57,21 @@ final class DevicesViewModel {
     // MARK: - Edición
 
     /// Añade el dispositivo o sustituye al que tenga su mismo `id`.
+    ///
+    /// De un dispositivo que ya existe solo se toma lo que edita el usuario: sus lecturas pueden
+    /// haber cambiado mientras el formulario estaba abierto. Y si ahora apunta a otro modelo,
+    /// dirección o reloj, se olvidan, porque eran del anterior.
     func save(_ edited: Device) {
         var device = edited.cleanedUp()
         if let index = devices.firstIndex(where: { $0.id == device.id }) {
-            let previous = devices[index]
-            // Con otro modelo o dirección, lo último que se sabía ya no es de este dispositivo.
-            if device.updateSource != previous.updateSource { device.update = nil }
-            if let host = device.host, previous.host?.hasSameTargets(as: host) == false { device.host?.status = nil }
-            if let watch = previous.coros?.watch, watch != device.coros?.watch { services.watch.disconnect(from: watch.id) }
+            let current = devices[index]
+            let keepsWatch = device.coros?.watch == current.coros?.watch
+            device.battery = keepsWatch ? current.battery : nil
+            device.update = device.updateSource == current.updateSource ? current.update : nil
+            if let host = device.host {
+                device.host?.status = current.host?.hasSameTargets(as: host) == true ? current.host?.status : nil
+            }
+            if !keepsWatch, let watch = current.coros?.watch { services.watch.disconnect(from: watch.id) }
             devices[index] = device
         } else {
             devices.append(device)
@@ -116,11 +126,12 @@ final class DevicesViewModel {
 
     // MARK: - Comprobaciones
 
-    /// Al pasar a primer plano: la batería y los ordenadores, siempre; las actualizaciones, solo si
+    /// Al pasar a primer plano: las baterías y los ordenadores, siempre; las actualizaciones, solo si
     /// ha pasado un rato.
     func becomeActive(now: Date = .now) async {
-        syncLocalDevice()
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
+            syncLocalDevice()
+            for device in devices { readWatchBattery(of: device) }
             await refresh(devices.filter { $0.type == .computer })
         } else {
             await refreshAll()
@@ -128,8 +139,15 @@ final class DevicesViewModel {
     }
 
     func refreshAll() async {
-        lastRefresh = .now
         await refresh(devices)
+        // Sin conexión no cuenta como comprobado: se reintenta la próxima vez que se abra la app.
+        lastRefresh = isOffline ? nil : .now
+    }
+
+    /// Comprueba todo al deslizar hacia abajo. SwiftUI puede cancelar la tarea de `refreshable` cuando
+    /// la vista se redibuja, y eso cortaría las descargas a medias: por eso va en una tarea propia.
+    func pullToRefresh() async {
+        await Task { await refreshAll() }.value
     }
 
     private func refresh(_ devices: [Device]) async {
@@ -151,11 +169,18 @@ final class DevicesViewModel {
         case .iPad:
             await checkUpdate(id)
         case .corosWatch:
-            if let watch = device.coros?.watch { services.watch.connect(to: watch.id) }
+            readWatchBattery(of: device)
             await checkUpdate(id)
         case .computer:
             await checkHost(id)
         }
+    }
+
+    /// Conecta con el reloj vinculado, salvo que eso hiciera que iOS pidiera permiso sin que el
+    /// usuario haya tocado nada, como al restaurar una copia en otro iPhone.
+    private func readWatchBattery(of device: Device) {
+        guard let watch = device.coros?.watch, !services.watch.wouldAskForPermission else { return }
+        services.watch.connect(to: watch.id)
     }
 
     private func checkHost(_ id: Device.ID) async {
@@ -172,28 +197,38 @@ final class DevicesViewModel {
 
     private func checkUpdate(_ id: Device.ID) async {
         guard let source = device(id)?.updateSource else { return }
+        let result: Result<(modelName: String?, update: UpdateInfo), any Error>
         do {
-            var modelName: String?
-            let update: UpdateInfo
-            switch source {
-            case .apple(let identifier):
-                let release = try await services.appleUpdates.latestRelease(for: identifier)
-                modelName = release.modelName
-                update = release.update
-            case .coros(let notes):
-                update = try await services.corosFirmware.latestFirmware(at: notes)
-            }
-
-            guard let current = device(id) else { return }
-            // Si han cambiado el modelo mientras tanto, la respuesta es de otro dispositivo.
-            guard current.updateSource == source else { return await checkUpdate(id) }
-            issues[id] = nil
-            edit(id) { device in
-                device.modelName = device.modelName ?? modelName
-                device.update = update
-            }
+            result = .success(try await latestUpdate(from: source))
         } catch {
+            result = .failure(error)
+        }
+
+        guard let current = device(id) else { return }
+        // Si han cambiado el modelo mientras tanto, la respuesta, buena o mala, es del anterior.
+        guard current.updateSource == source else { return await checkUpdate(id) }
+
+        switch result {
+        case .success(let latest):
+            issues[id] = nil
+            isOffline = false
+            edit(id) { device in
+                device.modelName = device.modelName ?? latest.modelName
+                device.update = latest.update
+            }
+        case .failure(let error):
             issues[id] = error.localizedDescription
+            isOffline = (error as? ServiceError) == .offline
+        }
+    }
+
+    private func latestUpdate(from source: UpdateSource) async throws -> (modelName: String?, update: UpdateInfo) {
+        switch source {
+        case .apple(let identifier):
+            let release = try await services.appleUpdates.latestRelease(for: identifier)
+            return (release.modelName, release.update)
+        case .coros(let notes):
+            return (nil, try await services.corosFirmware.latestFirmware(at: notes))
         }
     }
 
@@ -232,6 +267,8 @@ final class DevicesViewModel {
     private func load() {
         busy = []
         issues = [:]
+        isOffline = false
+        lastRefresh = nil
         do {
             devices = try services.store.load() ?? Self.starterDevices
         } catch {
