@@ -8,6 +8,48 @@ app="$1"; output="$2"; styles="$3"; shift 3
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
 device="$("$(dirname "$0")/pick-simulator.py" "$@")"
 
+# Una pantalla sin nada pintado ocupa mucho menos que cualquiera de la app.
+blank_size=500000
+failed=0
+
+# Tamaño y huella de los píxeles de un PNG, sin contar sus metadatos.
+fingerprint() {
+  python3 - "$1" <<'PY'
+import hashlib
+import struct
+import sys
+
+with open(sys.argv[1], "rb") as file:
+    data = file.read()
+size, digest, offset = 0, hashlib.md5(), 8
+while offset < len(data):
+    length, kind = struct.unpack(">I4s", data[offset : offset + 8])
+    if kind == b"IDAT":
+        size += length
+        digest.update(data[offset + 8 : offset + 8 + length])
+    offset += length + 12
+print(size, digest.hexdigest())
+PY
+}
+
+# Repite la captura hasta que salen tres iguales seguidas: un simulador lento puede tardar en pintar la
+# app o en abrir una ficha. En la búsqueda parpadea el cursor, por eso hay un máximo de intentos.
+snapshot() {
+  local file="$1" size current previous="" equal=1
+  for _ in {1..10}; do
+    sleep 2
+    xcrun simctl io "$device" screenshot "$file" 2> /dev/null
+    read -r size current < <(fingerprint "$file")
+    if [ "$current" = "$previous" ]; then equal=$((equal + 1)); else equal=1; fi
+    previous="$current"
+    if [ "$size" -gt "$blank_size" ] && [ "$equal" -ge 3 ]; then return; fi
+  done
+  if [ "$size" -le "$blank_size" ]; then
+    echo "::error::La app se queda en blanco en $(basename "$file" .png)"
+    failed=1
+  fi
+}
+
 # capture <pantalla> <sufijo del fichero>
 capture() {
   local arguments
@@ -19,8 +61,7 @@ capture() {
   esac
   xcrun simctl launch --terminate-running-process "$device" "$bundle_id" \
     "${arguments[@]}" -AppleLanguages '(es)' -AppleLocale es_ES
-  sleep 4
-  xcrun simctl io "$device" screenshot "$output/$1-$2.png"
+  snapshot "$output/$1-$2.png"
 }
 
 mkdir -p "$output"
@@ -43,3 +84,5 @@ for style in $styles; do
     capture "$screen" "$style"
   done
 done
+
+exit "$failed"

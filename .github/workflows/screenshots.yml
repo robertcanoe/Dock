@@ -39,6 +39,7 @@ jobs:
 
       # Copias reducidas en el registro, para revisar el diseño sin descargar el artefacto.
       - name: Vistas previas
+        if: always()
         run: |
           for image in screenshots/*.png; do
             sips -Z 1100 -s format jpeg -s formatOptions 60 "$image" --out preview.jpg > /dev/null
