@@ -22,6 +22,18 @@
 		<string>_smb._tcp</string>
 		<string>_workstation._tcp</string>
 	</array>
+	<!--
+	  Avisos de versiones nuevas. iOS despierta la app unas pocas veces al día, cuando le parece, para
+	  que las compruebe. El identificador coincide con UpdateSchedule.taskIdentifier.
+	-->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.robertcanoe.Dock.updates</string>
+	</array>
 	<!-- La app solo usa HTTPS del sistema: no hay cifrado propio que declarar a Apple. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

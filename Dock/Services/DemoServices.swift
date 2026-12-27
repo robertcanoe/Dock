@@ -12,7 +12,8 @@ extension DockServices {
             batteryFiles: DemoBatteryFiles(),
             watch: DemoWatchService(),
             hosts: DemoHostChecker(),
-            localNetwork: DemoLocalNetwork()
+            localNetwork: DemoLocalNetwork(),
+            alerts: DemoUpdateAlerts()
         )
     }
 }
@@ -62,6 +63,17 @@ private struct DemoBatteryFiles: BatteryFileReading {
         guard let battery = DemoData.iPad().battery else { throw BatteryFileError.noLevel }
         return battery
     }
+}
+
+/// Deja recorrer la interfaz de los avisos sin pedir permiso de verdad.
+@Observable
+private final class DemoUpdateAlerts: UpdateAlerting {
+    private(set) var permission: AlertPermission = .notDetermined
+
+    func refreshPermission() {}
+    func requestPermission() { permission = .granted }
+    func send(_ alert: UpdateAlert) {}
+    func scheduleNextCheck() {}
 }
 
 /// Bluetooth simulado: los relojes van apareciendo y responden al cabo de un momento.

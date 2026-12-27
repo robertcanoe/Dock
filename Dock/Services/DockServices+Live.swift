@@ -11,7 +11,8 @@ extension DockServices {
             batteryFiles: BatteryFileService(),
             watch: CorosBLEService(),
             hosts: NetworkCheckService(prober: NWPortProber()),
-            localNetwork: BonjourBrowser()
+            localNetwork: BonjourBrowser(),
+            alerts: UpdateAlertService()
         )
     }
 

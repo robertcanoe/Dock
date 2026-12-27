@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 @main
@@ -5,8 +6,15 @@ struct DockApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
-    @State private var model = DevicesViewModel(isDemo: DemoMode.isEnabled, makeServices: DockServices.make)
+    @State private var model: DevicesViewModel
     @State private var navigator = Navigator()
+
+    init() {
+        let model = DevicesViewModel(isDemo: DemoMode.isEnabled, makeServices: DockServices.make)
+        _model = State(initialValue: model)
+        // Para la acción de Atajos, que se ejecuta sin interfaz.
+        AppDependencyManager.shared.add(dependency: model)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -28,8 +36,14 @@ struct DockApp: App {
                 #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            guard phase == .active else { return }
-            Task { await model.becomeActive() }
+            switch phase {
+            case .active: Task { await model.becomeActive() }
+            case .background: model.alerts.scheduleNextCheck()
+            default: break
+            }
+        }
+        .backgroundTask(.appRefresh(UpdateSchedule.taskIdentifier)) { [model] in
+            await model.checkForUpdatesInBackground()
         }
     }
 }

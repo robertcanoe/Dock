@@ -91,6 +91,18 @@ final class StubWatchService: WatchBluetoothService {
     func disconnect(from id: UUID) { disconnected.append(id) }
 }
 
+/// Apunta los avisos en vez de enseñarlos.
+final class StubAlerts: UpdateAlerting {
+    var permission: AlertPermission = .granted
+    private(set) var sent: [UpdateAlert] = []
+    private(set) var scheduledChecks = 0
+
+    func refreshPermission() {}
+    func requestPermission() { permission = .granted }
+    func send(_ alert: UpdateAlert) { sent.append(alert) }
+    func scheduleNextCheck() { scheduledChecks += 1 }
+}
+
 struct StubHostChecker: HostChecking {
     var status = HostStatus()
 
@@ -115,11 +127,12 @@ extension DockServices {
         corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
         batteryFiles: any BatteryFileReading = StubBatteryFiles(),
         watch: any WatchBluetoothService = StubWatchService(),
-        hosts: any HostChecking = StubHostChecker()
+        hosts: any HostChecking = StubHostChecker(),
+        alerts: any UpdateAlerting = StubAlerts()
     ) -> DockServices {
         DockServices(
             store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware,
-            batteryFiles: batteryFiles, watch: watch, hosts: hosts, localNetwork: StubLocalNetwork()
+            batteryFiles: batteryFiles, watch: watch, hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts
         )
     }
 }
