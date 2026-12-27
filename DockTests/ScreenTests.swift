@@ -10,12 +10,13 @@ struct ScreenTests {
     private func render(_ view: some View, style: UIUserInterfaceStyle = .light) {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         window.overrideUserInterfaceStyle = style
-        window.rootViewController = UIHostingController(rootView: view.dockPreview())
+        let controller = UIHostingController(rootView: view.dockPreview())
+        window.rootViewController = controller
         window.isHidden = false
         window.layoutIfNeeded()
         // Una vuelta del bucle principal para que se ejecuten `onAppear` y las animaciones iniciales.
         RunLoop.main.run(until: .now.addingTimeInterval(0.05))
-        #expect(window.rootViewController?.view.subviews.isEmpty == false)
+        #expect(controller.sizeThatFits(in: window.bounds.size).height > 40)
         window.isHidden = true
     }
 
