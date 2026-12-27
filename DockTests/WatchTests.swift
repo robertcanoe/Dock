@@ -39,6 +39,14 @@ struct NearbyPeripheralTests {
         )])
     }
 
+    @Test func aDeviceWithTwoSignalsIsListedOnce() {
+        var list: [NearbyPeripheral] = []
+        for name in ["LE-Cascos", "Cascos", "LE-Cascos", "LE_Altavoz"] {
+            list.merge(NearbyPeripheral(id: UUID(), name: name, signal: -60))
+        }
+        #expect(Set(list.map(\.name)) == ["Cascos", "LE_Altavoz"])
+    }
+
     @Test func batteryLevelIsASingleByteUpTo100() {
         #expect(BatteryLevelCharacteristic.level(from: Data([64])) == 64)
         #expect(BatteryLevelCharacteristic.level(from: Data([0])) == 0)
@@ -71,6 +79,20 @@ struct WatchLibraryTests {
         model.link(pace)
         model.link(NearbyPeripheral(id: UUID(), name: "COROS NOMAD 01"))
         #expect(model.devices.filter { $0.type == .corosWatch }.count == 2)
+    }
+
+    /// Unos auriculares no son un reloj: solo se guarda lo que de verdad da su batería.
+    @Test func unknownDevicesAreSavedWhenTheirBatteryArrives() throws {
+        let store = MemoryDeviceStore([])
+        let model = DevicesViewModel(services: .stub(store: store, watch: watch))
+        let unknown = NearbyPeripheral(id: UUID(), name: "Cascos")
+        model.link(unknown)
+        #expect(watch.connected == [unknown.id])
+        #expect(model.devices.isEmpty)
+
+        watch.onBatteryLevel?(unknown.id, 40)
+        #expect(model.linkedDevice(for: unknown.id)?.battery?.level == 40)
+        #expect(model.devices.count == 1)
     }
 
     @Test func linkingKeepsTheModelChosenByHand() {

@@ -42,6 +42,28 @@ struct ScreenTests {
         render(EditDeviceSheet(device: device), textSize: textSize)
     }
 
+    /// Antes de conectar Smart Life: la invitación en «Casa» y el campo de la clave en Ajustes.
+    @Test(arguments: textSizes)
+    func smartHomeWithoutAnAccount(textSize: DynamicTypeSize) {
+        let model = DevicesViewModel(services: .stub())
+        let navigator = Navigator()
+        navigator.filter = .home
+        render(DeviceGridView().environment(model).environment(navigator), textSize: textSize)
+        render(SettingsView().environment(model), textSize: textSize)
+    }
+
+    @Test(arguments: SmartHomeState.Kind.allCases, [true, false])
+    func smartHomeDevicesInAnyState(kind: SmartHomeState.Kind, isOnline: Bool) throws {
+        for var device in DemoData.smartHome() {
+            device.home?.kind = kind
+            device.home?.isOnline = isOnline
+            let home = try #require(device.home)
+            render(DeviceCardView(device: device, isOnline: isOnline))
+            render(SmartHomeSection(deviceID: device.id, home: home))
+            render(SmartHomeSection(deviceID: device.id, home: home.applying(home.turning(on: false) ?? [:])))
+        }
+    }
+
     @Test(arguments: DeviceType.allCases)
     func emptyDevicesHaveSomethingToShow(type: DeviceType) {
         let device = Device.draft(type)

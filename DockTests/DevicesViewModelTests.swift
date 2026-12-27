@@ -12,11 +12,12 @@ struct DevicesViewModelTests {
     }
 
     @Test(arguments: [
-        ("", 4),
+        ("", 7),
         ("mi ip", 2),
         ("PACE", 1),
         ("ordenador", 1),
         ("iPad16,1", 1),
+        ("aire", 1),
         ("nevera", 0)
     ])
     func searchMatchesNameModelAndType(query: String, count: Int) {
@@ -245,7 +246,7 @@ struct DevicesViewModelTests {
     }
 
     @Test func removedDevicesDisappearFromTheStore() {
-        let store = MemoryDeviceStore(DemoData.devices())
+        let store = MemoryDeviceStore([DemoData.iPhone(), DemoData.iPad(), DemoData.watch(), DemoData.computer()])
         let model = DevicesViewModel(services: .stub(store: store))
         model.remove(DemoData.iPad().id)
         #expect(store.load()?.map(\.type) == [.iPhone, .corosWatch, .computer])
@@ -259,7 +260,7 @@ struct DevicesViewModelTests {
 
         await model.setDemo(true)
         model.remove(DemoData.iPad().id)
-        #expect(model.devices.count == 3)
+        #expect(model.devices.count == DemoData.devices().count - 1)
 
         await model.setDemo(false)
         #expect(model.devices.map(\.name) == ["El de verdad"])

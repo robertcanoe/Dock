@@ -1,6 +1,6 @@
 # Dock
 
-App nativa para iPhone, hecha en SwiftUI, que reúne en un solo panel la batería y las actualizaciones de tus dispositivos: iPhone, iPad, reloj COROS y, si quieres, tus ordenadores.
+App nativa para iPhone, hecha en SwiftUI, que reúne en un solo panel la batería y las actualizaciones de tus dispositivos: iPhone, iPad, reloj COROS y, si quieres, tus ordenadores. También controla las luces, los aires y demás aparatos de **Smart Life**.
 
 [![CI](https://github.com/robertcanoe/Dock/actions/workflows/ci.yml/badge.svg)](https://github.com/robertcanoe/Dock/actions/workflows/ci.yml)
 ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-2A6BE5)
@@ -22,11 +22,12 @@ Datos del modo demo, en un iPhone 17 Pro.
 | **iPhone** (el propio) | En directo, desde el sistema | iOS instalado frente al último firmado por Apple | Modelo exacto por identificador de hardware |
 | **iPad** | — | iPadOS que indiques frente al último firmado para ese modelo | Sin instalar nada en el iPad |
 | **Reloj COROS** | Por Bluetooth, con la última lectura y su hora | Firmware que indiques frente a las *Release Notes* oficiales | Vinculación desde `Nearby` |
-| **Mac, PC, Linux, Raspberry Pi** | — | — | Estado en línea, latencia, `ssh://`, `vnc://`, web y prioridad Tailscale o red local |
+| **Mac, PC, Linux, Raspberry Pi** | — | — | Estado, latencia, `ssh://`, `vnc://`, web y prioridad Tailscale o red local |
+| **Smart Life (Tuya)** | — | Dice si hay un firmware nuevo | Luces: encendido, brillo y color. Aires: encendido, temperatura y modo. Timbre: si está conectado. Desde casa o con datos móviles |
 
 La app tiene tres secciones en una barra flotante, más la búsqueda:
 
-- **Library**: tus dispositivos en cuadrícula o lista. Al tocar uno se abre su ficha.
+- **Library**: tus dispositivos en cuadrícula o lista, todos juntos o separados en **Personal** y **Casa**. El punto de cada tarjeta es verde si el dispositivo está conectado y gris si no; el iPad no lo lleva porque Dock no puede saberlo. Al tocar una tarjeta se abre su ficha.
 - **Nearby**: relojes por Bluetooth y equipos que se anuncian en la red local.
 - **Updates**: qué tienes pendiente de actualizar.
 
@@ -81,6 +82,20 @@ Con un Apple ID gratuito la app deja de abrirse a los 7 días: repite el paso 4 
 - **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. La imagen cambia según sea un iPad mini u otro modelo. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha.
 - **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Después indica en su ficha el firmware instalado, que está en la app de COROS, en Perfil → tu reloj.
 - **Ordenadores**: pulsa **+** o añádelos desde `Nearby`. Para los accesos rápidos necesitas una app que abra enlaces `ssh://` o `vnc://`.
+- **Luces, aires y timbre**: conecta tu cuenta de Smart Life como se explica a continuación.
+
+### Smart Life
+
+Dock usa una clave personal de Tuya, la empresa que hay detrás de Smart Life. Es gratuita y basta con una: no hace falta crear un proyecto de desarrollador ni tener nada encendido en casa.
+
+1. En el ordenador, abre [tuya.ai/developer](https://tuya.ai/developer) y pulsa **Get API Key**.
+2. Inicia sesión escaneando el código QR con la app de Smart Life. El escáner está en el **+** de su pantalla principal o arriba a la derecha en **Yo**.
+3. Copia la clave, que empieza por `sk-`, y pásala al iPhone.
+4. En Dock, abre **Ajustes → Smart Life**, pégala y pulsa **Conectar**.
+
+Tus aparatos aparecen en **Library → Casa**. Las luces y los aires se encienden desde su ficha o con los tres puntos de su tarjeta. Si más adelante añades otro en Smart Life, pulsa **Sincronizar dispositivos**. Trata la clave como una contraseña: con ella se pueden manejar tus aparatos.
+
+Si uno sale con los controles equivocados, cambia **Qué es** en **Editar**. Y si falta algo, **Copiar diagnóstico** dice qué admite cada aparato, sin incluir la clave.
 
 ### Avisos de actualizaciones
 
@@ -119,10 +134,12 @@ Art/              Escenas 3D y código que generan las imágenes
 | `UpdateAlertService` | Notificaciones locales y comprobaciones en segundo plano |
 | `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |
 | `BonjourBrowser` | Equipos con acceso remoto en la red local |
+| `TuyaCloudService` | Aparatos de Smart Life con la [API para usuarios de Tuya](https://tuya.ai/developer/docs) |
+| `KeychainService` | Guarda la clave de Tuya en el llavero |
 
 `DockServices` los agrupa. Las vistas y el view model solo conocen los protocolos, y por eso el modo demo y los tests pueden sustituirlos.
 
-Las imágenes de los dispositivos y el fondo son renders propios, no fotos de los fabricantes: un iPhone 16 Pro, un iPad mini, un iPad, un COROS PACE 3 con correa de nylon y varios ordenadores. En [`Art`](Art/README.md) está cómo se generan y cómo cambiar, por ejemplo, el color del iPhone.
+Las imágenes de los dispositivos y el fondo son renders propios, no fotos de los fabricantes: un iPhone 16 Pro, un iPad mini, un iPad, un COROS PACE 3 con correa de nylon, varios ordenadores, una bombilla, un aire acondicionado y un timbre. En [`Art`](Art/README.md) está cómo se generan y cómo cambiar, por ejemplo, el color del iPhone.
 
 El proyecto usa carpetas sincronizadas de Xcode: un fichero nuevo dentro de `Dock/` o `DockTests/` entra en su target sin tocar `project.pbxproj`.
 
@@ -144,14 +161,19 @@ La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas
 - `api.ipsw.me`, con el identificador del modelo de iPhone o iPad.
 - `support.coros.com`, para leer el artículo de tu reloj.
 - Los ordenadores que añadas.
+- La nube de Tuya, si conectas Smart Life: en España, `openapi.tuyaeu.com` u `openapi-weaz.tuyaeu.com`.
+
+La clave de Tuya se guarda en el llavero del iPhone. No sale de él salvo para identificarte ante Tuya, ni entra en las copias de seguridad.
 
 ## Límites conocidos
 
 - La batería del iPhone puede salir aproximada, como «≈25 %»: desde iOS 17, el sistema se la da a las apps redondeada de 5 en 5. Dock intenta leer la exacta de un dato interno que Apple no documenta y que podría dejar de funcionar.
 - Con la app cerrada, iOS decide cuándo puede comprobar si hay versiones nuevas: un aviso puede llegar unas horas después.
-- Desde iOS 17, el sistema redondea la batería del iPhone a múltiplos de 5 para las apps.
 - El servicio de batería Bluetooth da el porcentaje, pero no indica si el reloj está cargando.
 - El firmware de COROS sale del artículo oficial de cada reloj, que se lee con la API pública de su centro de ayuda porque la web rechaza a las apps. Si COROS la cierra o cambia el formato de las notas, la ficha lo indica y enlaza el artículo para verlo a mano.
+- Tuya no avisa a Dock de lo que se hace con el mando o desde otra app. El estado se lee al abrir Dock, al abrir una ficha, al deslizar hacia abajo y después de cada orden.
+- Tuya tampoco dice cuándo sonó el timbre ni su última actividad: la ficha enseña cuándo lo vio Dock conectado por última vez.
+- La API para usuarios de Tuya está en fase de prueba y limita cuántas consultas se pueden hacer.
 - El VERTIX 4 necesita que pegues la dirección de su artículo; el formulario enlaza el índice de COROS para encontrarla.
 
 ## Flujo de trabajo
@@ -164,3 +186,4 @@ Cada fase se ha desarrollado en su rama y ha llegado a `main` tras compilar y pa
 - [x] `feature/coros-ble-firmware`: batería y firmware COROS
 - [x] `feature/remote-hosts`: ordenadores
 - [x] `feature/tests-polish`: errores, tests y documentación final
+- [x] `feature/smartlife-tuya`: luces, aires y timbre de Smart Life

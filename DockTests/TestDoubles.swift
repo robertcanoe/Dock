@@ -1,21 +1,32 @@
 import Foundation
 @testable import Dock
 
-/// Cliente HTTP que responde siempre lo mismo y recuerda qué se le pidió.
+/// Cliente HTTP con respuestas fijas que recuerda qué se le pidió.
 final class StubHTTPClient: HTTPClient, @unchecked Sendable {
     private let lock = NSLock()
     private let result: Result<Data, ServiceError>
-    private var urls: [URL] = []
+    /// Respuestas para las direcciones que contienen cada texto; las demás reciben `result`.
+    private let answers: [(path: String, json: String)]
+    private let status: Int
+    private var received: [HTTPRequest] = []
 
-    init(_ result: Result<Data, ServiceError>) { self.result = result }
+    init(_ result: Result<Data, ServiceError>, answers: [(path: String, json: String)] = [], status: Int = 200) {
+        self.result = result
+        self.answers = answers
+        self.status = status
+    }
 
-    convenience init(_ text: String) { self.init(.success(Data(text.utf8))) }
+    convenience init(_ text: String, status: Int = 200) { self.init(.success(Data(text.utf8)), status: status) }
 
-    var requestedURLs: [URL] { lock.withLock { urls } }
+    var requests: [HTTPRequest] { lock.withLock { received } }
+    var requestedURLs: [URL] { requests.map(\.url) }
 
-    func data(from url: URL) async throws -> Data {
-        lock.withLock { urls.append(url) }
-        return try result.get()
+    func response(to request: HTTPRequest) async throws -> (data: Data, status: Int) {
+        lock.withLock { received.append(request) }
+        if let answer = answers.first(where: { request.url.absoluteString.contains($0.path) }) {
+            return (Data(answer.json.utf8), status)
+        }
+        return (try result.get(), status)
     }
 }
 
@@ -93,6 +104,50 @@ final class StubAlerts: UpdateAlerting {
     func scheduleNextCheck() { scheduledChecks += 1 }
 }
 
+/// Cuenta de Smart Life de mentira que apunta las órdenes que recibe.
+final class StubSmartHome: SmartHomeServing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var listings: [SmartHomeListing]
+    private var failure: SmartHomeError?
+    private var received: [SmartHomeCommand] = []
+
+    init(_ listings: [SmartHomeListing] = []) { self.listings = listings }
+
+    var commands: [SmartHomeCommand] { lock.withLock { received } }
+    func answer(_ listings: [SmartHomeListing]) { lock.withLock { self.listings = listings; failure = nil } }
+    func fail(with error: SmartHomeError) { lock.withLock { failure = error } }
+
+    private func check() throws { if let failure = lock.withLock({ failure }) { throw failure } }
+
+    func deviceCount() async throws -> Int {
+        try check()
+        return lock.withLock { listings.count }
+    }
+
+    func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
+        try check()
+        return lock.withLock { listings }
+    }
+
+    func refreshed(_ device: SmartHomeState) async throws -> SmartHomeState {
+        try check()
+        return lock.withLock { listings.first { $0.state.tuyaID == device.tuyaID }?.state ?? device }
+    }
+
+    func send(_ command: SmartHomeCommand, to device: SmartHomeState) async throws {
+        lock.withLock { received.append(command) }
+        try check()
+    }
+}
+
+final class MemorySecrets: SecretStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var secrets: [String: String] = [:]
+
+    func read(_ name: String) -> String? { lock.withLock { secrets[name] } }
+    func save(_ secret: String?, as name: String) { lock.withLock { secrets[name] = secret } }
+}
+
 struct StubHostChecker: HostChecking {
     var status = HostStatus()
 
@@ -117,11 +172,13 @@ extension DockServices {
         corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
         watch: any WatchBluetoothService = StubWatchService(),
         hosts: any HostChecking = StubHostChecker(),
-        alerts: any UpdateAlerting = StubAlerts()
+        alerts: any UpdateAlerting = StubAlerts(),
+        smartHome: any SmartHomeServing = StubSmartHome(),
+        secrets: any SecretStoring = MemorySecrets()
     ) -> DockServices {
         DockServices(
             store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch,
-            hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts
+            hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts, smartHome: smartHome, secrets: secrets
         )
     }
 }

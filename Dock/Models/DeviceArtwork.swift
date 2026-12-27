@@ -11,6 +11,11 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case windowsPC = "Artwork/WindowsPC"
     case linuxPC = "Artwork/LinuxPC"
     case raspberryPi = "Artwork/RaspberryPi"
+    case bulbOn = "Artwork/BulbOn"
+    case bulbOff = "Artwork/BulbOff"
+    case airConditionerOn = "Artwork/AirConditionerOn"
+    case airConditionerOff = "Artwork/AirConditionerOff"
+    case chime = "Artwork/Chime"
 
     /// Nombre en el catálogo de recursos.
     var assetName: String { rawValue }
@@ -23,12 +28,24 @@ extension Device {
         case .iPad: isMini ? .iPadMini : .iPad
         case .corosWatch: .corosWatch
         case .computer: host?.kind.artwork ?? .laptop
+        case .smartHome: home?.artwork ?? .chime
         }
     }
 
     /// Sin modelo configurado se mira el nombre: «Mi iPad mini» ya dice cuál es.
     private var isMini: Bool {
         (modelName ?? name).localizedCaseInsensitiveContains("mini")
+    }
+}
+
+extension SmartHomeState {
+    var artwork: DeviceArtwork {
+        let isWorking = isOnline && isOn == true
+        return switch kind {
+        case .light: isWorking ? .bulbOn : .bulbOff
+        case .airConditioner: isWorking ? .airConditionerOn : .airConditionerOff
+        case .doorbell, .other: .chime
+        }
     }
 }
 

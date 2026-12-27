@@ -23,6 +23,11 @@ for src, name in (
     ("pc", "WindowsPC"),
     ("linux", "LinuxPC"),
     ("raspberry", "RaspberryPi"),
+    ("bulb-on", "BulbOn"),
+    ("bulb-off", "BulbOff"),
+    ("air-on", "AirConditionerOn"),
+    ("air-off", "AirConditionerOff"),
+    ("chime", "Chime"),
 ):
     im = Image.open(f"{SRC}/final/{src}.png").convert("RGBA")
     im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 6 else 0).getbbox())

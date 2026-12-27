@@ -12,7 +12,9 @@ extension DockServices {
             watch: DemoWatchService(),
             hosts: DemoHostChecker(),
             localNetwork: DemoLocalNetwork(),
-            alerts: DemoUpdateAlerts()
+            alerts: DemoUpdateAlerts(),
+            smartHome: DemoSmartHome(),
+            secrets: DemoSecrets()
         )
     }
 }
@@ -66,6 +68,27 @@ private final class DemoUpdateAlerts: UpdateAlerting {
     func requestPermission() { permission = .granted }
     func send(_ alert: UpdateAlert) {}
     func scheduleNextCheck() {}
+}
+
+/// Los aparatos obedecen a todo sin salir del iPhone.
+private struct DemoSmartHome: SmartHomeServing {
+    func deviceCount() async throws -> Int { DemoData.smartHome().count }
+
+    func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
+        try await Task.sleep(for: .seconds(0.6))
+        let known = Dictionary(known.map { ($0.tuyaID, $0) }) { first, _ in first }
+        return DemoData.smartHome().compactMap { device in
+            device.home.map { SmartHomeListing(name: device.name, state: known[$0.tuyaID] ?? $0) }
+        }
+    }
+
+    func refreshed(_ device: SmartHomeState) async throws -> SmartHomeState { device }
+    func send(_ command: SmartHomeCommand, to device: SmartHomeState) async throws {}
+}
+
+private struct DemoSecrets: SecretStoring {
+    func read(_ name: String) -> String? { "sk-EU-demo" }
+    func save(_ secret: String?, as name: String) {}
 }
 
 /// Bluetooth simulado: los relojes van apareciendo y responden al cabo de un momento.

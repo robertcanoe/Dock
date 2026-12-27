@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "BulbOff.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
