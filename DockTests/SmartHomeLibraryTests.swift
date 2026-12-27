@@ -40,6 +40,23 @@ struct SmartHomeLibraryTests {
         #expect(model.devices.isEmpty)
     }
 
+    @Test func aNewKeyKeepsTheDevicesAndABadOneKeepsTheKey() async throws {
+        let secrets = MemorySecrets()
+        let home = StubSmartHome([light()])
+        let model = library(home, secrets: secrets)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        let id = model.devices[0].id
+
+        #expect(try await model.connectSmartHome(key: "sk-EU456") == 1)
+        #expect(model.devices.map(\.id) == [id])
+        #expect(secrets.read(DevicesViewModel.smartHomeKey) == "sk-EU456")
+
+        home.fail(with: .rejectedKey)
+        await #expect(throws: SmartHomeError.rejectedKey) { try await model.connectSmartHome(key: "sk-EU000") }
+        #expect(secrets.read(DevicesViewModel.smartHomeKey) == "sk-EU456")
+        #expect(model.isSmartHomeConnected)
+    }
+
     @Test func syncingAgainKeepsNamesAndDoesNotDuplicate() async throws {
         let home = StubSmartHome([light()])
         let model = library(home)

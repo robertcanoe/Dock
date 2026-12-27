@@ -31,7 +31,7 @@ enum SmartHomeError: LocalizedError, Equatable {
         switch self {
         case .missingKey: "Falta la clave de Smart Life. Ponla en Ajustes."
         case .malformedKey: "Esa clave no parece de Tuya: tiene que empezar por «sk-»."
-        case .rejectedKey: "Tuya no acepta la clave. Comprueba que está entera o crea otra en tuya.ai."
+        case .rejectedKey: "Tuya no acepta la clave de Smart Life. Comprueba en Ajustes que está entera o pon otra."
         case .tooManyRequests: "Tuya pide esperar un poco antes de volver a intentarlo."
         case .deviceNotFound: "Este aparato ya no está en tu cuenta de Smart Life."
         case .refused(let code, let message): "Tuya ha rechazado la petición: \(message) (\(code))."

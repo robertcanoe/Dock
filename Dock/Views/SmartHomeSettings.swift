@@ -5,6 +5,8 @@ struct SmartHomeSettings: View {
     @Environment(DevicesViewModel.self) private var model
 
     @State private var key = ""
+    /// Tuya ha dejado de aceptar la clave guardada: se pide otra sin perder los aparatos.
+    @State private var needsKey = false
     @State private var running: Action?
     @State private var outcome: Outcome?
     @State private var isConfirmingRemoval = false
@@ -22,7 +24,8 @@ struct SmartHomeSettings: View {
 
     var body: some View {
         Section {
-            if model.isSmartHomeConnected { connected } else { disconnected }
+            if model.isSmartHomeConnected, !needsKey { connected } else { keyField }
+            if model.isSmartHomeConnected { disconnectButton }
             if let outcome {
                 Label(
                     outcome.message,
@@ -39,11 +42,14 @@ struct SmartHomeSettings: View {
                 : "Controla tus luces, aires y timbre con una clave de Tuya, la empresa que hay detrás de Smart Life. "
                     + "Se guarda en el llavero de este iPhone y solo se envía a Tuya.")
         }
-        .onChange(of: model.isDemo) { outcome = nil }
+        .onChange(of: model.isDemo) {
+            outcome = nil
+            needsKey = false
+        }
     }
 
     @ViewBuilder
-    private var disconnected: some View {
+    private var keyField: some View {
         SecureField("Clave de Tuya", text: $key, prompt: Text("Pega aquí tu clave (sk-…)"))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -69,6 +75,9 @@ struct SmartHomeSettings: View {
             UIPasteboard.general.string = model.devices.smartHomeReport
             outcome = Outcome(message: "Diagnóstico copiado.")
         }
+    }
+
+    private var disconnectButton: some View {
         Button("Desconectar", role: .destructive) { isConfirmingRemoval = true }
             .confirmationDialog(
                 "¿Desconectar Smart Life de Dock?", isPresented: $isConfirmingRemoval, titleVisibility: .visible
@@ -96,6 +105,7 @@ struct SmartHomeSettings: View {
         run(.connect) {
             let count = try await model.connectSmartHome(key: key)
             key = ""
+            needsKey = false
             return "Conectado: \(Self.devices(count))."
         }
     }
@@ -104,6 +114,7 @@ struct SmartHomeSettings: View {
         do {
             try model.disconnectSmartHome()
             outcome = nil
+            needsKey = false
         } catch {
             outcome = Outcome(message: error.localizedDescription, isError: true)
         }
@@ -118,6 +129,8 @@ struct SmartHomeSettings: View {
                 outcome = Outcome(message: try await work())
             } catch {
                 outcome = Outcome(message: error.localizedDescription, isError: true)
+                let keyErrors: [SmartHomeError] = [.missingKey, .rejectedKey]
+                needsKey = (error as? SmartHomeError).map(keyErrors.contains) ?? false
             }
             running = nil
         }
