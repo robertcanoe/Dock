@@ -104,6 +104,45 @@ final class StubAlerts: UpdateAlerting {
     func scheduleNextCheck() { scheduledChecks += 1 }
 }
 
+/// Cuenta de Smart Life de mentira que apunta las órdenes que recibe.
+final class StubSmartHome: SmartHomeServing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var listings: [SmartHomeListing]
+    private var failure: SmartHomeError?
+    private var received: [SmartHomeCommand] = []
+
+    init(_ listings: [SmartHomeListing] = []) { self.listings = listings }
+
+    var commands: [SmartHomeCommand] { lock.withLock { received } }
+    func answer(_ listings: [SmartHomeListing]) { lock.withLock { self.listings = listings; failure = nil } }
+    func fail(with error: SmartHomeError) { lock.withLock { failure = error } }
+
+    private func check() throws { if let failure = lock.withLock({ failure }) { throw failure } }
+
+    func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
+        try check()
+        return lock.withLock { listings }
+    }
+
+    func refreshed(_ device: SmartHomeState) async throws -> SmartHomeState {
+        try check()
+        return lock.withLock { listings.first { $0.state.tuyaID == device.tuyaID }?.state ?? device }
+    }
+
+    func send(_ command: SmartHomeCommand, to device: SmartHomeState) async throws {
+        lock.withLock { received.append(command) }
+        try check()
+    }
+}
+
+final class MemorySecrets: SecretStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var secrets: [String: String] = [:]
+
+    func read(_ name: String) -> String? { lock.withLock { secrets[name] } }
+    func save(_ secret: String?, as name: String) { lock.withLock { secrets[name] = secret } }
+}
+
 struct StubHostChecker: HostChecking {
     var status = HostStatus()
 
@@ -128,11 +167,13 @@ extension DockServices {
         corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
         watch: any WatchBluetoothService = StubWatchService(),
         hosts: any HostChecking = StubHostChecker(),
-        alerts: any UpdateAlerting = StubAlerts()
+        alerts: any UpdateAlerting = StubAlerts(),
+        smartHome: any SmartHomeServing = StubSmartHome(),
+        secrets: any SecretStoring = MemorySecrets()
     ) -> DockServices {
         DockServices(
             store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch,
-            hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts
+            hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts, smartHome: smartHome, secrets: secrets
         )
     }
 }

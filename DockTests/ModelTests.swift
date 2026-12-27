@@ -60,7 +60,9 @@ struct ModelTests {
     }
 
     @Test func everyDeviceGetsItsOwnImage() {
-        #expect(DemoData.devices().map(\.artwork) == [.iPhone, .iPadMini, .corosWatch, .linuxPC])
+        #expect(DemoData.devices().map(\.artwork) == [
+            .iPhone, .iPadMini, .corosWatch, .linuxPC, .bulbOn, .airConditioner, .chime
+        ])
         #expect(Device(type: .iPad, name: "Mi iPad").artwork == .iPad)
         #expect(Device(type: .iPad, name: "Mi iPad mini").artwork == .iPadMini)
         // Con un modelo elegido, el nombre ya no cuenta.
