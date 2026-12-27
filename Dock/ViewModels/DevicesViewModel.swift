@@ -303,7 +303,7 @@ final class DevicesViewModel {
     // MARK: - Smart Life
 
     /// Nombre de la clave en el llavero.
-    static let smartHomeKey = "tuya-api-key"
+    nonisolated static let smartHomeKey = "tuya-api-key"
 
     /// Guarda la clave si funciona y añade los aparatos de la cuenta. Devuelve cuántos hay.
     func connectSmartHome(key: String) async throws -> Int {
