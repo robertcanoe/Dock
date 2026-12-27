@@ -4,16 +4,21 @@ import SwiftUI
 struct DeviceCardView: View {
     let device: Device
     var issue: String?
+    /// `nil` si Dock no tiene forma de saberlo.
+    var isOnline: Bool?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DeviceImage(device.artwork)
+            DeviceImage(device)
                 .frame(maxWidth: .infinity)
                 .frame(height: 114)
                 .padding(.top, 4)
                 .overlay(alignment: .topLeading) {
+                    if let isOnline { StatusDot(isOnline: isOnline) }
+                }
+                .overlay(alignment: .topTrailing) {
                     if let battery = device.battery {
-                        BatteryCorner(battery: battery).offset(x: -3, y: -2)
+                        BatteryCorner(battery: battery).offset(x: 3, y: -2)
                     }
                 }
             VStack(alignment: .leading, spacing: 4) {
@@ -40,10 +45,14 @@ struct DeviceCardView: View {
 struct DeviceRowView: View {
     let device: Device
     var issue: String?
+    var isOnline: Bool?
 
     var body: some View {
         AdaptiveRow {
-            DeviceThumbnail(device.artwork)
+            DeviceThumbnail(device)
+                .overlay(alignment: .topLeading) {
+                    if let isOnline { StatusDot(isOnline: isOnline).offset(x: -3, y: -3) }
+                }
         } content: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(device.name)

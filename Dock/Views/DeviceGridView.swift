@@ -16,18 +16,24 @@ struct DeviceGridView: View {
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
 
     var body: some View {
+        @Bindable var navigator = navigator
+
         ScrollView {
-            VStack(spacing: 22) {
+            VStack(spacing: 18) {
                 header
+                LibraryFilterPicker(selection: $navigator.filter)
                 OfflineBanner()
+                if navigator.filter == .home, devices.isEmpty {
+                    homeNotice
+                }
                 switch layout {
                 case .grid:
                     LazyVGrid(columns: columns, spacing: DockTheme.spacing) {
-                        items { DeviceCardView(device: $0, issue: model.issues[$0.id]) }
+                        items { DeviceCardView(device: $0, issue: model.issues[$0.id], isOnline: model.isOnline($0)) }
                     }
                 case .list:
                     LazyVStack(spacing: 10) {
-                        items { DeviceRowView(device: $0, issue: model.issues[$0.id]) }
+                        items { DeviceRowView(device: $0, issue: model.issues[$0.id], isOnline: model.isOnline($0)) }
                     }
                 }
             }
@@ -53,6 +59,22 @@ struct DeviceGridView: View {
         }
     }
 
+    private var devices: [Device] { model.devices.filter(navigator.filter.includes) }
+
+    /// Invita a conectar Smart Life o, si ya lo está, a traer sus aparatos.
+    private var homeNotice: some View {
+        NoticeCard(
+            title: model.isSmartHomeConnected ? "Aún no hay aparatos" : "Conecta tu casa",
+            message: model.isSmartHomeConnected
+                ? "Sincroniza en Ajustes los que tienes en Smart Life."
+                : "Enciende las luces, ajusta el aire y mira si el timbre está conectado, con tu cuenta de Smart Life.",
+            artwork: .bulbOn,
+            actionTitle: model.isSmartHomeConnected ? "Abrir Ajustes" : "Conectar Smart Life"
+        ) {
+            navigator.sheet = .settings
+        }
+    }
+
     /// Dos columnas en un iPhone normal y más si la pantalla es ancha; una sola con los tamaños de
     /// letra de accesibilidad.
     private var columns: [GridItem] {
@@ -61,7 +83,7 @@ struct DeviceGridView: View {
 
     /// Un botón por dispositivo, que abre su ficha.
     private func items(@ViewBuilder label: @escaping (Device) -> some View) -> some View {
-        ForEach(model.devices) { device in
+        ForEach(devices) { device in
             Button {
                 navigator.sheet = .detail(device.id)
             } label: {

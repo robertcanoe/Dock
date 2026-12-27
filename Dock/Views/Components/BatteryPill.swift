@@ -19,8 +19,8 @@ struct BatteryCorner: View {
     @ScaledMetric(relativeTo: .caption2) private var width: CGFloat = 31
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .trailing, spacing: 1) {
+            VStack(alignment: .trailing, spacing: 1) {
                 Image(systemName: battery.symbolName)
                     .font(.footnote)
                     .symbolRenderingMode(.hierarchical)
@@ -29,7 +29,7 @@ struct BatteryCorner: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .frame(maxWidth: width, alignment: .leading)
+                    .frame(maxWidth: width, alignment: .trailing)
             }
             .foregroundStyle(battery.tint)
             .batteryAccessibility(battery)

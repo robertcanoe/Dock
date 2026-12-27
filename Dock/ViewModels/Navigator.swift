@@ -40,6 +40,8 @@ enum DockSheet: Identifiable, Hashable {
 @Observable
 final class Navigator {
     var tab: DockTab = .library
+    /// Dispositivos que se ven en `Library`.
+    var filter: LibraryFilter = .all
     var sheet: DockSheet?
     /// Texto de la búsqueda en curso, o `nil` si no se está buscando.
     var query: String?
