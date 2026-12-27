@@ -1,5 +1,5 @@
-"""Aparatos de casa: bombilla de color (encendida y apagada), aire acondicionado y receptor del timbre.
-Medidas en centímetros. Uso: home.py <bulb-on|bulb-off|air|chime> <alto> <muestras> <salida>"""
+"""Aparatos de casa: bombilla de color y aire acondicionado, encendidos y apagados, y receptor del timbre.
+Medidas en centímetros. Uso: home.py <bulb-on|bulb-off|air-on|air-off|chime> <alto> <muestras> <salida>"""
 
 import sys
 from studio import *
@@ -63,7 +63,7 @@ if kind.startswith("bulb"):
     area((16, 10, 4), 6, 1200, size_y=22)
     shoot(out, 7.2, 12.2, px, samples, center=(0, 0, 5.85), pitch=3, lens=140)
 
-elif kind == "air":
+elif kind.startswith("air"):
     W, H, D = 80.0, 28.0, 20.0
     # Perfil lateral (fondo, altura): frontal curvo que se mete hacia la salida de aire.
     side = (
@@ -75,19 +75,26 @@ elif kind == "air":
     )
     body = slab(side, -W / 2, W / 2, white, bevel=1.1, seg=8)
     body.rotation_euler = (0, 0, math.radians(-90))
-    front = -D  # el frontal mira a la cámara
-    dark = material("salida de aire", "#1C1E22", rough=0.6)
-    outlet = slab(outline(W - 7, 5.0, 1.6, n=2.2, seg=8), -0.2, 0.4, dark, bevel=0.1)
-    outlet.location = (0, -15.4, 2.35)
-    outlet.rotation_euler = (math.radians(-58), 0, 0)
-    flap = slab(outline(W - 7.6, 4.3, 0.8, n=2.2, seg=8), -0.2, 0.2, white, bevel=0.18, seg=4)
-    flap.location = (0, -17.35, 1.75)
-    flap.rotation_euler = (math.radians(-34), 0, 0)
+    if kind == "air-on":
+        dark = material("salida de aire", "#1C1E22", rough=0.6)
+        outlet = slab(outline(W - 7, 5.0, 1.6, n=2.2, seg=8), -0.2, 0.4, dark, bevel=0.1)
+        outlet.location = (0, -15.4, 2.35)
+        outlet.rotation_euler = (math.radians(-58), 0, 0)
+        flap = slab(outline(W - 7.6, 4.3, 0.8, n=2.2, seg=8), -0.2, 0.2, white, bevel=0.18, seg=4)
+        flap.location = (0, -17.35, 1.75)
+        flap.rotation_euler = (math.radians(-34), 0, 0)
+    else:
+        # Cerrada, la lama tapa la salida y sigue la línea del cuerpo.
+        flap = slab(outline(W - 5.6, 6.6, 0.8, n=2.2, seg=8), -0.2, 0.8, white, bevel=0.18, seg=4)
+        flap.location = (0, -13.35, 2.75)
+        flap.rotation_euler = (math.radians(47), 0, 0)
     seam = material("junta", "#A9ADB5", rough=0.6)
     line = slab(outline(W - 2.4, 0.16, 0.06, n=2, seg=4), -0.05, 0.05, seam)
     line.location = (0, -20.02, 9.6)
-    led = slab(outline(3.4, 0.34, 0.16, n=2, seg=6), -0.04, 0.04, material("led", "#000000", emit="#7FD4FF", strength=1.2))
-    led.location = (29.5, -20.05, 11.6)
+    if kind == "air-on":
+        glow = material("led", "#000000", emit="#7FD4FF", strength=1.2)
+        led = slab(outline(3.4, 0.34, 0.16, n=2, seg=6), -0.04, 0.04, glow)
+        led.location = (29.5, -20.05, 11.6)
     world(0.10, 0.40, 1.0)
     area((-60, -150, 70), 90, 92000)
     area((95, -100, 10), 60, 20000)

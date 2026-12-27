@@ -13,7 +13,8 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case raspberryPi = "Artwork/RaspberryPi"
     case bulbOn = "Artwork/BulbOn"
     case bulbOff = "Artwork/BulbOff"
-    case airConditioner = "Artwork/AirConditioner"
+    case airConditionerOn = "Artwork/AirConditionerOn"
+    case airConditionerOff = "Artwork/AirConditionerOff"
     case chime = "Artwork/Chime"
 
     /// Nombre en el catálogo de recursos.
@@ -39,9 +40,10 @@ extension Device {
 
 extension SmartHomeState {
     var artwork: DeviceArtwork {
-        switch kind {
-        case .light: isOnline && isOn == true ? .bulbOn : .bulbOff
-        case .airConditioner: .airConditioner
+        let isWorking = isOnline && isOn == true
+        return switch kind {
+        case .light: isWorking ? .bulbOn : .bulbOff
+        case .airConditioner: isWorking ? .airConditionerOn : .airConditionerOff
         case .doorbell, .other: .chime
         }
     }
