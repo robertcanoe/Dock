@@ -13,6 +13,23 @@ struct DeviceFormFields: View {
         case .iPad: IPadFields(device: $device)
         case .corosWatch: CorosFields(device: $device)
         case .computer: ComputerFields(device: $device)
+        case .smartHome: SmartHomeFields(device: $device)
+        }
+    }
+}
+
+private struct SmartHomeFields: View {
+    @Binding var device: Device
+
+    var body: some View {
+        if let kind = Binding($device.home)?.kind {
+            Section {
+                Picker("Qué es", selection: kind) {
+                    ForEach(SmartHomeState.Kind.allCases) { Text($0.title).tag($0) }
+                }
+            } footer: {
+                Text("Decide qué controles se ven. Cámbialo si Dock no ha acertado.")
+            }
         }
     }
 }

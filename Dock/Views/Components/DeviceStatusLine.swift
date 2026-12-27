@@ -14,6 +14,7 @@ extension Device {
     /// Estado para mostrar. Mientras no haya datos, el detalle explica por qué ha fallado la
     /// última comprobación.
     func status(issue: String?) -> DeviceStatus {
+        if let home { return home.status }
         guard let updateStatus else { return connectivityStatus(issue: issue) }
         let detail: String? = switch updateStatus {
         case .unknown: issue
@@ -38,10 +39,10 @@ extension Device {
             return DeviceStatus(title: "Sin comprobar", detail: issue, symbolName: "questionmark.circle", tint: .secondary)
         }
         guard let route = status.route else {
-            return DeviceStatus(title: "Sin conexión", detail: issue, symbolName: "wifi.slash", tint: .secondary)
+            return DeviceStatus(title: "Offline", detail: issue, symbolName: "wifi.slash", tint: .secondary)
         }
         return DeviceStatus(
-            title: "En línea",
+            title: "Online",
             detail: status.latencyTitle ?? route.title,
             symbolName: "checkmark.circle.fill",
             tint: DockTheme.success
@@ -52,6 +53,32 @@ extension Device {
     var installedVersionTitle: String? {
         guard let softwareName = type.softwareName, let installedVersion else { return nil }
         return "\(softwareName) \(installedVersion)"
+    }
+}
+
+extension SmartHomeState {
+    /// «Encendida», «22 °C · Frío», «Online»…
+    var status: DeviceStatus {
+        guard isOnline else { return DeviceStatus(title: "Offline", symbolName: "wifi.slash", tint: .secondary) }
+        guard let isOn else {
+            return DeviceStatus(title: "Online", symbolName: "checkmark.circle.fill", tint: DockTheme.success)
+        }
+        guard isOn else {
+            return DeviceStatus(
+                title: powerTitle(isOn: false), symbolName: kind == .light ? "lightbulb" : "power", tint: .secondary
+            )
+        }
+        let climate = [targetTemperature?.degrees, climateMode?.title].compactMap(\.self)
+        if kind == .airConditioner, !climate.isEmpty {
+            return DeviceStatus(
+                title: climate.joined(separator: " · "),
+                symbolName: climateMode?.symbolName ?? "thermometer.medium",
+                tint: climateMode == .heat ? DockTheme.warning : .accentColor
+            )
+        }
+        return kind == .light
+            ? DeviceStatus(title: powerTitle(isOn: true), symbolName: "lightbulb.fill", tint: DockTheme.lamp)
+            : DeviceStatus(title: powerTitle(isOn: true), symbolName: "power", tint: DockTheme.success)
     }
 }
 

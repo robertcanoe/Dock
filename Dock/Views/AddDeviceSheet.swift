@@ -18,6 +18,8 @@ struct AddDeviceSheet: View {
                     Picker("Tipo", selection: type) {
                         ForEach(availableTypes) { Label($0.title, systemImage: $0.symbolName).tag($0) }
                     }
+                } footer: {
+                    Text("Las luces, los aires y demás aparatos de Smart Life se añaden desde Ajustes.")
                 }
                 DeviceFormFields(device: $draft)
             }
@@ -36,10 +38,11 @@ struct AddDeviceSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    /// El iPhone es siempre este mismo, así que solo se ofrece si se había eliminado.
+    /// El iPhone es siempre este mismo, así que solo se ofrece si se había eliminado. Los aparatos de
+    /// casa los trae la cuenta de Smart Life.
     private var availableTypes: [DeviceType] {
         DeviceType.allCases.filter { type in
-            type != .iPhone || !model.devices.contains { $0.type == .iPhone }
+            type != .smartHome && (type != .iPhone || !model.devices.contains { $0.type == .iPhone })
         }
     }
 
