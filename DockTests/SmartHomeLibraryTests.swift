@@ -200,6 +200,22 @@ struct SmartHomeLibraryTests {
         #expect(model.issues[model.devices[0].id] == SmartHomeError.deviceNotFound.localizedDescription)
     }
 
+    /// Si Tuya falla, se sigue viendo lo último que se sabía, pero avisando.
+    @Test func aFailedRefreshWarnsThatTheHomeMayBeOutdated() async throws {
+        let home = StubSmartHome([light(on: true)])
+        let model = library(home)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        home.fail(with: .rejectedKey)
+        await model.refreshAll()
+        #expect(model.smartHomeIssue == SmartHomeError.rejectedKey.localizedDescription)
+        #expect(model.devices[0].home?.isOn == true)
+
+        home.answer([light(on: false)])
+        await model.refreshAll()
+        #expect(model.smartHomeIssue == nil)
+        #expect(model.devices[0].home?.isOn == false)
+    }
+
     @Test func disconnectingForgetsTheKeyAndTheDevices() async throws {
         let secrets = MemorySecrets()
         let model = library(StubSmartHome([light()]), secrets: secrets)

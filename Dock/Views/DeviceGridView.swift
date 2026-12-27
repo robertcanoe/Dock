@@ -23,6 +23,9 @@ struct DeviceGridView: View {
                 header
                 LibraryFilterPicker(selection: $navigator.filter)
                 OfflineBanner()
+                if let issue = model.smartHomeIssue, !model.isOffline, navigator.filter != .personal {
+                    IssueBanner(message: "Casa puede no estar al día. \(issue)")
+                }
                 if navigator.filter == .home, devices.isEmpty {
                     homeNotice
                 }
