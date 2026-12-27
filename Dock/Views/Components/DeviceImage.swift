@@ -19,6 +19,21 @@ struct DeviceImage: View {
     }
 }
 
+/// Imagen de un dispositivo al tamaño de una fila.
+struct DeviceThumbnail: View {
+    static let size = CGSize(width: 64, height: 56)
+
+    let artwork: DeviceArtwork
+
+    init(_ artwork: DeviceArtwork) {
+        self.artwork = artwork
+    }
+
+    var body: some View {
+        DeviceImage(artwork).frame(width: Self.size.width, height: Self.size.height)
+    }
+}
+
 #Preview {
     LazyVGrid(columns: [GridItem(), GridItem()], spacing: 24) {
         ForEach(DeviceArtwork.allCases, id: \.self) { DeviceImage($0).frame(height: 110) }

@@ -1,29 +1,54 @@
 import SwiftUI
 
-/// Fila que pasa a columna con los tamaños de letra de accesibilidad, donde el contenido no cabría
-/// en horizontal sin cortarse.
-struct AdaptiveRow<Content: View>: View {
-    var spacing: CGFloat = 14
+/// Fila con una imagen, un texto y algo a la derecha. Con los tamaños de letra de accesibilidad el
+/// texto baja a su propia línea, porque entre los otros dos no cabría.
+struct AdaptiveRow<Leading: View, Content: View, Trailing: View>: View {
+    @ViewBuilder let leading: Leading
     @ViewBuilder let content: Content
+    @ViewBuilder let trailing: Trailing
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
-            : AnyLayout(HStackLayout(spacing: spacing))
-
-        layout { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    leading
+                    Spacer()
+                    trailing
+                }
+                content
+            }
+        } else {
+            HStack(spacing: 14) {
+                leading
+                content
+                Spacer(minLength: 0)
+                trailing
+            }
+        }
     }
 }
 
 #Preview("Normal") {
-    AdaptiveRow { Text("Mi iPhone"); BatteryPill(battery: BatteryInfo(level: 80)) }.padding()
+    AdaptiveRow {
+        DeviceThumbnail(.iPhone)
+    } content: {
+        Text("Mi iPhone")
+    } trailing: {
+        BatteryPill(battery: BatteryInfo(level: 80))
+    }
+    .padding()
 }
 
 #Preview("Letra grande") {
-    AdaptiveRow { Text("Mi iPhone"); BatteryPill(battery: BatteryInfo(level: 80)) }
-        .padding()
-        .dynamicTypeSize(.accessibility2)
+    AdaptiveRow {
+        DeviceThumbnail(.iPhone)
+    } content: {
+        Text("Mi iPhone")
+    } trailing: {
+        BatteryPill(battery: BatteryInfo(level: 80))
+    }
+    .padding()
+    .dynamicTypeSize(.accessibility2)
 }

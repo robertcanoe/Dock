@@ -169,10 +169,11 @@ private struct PeripheralRow: View {
     var body: some View {
         AdaptiveRow {
             if peripheral.isCoros {
-                DeviceImage(.corosWatch).frame(width: 58, height: 56)
+                DeviceThumbnail(.corosWatch)
             } else {
-                DeviceIcon(symbolName: "dot.radiowaves.right").frame(width: 58)
+                DeviceIcon(symbolName: "dot.radiowaves.right").frame(width: DeviceThumbnail.size.width)
             }
+        } content: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(peripheral.name)
                     .font(.headline)
@@ -183,7 +184,7 @@ private struct PeripheralRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            Spacer(minLength: 0)
+        } trailing: {
             trailing
         }
         .glassCard(padding: 14)
@@ -288,16 +289,17 @@ private struct NearbyHostRow: View {
 
     var body: some View {
         AdaptiveRow {
-            DeviceIcon(symbolName: "desktopcomputer").frame(width: 58)
+            DeviceThumbnail(host.likelyKind.artwork)
+        } content: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(host.name)
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(services)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
+        } trailing: {
             Button("Añadir") {
                 Task { await add() }
             }
@@ -325,6 +327,7 @@ private struct NearbyHostRow: View {
 
         var device = Device.draft(.computer)
         device.name = host.name
+        device.host?.kind = host.likelyKind
         device.host?.localAddress = address
         device.host?.priority = .localFirst
         if !kinds.isEmpty { device.host?.services = kinds.map { RemoteService(kind: $0) } }

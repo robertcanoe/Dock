@@ -82,10 +82,12 @@ private struct DetailHeader: View {
                     .font(.title2.weight(.bold))
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                Text([device.modelName, device.modelIdentifier].compactMap { $0 }.joined(separator: " · "))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                if !model.isEmpty {
+                    Text(model)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             }
             Label(device.status.title, systemImage: device.status.symbolName)
                 .font(.footnote.weight(.semibold))
@@ -96,6 +98,14 @@ private struct DetailHeader: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
+    }
+
+    /// Modelo e identificador, salvo lo que ya diga el nombre.
+    private var model: String {
+        [device.modelName, device.modelIdentifier]
+            .compactMap { $0 }
+            .filter { $0 != device.name }
+            .joined(separator: " · ")
     }
 }
 

@@ -9,18 +9,22 @@ struct DeviceCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             DeviceImage(device.artwork)
                 .frame(maxWidth: .infinity)
-                // Con batería, la imagen baja un poco para dejarle sitio encima.
-                .frame(height: device.battery == nil ? 118 : 100)
-                .padding(.top, device.battery == nil ? 4 : 22)
-                .overlay(alignment: .topTrailing) {
-                    if let battery = device.battery { BatteryReading(battery: battery) }
+                .frame(height: 114)
+                .padding(.top, 4)
+                .overlay(alignment: .topLeading) {
+                    if let battery = device.battery {
+                        BatteryCorner(battery: battery).offset(x: -3, y: -2)
+                    }
                 }
             VStack(alignment: .leading, spacing: 4) {
-                Text(device.name)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.trailing, DeviceMenu.size)
+                HStack(spacing: 6) {
+                    Text(device.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    DeviceMenuSlot()
+                }
                 DeviceStatusLine(status: device.status(issue: issue))
             }
         }
@@ -37,38 +41,68 @@ struct DeviceRowView: View {
 
     var body: some View {
         AdaptiveRow {
-            DeviceImage(device.artwork)
-                .frame(width: 66, height: 56)
+            DeviceThumbnail(device.artwork)
+        } content: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(device.name)
                     .font(.headline)
                     .lineLimit(1)
                 DeviceStatusLine(status: device.status(issue: issue))
             }
-            Spacer(minLength: 0)
-            if let battery = device.battery {
-                BatteryReading(battery: battery)
-            }
+        } trailing: {
+            if let battery = device.battery { BatteryReading(battery: battery) }
         }
         .glassCard(padding: 14)
         .contentShape(RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous))
     }
 }
 
-/// Botón de tres puntos con las acciones de un dispositivo.
-struct DeviceMenu: View {
-    static let size: CGFloat = 34
+/// Hueco para el botón de tres puntos dentro de una tarjeta. El botón se pone encima desde fuera, con
+/// `deviceMenu(for:)`, para que tocarlo no abra también la ficha.
+struct DeviceMenuSlot: View {
+    var body: some View {
+        DeviceMenuIcon()
+            .hidden()
+            .anchorPreference(key: Position.self, value: .center) { $0 }
+    }
 
+    struct Position: PreferenceKey {
+        static var defaultValue: Anchor<CGPoint>? { nil }
+
+        static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
+            value = value ?? nextValue()
+        }
+    }
+}
+
+extension View {
+    /// Coloca el botón de tres puntos en el `DeviceMenuSlot` de esta vista, si tiene uno.
+    func deviceMenu(for device: Device) -> some View {
+        overlayPreferenceValue(DeviceMenuSlot.Position.self) { position in
+            GeometryReader { proxy in
+                if let position { DeviceMenu(device: device).position(proxy[position]) }
+            }
+        }
+    }
+}
+
+private struct DeviceMenuIcon: View {
+    var body: some View {
+        Image(systemName: "ellipsis").font(.callout.weight(.bold))
+    }
+}
+
+/// Botón de tres puntos con las acciones de un dispositivo.
+private struct DeviceMenu: View {
     let device: Device
 
     var body: some View {
         Menu {
             DeviceMenuItems(device: device)
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.primary)
-                .frame(width: Self.size, height: Self.size)
+            DeviceMenuIcon()
+                .foregroundStyle(Color.primary)
+                .frame(minWidth: 36, minHeight: 36)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Opciones de \(device.name)")
