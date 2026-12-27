@@ -9,18 +9,18 @@ struct DeviceCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DeviceImage(device)
-                .frame(maxWidth: .infinity)
-                .frame(height: 114)
-                .padding(.top, 4)
-                .overlay(alignment: .topLeading) {
+            VStack(spacing: 6) {
+                // El punto y la batería van en su propia línea para que nada toque la imagen.
+                HStack {
                     if let isOnline { StatusDot(isOnline: isOnline) }
+                    Spacer(minLength: 0)
+                    if let battery = device.battery { BatteryLabel(battery: battery) }
                 }
-                .overlay(alignment: .topTrailing) {
-                    if let battery = device.battery {
-                        BatteryCorner(battery: battery).offset(x: 3, y: -2)
-                    }
-                }
+                .frame(minHeight: 15)
+                DeviceImage(device)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 104)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(device.name)
