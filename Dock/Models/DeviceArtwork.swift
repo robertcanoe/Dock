@@ -20,11 +20,15 @@ extension Device {
     var artwork: DeviceArtwork {
         switch type {
         case .iPhone: .iPhone
-        // Sin modelo configurado se mira el nombre: «Mi iPad mini» ya dice cuál es.
-        case .iPad: (modelName ?? name).localizedCaseInsensitiveContains("mini") ? .iPadMini : .iPad
+        case .iPad: isMini ? .iPadMini : .iPad
         case .corosWatch: .corosWatch
         case .computer: host?.kind.artwork ?? .laptop
         }
+    }
+
+    /// Sin modelo configurado se mira el nombre: «Mi iPad mini» ya dice cuál es.
+    private var isMini: Bool {
+        (modelName ?? name).localizedCaseInsensitiveContains("mini")
     }
 }
 
