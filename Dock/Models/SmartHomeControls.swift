@@ -36,6 +36,8 @@ extension SmartHomeState {
     private var brightnessProperty: TuyaProperty? { property(["bright_value_v2", "bright_value", "bright_value_1"]) }
     private var colorProperty: TuyaProperty? { property(["colour_data_v2", "colour_data"]) }
     private var isColorMode: Bool { values["work_mode"]?.text == "colour" }
+    /// Da luz blanca. Una bombilla también puede estar con una escena o siguiendo la música.
+    var isWhite: Bool { [nil, "white"].contains(values["work_mode"]?.text) }
 
     var supportsColor: Bool { colorProperty != nil }
     var supportsBrightness: Bool { brightnessProperty != nil || supportsColor }
@@ -69,7 +71,10 @@ extension SmartHomeState {
         }
         guard let property = brightnessProperty else { return nil }
         let (low, high) = brightnessLimits(of: property)
-        return [property.code: .number((low + (high - low) * level).rounded())]
+        var command: SmartHomeCommand = [property.code: .number((low + (high - low) * level).rounded())]
+        // Con una escena puesta, el brillo de la luz blanca no se nota.
+        if !isWhite { command["work_mode"] = .text("white") }
+        return command
     }
 
     func setting(_ color: LightColor) -> SmartHomeCommand? {

@@ -89,7 +89,7 @@ private struct LightSection: View {
             Text("Color").font(.subheadline)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 2)], spacing: 6) {
                 ForEach(LightSwatch.all) { swatch in
-                    SwatchButton(swatch: swatch, isSelected: home.isOn == true && swatch.matches(home.color)) {
+                    SwatchButton(swatch: swatch, isSelected: home.isOn == true && swatch.matches(home)) {
                         model.control(deviceID) { $0.turnedOn(swatch.command(for: $0)) }
                     }
                 }
@@ -121,8 +121,9 @@ private struct LightSwatch: Identifiable {
         return Color(LightColor(hue: hue, saturation: 0.85, brightness: 1))
     }
 
-    func matches(_ color: LightColor?) -> Bool {
-        guard let hue, let color else { return hue == nil && color == nil }
+    func matches(_ home: SmartHomeState) -> Bool {
+        guard let hue else { return home.isWhite }
+        guard let color = home.color else { return false }
         let distance = abs(hue - color.hue)
         return color.saturation > 0.5 && min(distance, 360 - distance) < 10
     }
