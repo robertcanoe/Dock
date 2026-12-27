@@ -11,9 +11,11 @@ App nativa para iPhone, hecha en SwiftUI, que reúne en un solo panel la baterí
 
 Datos del modo demo, en un iPhone 17 Pro.
 
-| Library | Ficha del reloj | Nearby | Library, oscuro |
-| --- | --- | --- | --- |
-| ![Cuadrícula de dispositivos](docs/capturas/library-light.jpg) | ![Ficha de un reloj COROS](docs/capturas/detail.corosWatch-light.jpg) | ![Escáner de relojes y equipos](docs/capturas/nearby-light.jpg) | ![Cuadrícula en modo oscuro](docs/capturas/library-dark.jpg) |
+| Library | Casa, en oscuro | Ficha de una luz |
+| --- | --- | --- |
+| ![Cuadrícula de dispositivos](docs/capturas/library-light.jpg) | ![Aparatos de Smart Life en modo oscuro](docs/capturas/home-dark.jpg) | ![Ficha de una luz con brillo y color](docs/capturas/detail.light-light.jpg) |
+| **Ficha de un aire, en oscuro** | **Ficha del reloj** | **Nearby** |
+| ![Ficha de un aire acondicionado con temperatura y modo](docs/capturas/detail.airConditioner-dark.jpg) | ![Ficha de un reloj COROS](docs/capturas/detail.corosWatch-light.jpg) | ![Escáner de relojes y equipos](docs/capturas/nearby-light.jpg) |
 
 ## Qué controla
 
