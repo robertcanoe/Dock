@@ -36,13 +36,16 @@ struct SmartHomeState: Codable, Hashable, Sendable {
     /// Categoría de Tuya: `dj` para las bombillas, `kt` para los aires…
     let category: String
     var kind: Kind
-    var isOnline: Bool
+    var isOnline: Bool {
+        didSet { if isOnline { lastOnline = .now } }
+    }
     var values: [String: TuyaValue] = [:]
     /// Lo que admite cada propiedad. Vacío si todavía no se ha podido leer su modelo.
     var properties: [TuyaProperty] = []
-    /// Última vez que el aparato mandó algo a la nube.
-    var lastActivity: Date?
-    var updatedAt: Date = .now
+    /// Hay un firmware nuevo, que se instala desde la app de Smart Life.
+    var hasFirmwareUpdate = false
+    /// Última vez que Dock lo ha visto conectado. Tuya no dice cuándo se desconectó.
+    var lastOnline: Date?
 
     func property(_ codes: [String]) -> TuyaProperty? {
         for code in codes {
@@ -54,9 +57,9 @@ struct SmartHomeState: Codable, Hashable, Sendable {
 }
 
 extension SmartHomeState.Kind {
-    private static let lights: Set = ["dj", "dd", "dc", "xdd", "fwd", "fsd", "gyd", "tgq", "tyndj", "sxd", "mbd"]
-    private static let airConditioners: Set = ["kt", "ktkzq", "infrared_ac"]
-    private static let doorbells: Set = ["wxml", "mnl", "ml"]
+    private static let lights: Set = ["dj", "dd", "dc", "xdd", "fwd", "fsd", "gyd", "tgq", "tyndj"]
+    private static let airConditioners: Set = ["kt", "ktkzq"]
+    private static let doorbells: Set = ["wxml"]
 
     /// Qué es un aparato por su categoría o, si Tuya le ha puesto una genérica, por su nombre.
     init(category: String, name: String) {

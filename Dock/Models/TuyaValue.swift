@@ -48,10 +48,10 @@ enum TuyaValue: Hashable, Sendable {
         if case .object(let value) = self { value } else { nil }
     }
 
-    /// Primer valor que exista entre varios nombres posibles.
-    subscript(keys: String...) -> TuyaValue? {
-        guard let object else { return nil }
-        return keys.lazy.compactMap { object[$0] }.first { $0 != .null }
+    /// Campo de un objeto, o `nil` si falta o viene vacío.
+    subscript(key: String) -> TuyaValue? {
+        guard let value = object?[key], value != .null else { return nil }
+        return value
     }
 }
 

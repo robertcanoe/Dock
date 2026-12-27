@@ -113,7 +113,7 @@ enum DemoData {
                 TuyaProperty(code: "switch_led"), TuyaProperty(code: "colour_data_v2"),
                 TuyaProperty(code: "bright_value_v2", minimum: 10, maximum: 1000)
             ],
-            updatedAt: now
+            lastOnline: now
         )
         let airConditioner = SmartHomeState(
             tuyaID: "demo-aire", category: "kt", kind: .airConditioner, isOnline: true,
@@ -124,11 +124,10 @@ enum DemoData {
                 TuyaProperty(code: "switch"), TuyaProperty(code: "temp_set", minimum: 16, maximum: 31),
                 TuyaProperty(code: "mode", options: ["auto", "cold", "hot", "wind"])
             ],
-            updatedAt: now
+            lastOnline: now
         )
         let doorbell = SmartHomeState(
-            tuyaID: "demo-timbre", category: "wxml", kind: .doorbell, isOnline: true,
-            lastActivity: now.addingTimeInterval(-95 * minute), updatedAt: now
+            tuyaID: "demo-timbre", category: "wxml", kind: .doorbell, isOnline: true, lastOnline: now
         )
         return [("Luz Habitación", light), ("Aire Salón", airConditioner), ("Timbre Cancela", doorbell)]
             .enumerated()

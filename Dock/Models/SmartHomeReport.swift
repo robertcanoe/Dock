@@ -6,7 +6,6 @@ extension [Device] {
     var smartHomeReport: String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        encoder.dateEncodingStrategy = .iso8601
         let data = try? encoder.encode(compactMap(ReportEntry.init))
         return data.map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
@@ -17,7 +16,6 @@ private struct ReportEntry: Encodable {
     let category: String
     let kind: SmartHomeState.Kind
     let isOnline: Bool
-    let lastActivity: Date?
     let values: [String: TuyaValue]
     let properties: [TuyaProperty]
 
@@ -27,7 +25,6 @@ private struct ReportEntry: Encodable {
         category = home.category
         kind = home.kind
         isOnline = home.isOnline
-        lastActivity = home.lastActivity
         values = home.values
         properties = home.properties
     }
