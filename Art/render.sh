@@ -33,5 +33,9 @@ $python watch.py 780 112 build/final/coros.png
 for kind in laptop linux pc raspberry; do
   $python computers.py "$kind" 620 112 "build/final/$kind.png"
 done
+for kind in bulb-on bulb-off chime; do
+  $python home.py "$kind" 620 112 "build/final/$kind.png"
+done
+$python home.py air 460 112 build/final/air.png
 
 $python assets.py build ../Dock/Resources/Assets.xcassets
