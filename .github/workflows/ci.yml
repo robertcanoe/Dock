@@ -64,6 +64,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Comprobar la versión y su historial
+        run: .github/scripts/version.py check
+
       - name: Compilar sin firmar y empaquetar
         run: |
           set -o pipefail
@@ -79,7 +82,7 @@ jobs:
         if: always()
         run: .github/scripts/annotate.sh build.log
 
-  # Cada cambio que llega a main y pasa los tests queda como versión descargable.
+  # Cuando llega a main un número de versión nuevo y pasa los tests, queda como versión descargable.
   publish:
     name: Publicar Dock.ipa
     if: github.ref == 'refs/heads/main'

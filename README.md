@@ -7,6 +7,8 @@ App nativa para iPhone, hecha en SwiftUI, que reúne en un solo panel la baterí
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138)
 ![Sin dependencias](https://img.shields.io/badge/dependencias-0-38B28A)
 
+Versión actual: **1.4.0** · [Historial de versiones](CHANGELOG.md)
+
 ## Capturas
 
 Datos del modo demo, en un iPhone 17 Pro.
