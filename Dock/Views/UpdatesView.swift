@@ -22,7 +22,7 @@ struct UpdatesView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await model.refreshAll() }
+        .refreshable { await model.pullToRefresh() }
     }
 
     private var tracked: [Device] { model.devices.filter { $0.updateStatus != nil } }

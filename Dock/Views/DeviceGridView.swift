@@ -35,7 +35,7 @@ struct DeviceGridView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await model.refreshAll() }
+        .refreshable { await model.pullToRefresh() }
     }
 
     private var header: some View {

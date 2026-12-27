@@ -136,6 +136,12 @@ final class DevicesViewModel {
         lastRefresh = isOffline ? nil : .now
     }
 
+    /// Comprueba todo al deslizar hacia abajo. SwiftUI puede cancelar la tarea de `refreshable` cuando
+    /// la vista se redibuja, y eso cortaría las descargas a medias: por eso va en una tarea propia.
+    func pullToRefresh() async {
+        await Task { await refreshAll() }.value
+    }
+
     private func refresh(_ devices: [Device]) async {
         await withTaskGroup(of: Void.self) { group in
             for device in devices {
