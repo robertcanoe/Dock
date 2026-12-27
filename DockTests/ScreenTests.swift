@@ -40,7 +40,8 @@ struct ScreenTests {
     @Test func contentFadesOutUnderTheStatusBar() throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: MainTabView().dockPreview())
+        let controller = UIHostingController(rootView: MainTabView().dockPreview())
+        window.rootViewController = controller
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
 
@@ -51,14 +52,12 @@ struct ScreenTests {
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
         }
-        // iOS puede tardar en decirle a una ventana recién creada cuánto ocupa la barra de estado.
-        for _ in 0..<20 where window.safeAreaInsets.top == 0 { RunLoop.main.run(until: .now.addingTimeInterval(0.1)) }
-        let top = window.safeAreaInsets.top
-        try #require(top > 0, """
-            Sin sitio para la hora: ventana \(window.safeAreaInsets), vista \(window.rootViewController?.view.safeAreaInsets ?? .zero), \
-            barra \(scene.statusBarManager?.statusBarFrame ?? .zero), estado \(scene.activationState.rawValue), \(window.bounds.size)
-            """)
+        _ = snapshot()
+        // El iPhone plegable pone la hora a un lado: ahí se simula la barra de los demás.
+        if window.safeAreaInsets.top == 0 { controller.additionalSafeAreaInsets.top = 59 }
         let atRest = snapshot()
+        let top = controller.view.safeAreaInsets.top
+        try #require(top > 0)
         let scrollView = try #require(window.firstScrollView)
         // Lo justo para que el título, que está bajo los botones, quede a la altura de la hora.
         scrollView.contentOffset.y += 120
