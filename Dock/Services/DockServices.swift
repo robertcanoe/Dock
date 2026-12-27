@@ -9,4 +9,6 @@ struct DockServices {
     var appleUpdates: any AppleUpdateChecking
     var corosFirmware: any CorosFirmwareChecking
     var watch: any WatchBluetoothService
+    var hosts: any HostChecking
+    var localNetwork: any LocalNetworkBrowsing
 }

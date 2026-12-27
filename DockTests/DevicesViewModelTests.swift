@@ -89,6 +89,62 @@ struct DevicesViewModelTests {
         #expect(model.device(iPad.id)?.updateStatus == .available("27.3"))
     }
 
+    // MARK: Ordenadores
+
+    @Test func refreshRecordsWhetherTheComputerIsOnline() async {
+        let pc = Device(type: .computer, name: "PC", host: RemoteHost(localAddress: "pc.local"))
+        let online = HostStatus(route: .local, latency: 0.002, ports: [22: .open])
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([pc]), hosts: StubHostChecker(status: online)
+        ))
+        await model.refresh(pc.id)
+        #expect(model.device(pc.id)?.host?.status == online)
+        #expect(model.issues.isEmpty)
+    }
+
+    @Test func missingLocalNetworkPermissionIsExplained() async {
+        let pc = Device(type: .computer, name: "PC", host: RemoteHost(localAddress: "pc.local"))
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([pc]), hosts: StubHostChecker(status: HostStatus(isLocalNetworkDenied: true))
+        ))
+        await model.refresh(pc.id)
+        #expect(model.issues[pc.id]?.contains("red local") == true)
+    }
+
+    @Test func changingTheAddressForgetsTheLastStatus() {
+        var pc = Device(type: .computer, name: "PC", host: RemoteHost(localAddress: "pc.local"))
+        pc.host?.status = HostStatus(route: .local)
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([pc])))
+
+        pc.host?.username = "ana"
+        model.save(pc)
+        #expect(model.device(pc.id)?.host?.status != nil)
+
+        pc.host?.localAddress = "otro.local"
+        model.save(pc)
+        #expect(model.device(pc.id)?.host?.status == nil)
+    }
+
+    @Test func returningToTheAppAlwaysChecksComputersButNotUpdates() async {
+        let http = StubHTTPClient(.failure(.offline))
+        let pc = Device(type: .computer, name: "PC", host: RemoteHost(localAddress: "pc.local"))
+        let iPad = Device(type: .iPad, name: "iPad", modelIdentifier: "iPad14,5", installedVersion: "27.2")
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([pc, iPad]),
+            appleUpdates: AppleUpdateService(http: http),
+            hosts: StubHostChecker(status: HostStatus(route: .local))
+        ))
+        await model.becomeActive()
+        #expect(http.requestedURLs.count == 1)
+
+        await model.becomeActive(now: .now.addingTimeInterval(60))
+        #expect(http.requestedURLs.count == 1)
+        #expect(model.device(pc.id)?.host?.status?.isOnline == true)
+
+        await model.becomeActive(now: .now.addingTimeInterval(3600))
+        #expect(http.requestedURLs.count == 2)
+    }
+
     // MARK: Edición
 
     @Test func changingTheModelDiscardsItsKnownUpdate() {

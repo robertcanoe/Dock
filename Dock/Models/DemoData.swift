@@ -4,7 +4,7 @@ import Foundation
 /// previews, sin red, sin Bluetooth y sin dispositivos reales.
 enum DemoData {
     static func devices(now: Date = .now) -> [Device] {
-        [iPhone(now: now), iPad(now: now), watch(now: now), computer()]
+        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)]
     }
 
     static func iPhone(now: Date = .now) -> Device {
@@ -81,9 +81,32 @@ enum DemoData {
         id: id(10), name: "COROS PACE 3 7F3A21", signal: -52, isConnectedToPhone: true, hasBatteryService: true
     )
 
-    static func computer() -> Device {
-        Device(id: id(4), type: .computer, name: "PC Casa", modelName: "Windows 11")
+    static func computer(now: Date = .now) -> Device {
+        Device(
+            id: id(4),
+            type: .computer,
+            name: "PC Casa",
+            modelName: RemoteHost.Kind.windows.title,
+            host: RemoteHost(
+                kind: .windows,
+                tailscaleAddress: "pc-casa.ejemplo.ts.net",
+                localAddress: "pc-casa.local",
+                username: "ana",
+                status: HostStatus(
+                    route: .tailscale,
+                    latency: 0.014,
+                    ports: [22: .open, 5900: .closed],
+                    checkedAt: now.addingTimeInterval(-2 * minute)
+                )
+            )
+        )
     }
+
+    /// Lo que encuentra la búsqueda en la red local en el modo demo.
+    static let nearbyHosts: [(host: NearbyHost, address: String)] = [
+        (NearbyHost(name: "MacBook Pro de Ana", services: [.ssh, .vnc]), "MacBook-Pro-de-Ana.local"),
+        (NearbyHost(name: "raspberrypi", services: [.ssh]), "raspberrypi.local")
+    ]
 
     private static let minute: TimeInterval = 60
     private static let day: TimeInterval = 86_400

@@ -15,6 +15,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     var update: UpdateInfo?
     /// Solo en relojes COROS.
     var coros: CorosConfiguration?
+    /// Solo en ordenadores.
+    var host: RemoteHost?
 
     init(
         id: UUID = UUID(),
@@ -25,7 +27,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         installedVersion: String? = nil,
         battery: BatteryInfo? = nil,
         update: UpdateInfo? = nil,
-        coros: CorosConfiguration? = nil
+        coros: CorosConfiguration? = nil,
+        host: RemoteHost? = nil
     ) {
         self.id = id
         self.type = type
@@ -36,7 +39,10 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         self.battery = battery
         self.update = update
         self.coros = coros
+        self.host = host
     }
+
+    var symbolName: String { host?.kind.symbolName ?? type.symbolName }
 
     /// De dónde sale la última versión de este dispositivo, o `nil` si falta configurarlo.
     var updateSource: UpdateSource? {
@@ -56,6 +62,28 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
 
     var hasPendingUpdate: Bool { updateStatus?.isAvailable == true }
 
+    /// Dispositivo vacío con el que empieza el formulario de «Añadir».
+    static func draft(_ type: DeviceType) -> Device {
+        Device(
+            type: type,
+            name: "",
+            coros: type == .corosWatch ? CorosConfiguration() : nil,
+            host: type == .computer ? RemoteHost() : nil
+        )
+    }
+
+    /// Qué impide guardar el formulario, o `nil` si se puede guardar. Los datos que solo hacen falta
+    /// para comprobar actualizaciones no cuentan: se pueden completar más tarde.
+    var formIssue: String? {
+        if type == .computer, host?.cleanedUp().endpoints.isEmpty != false {
+            return "Escribe al menos una dirección válida."
+        }
+        if let url = coros?.customNotesURL, !url.isEmpty, CorosConfiguration.validNotesURL(url) == nil {
+            return "La dirección del artículo tiene que ser https y de coros.com."
+        }
+        return nil
+    }
+
     /// Limpia lo que se ha escrito a mano en el formulario: quita espacios, convierte los campos
     /// vacíos en `nil` y acepta la coma decimal en la versión («27,2»).
     func cleanedUp() -> Device {
@@ -70,6 +98,10 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         device.installedVersion = trimmed(installedVersion)?.replacingOccurrences(of: ",", with: ".")
         device.coros?.customNotesURL = trimmed(coros?.customNotesURL)
         if type == .corosWatch { device.modelName = coros?.model.map { "COROS \($0.title)" } }
+        if type == .computer {
+            device.host = host?.cleanedUp()
+            device.modelName = host?.kind.title
+        }
         return device
     }
 }

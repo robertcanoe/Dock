@@ -9,7 +9,9 @@ extension DockServices {
             local: DemoLocalDeviceService(),
             appleUpdates: DemoAppleUpdateService(),
             corosFirmware: DemoCorosFirmwareService(),
-            watch: DemoWatchService()
+            watch: DemoWatchService(),
+            hosts: DemoHostChecker(),
+            localNetwork: DemoLocalNetwork()
         )
     }
 }
@@ -99,4 +101,44 @@ private final class DemoWatchService: WatchBluetoothService {
     }
 
     func disconnect(from id: UUID) { connections[id] = nil }
+}
+
+/// Todo equipo está en línea por su ruta preferida, con VNC cerrado para ver ese caso.
+private struct DemoHostChecker: HostChecking {
+    func check(_ host: RemoteHost) async -> HostStatus {
+        try? await Task.sleep(for: .seconds(0.7))
+        let ports = host.services.map { ($0.port, $0.kind == .vnc ? HostStatus.PortState.closed : .open) }
+        guard let route = host.endpoints.first?.route else { return HostStatus() }
+        return HostStatus(
+            route: route,
+            latency: route == .tailscale ? 0.014 : 0.003,
+            ports: Dictionary(ports) { first, _ in first }
+        )
+    }
+}
+
+@Observable
+private final class DemoLocalNetwork: LocalNetworkBrowsing {
+    private(set) var status: LocalNetworkStatus = .browsing
+    private(set) var hosts: [NearbyHost] = []
+
+    @ObservationIgnored private var search: Task<Void, Never>?
+
+    func start() {
+        stop()
+        hosts = []
+        search = Task { [weak self] in
+            for (host, _) in DemoData.nearbyHosts {
+                try? await Task.sleep(for: .seconds(0.6))
+                guard !Task.isCancelled else { return }
+                self?.hosts.append(host)
+            }
+        }
+    }
+
+    func stop() { search?.cancel() }
+
+    func resolveAddress(of host: NearbyHost) async -> String? {
+        DemoData.nearbyHosts.first { $0.host == host }?.address
+    }
 }

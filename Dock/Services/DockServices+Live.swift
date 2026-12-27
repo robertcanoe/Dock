@@ -8,7 +8,9 @@ extension DockServices {
             local: LocalDeviceService(),
             appleUpdates: AppleUpdateService(http: http),
             corosFirmware: CorosFirmwareService(http: http),
-            watch: CorosBLEService()
+            watch: CorosBLEService(),
+            hosts: NetworkCheckService(prober: NWPortProber()),
+            localNetwork: BonjourBrowser()
         )
     }
 
