@@ -52,7 +52,6 @@ struct DeviceStoreTests {
         let devices = try #require(try store.load())
         #expect(devices[0].home?.isOn == true)
         #expect(devices[0].home?.brightness == 1)
-        #expect(devices[0].wantsConnectionAlerts)
         #expect(devices[1].coros?.reportedVersion == "3.2208.0")
     }
 

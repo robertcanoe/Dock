@@ -94,15 +94,15 @@ final class StubWatchService: WatchBluetoothService {
 }
 
 /// Apunta los avisos en vez de enseñarlos.
-final class StubAlerts: DeviceAlerting {
+final class StubAlerts: UpdateAlerting {
     var permission: AlertPermission = .granted
-    private(set) var sent: [DeviceAlert] = []
-    private(set) var scheduledChecks: [Date] = []
+    private(set) var sent: [UpdateAlert] = []
+    private(set) var scheduledChecks = 0
 
     func refreshPermission() {}
     func requestPermission() { permission = .granted }
-    func send(_ alert: DeviceAlert) { sent.append(alert) }
-    func scheduleCheck(at date: Date) { scheduledChecks.append(date) }
+    func send(_ alert: UpdateAlert) { sent.append(alert) }
+    func scheduleNextCheck() { scheduledChecks += 1 }
 }
 
 /// Cuenta de Smart Life de mentira que apunta las órdenes que recibe.
@@ -111,7 +111,6 @@ final class StubSmartHome: SmartHomeServing, @unchecked Sendable {
     private var listings: [SmartHomeListing]
     private var failure: SmartHomeError?
     private var received: [SmartHomeCommand] = []
-    private var reads = 0
 
     init(_ listings: [SmartHomeListing] = []) { self.listings = listings }
 
@@ -121,17 +120,13 @@ final class StubSmartHome: SmartHomeServing, @unchecked Sendable {
 
     private func check() throws { if let failure = lock.withLock({ failure }) { throw failure } }
 
-    /// Cuántas veces se ha leído todo, y no solo qué aparatos están conectados.
-    var fullReads: Int { lock.withLock { reads } }
-
-    func connections() async throws -> [String: Bool] {
+    func deviceCount() async throws -> Int {
         try check()
-        return lock.withLock { Dictionary(uniqueKeysWithValues: listings.map { ($0.state.tuyaID, $0.state.isOnline) }) }
+        return lock.withLock { listings.count }
     }
 
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
         try check()
-        lock.withLock { reads += 1 }
         return lock.withLock { listings }
     }
 
@@ -178,7 +173,7 @@ extension DockServices {
         corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
         watch: any WatchBluetoothService = StubWatchService(),
         hosts: any HostChecking = StubHostChecker(),
-        alerts: any DeviceAlerting = StubAlerts(),
+        alerts: any UpdateAlerting = StubAlerts(),
         smartHome: any SmartHomeServing = StubSmartHome(),
         secrets: any SecretStoring = MemorySecrets()
     ) -> DockServices {

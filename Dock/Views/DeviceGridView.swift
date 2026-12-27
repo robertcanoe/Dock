@@ -28,10 +28,6 @@ struct DeviceGridView: View {
                 }
                 if navigator.filter == .home, devices.isEmpty {
                     homeNotice
-                } else if navigator.filter == .home, model.alerts.permission == .notDetermined {
-                    QuickActionButton(title: "Avisarme si algo se desconecta", systemImage: "bell.badge") {
-                        Task { await model.alerts.requestPermission() }
-                    }
                 }
                 switch layout {
                 case .grid:

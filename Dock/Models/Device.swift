@@ -19,8 +19,6 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     var host: RemoteHost?
     /// Solo en aparatos de Smart Life.
     var home: SmartHomeState?
-    /// Lo que ha elegido el usuario sobre los avisos de desconexión, si ha elegido algo.
-    private var connectionAlerts: Bool?
 
     init(
         id: UUID = UUID(),
@@ -65,12 +63,6 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     }
 
     var hasPendingUpdate: Bool { updateStatus?.isAvailable == true }
-
-    /// Se avisa si deja de comunicar con el wifi. De entrada, en todos los aparatos de casa.
-    var wantsConnectionAlerts: Bool {
-        get { type == .smartHome && connectionAlerts != false }
-        set { connectionAlerts = newValue }
-    }
 
     /// Versión nueva que el usuario puede dar por instalada de un toque. El iPhone y los relojes que
     /// publican la suya no lo necesitan: se ponen al día solos.

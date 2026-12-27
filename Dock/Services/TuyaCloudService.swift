@@ -9,9 +9,8 @@ struct TuyaCloudService: SmartHomeServing {
     /// Se lee en cada petición para que un cambio de clave tenga efecto en el momento.
     let key: @Sendable () -> String?
 
-    func connections() async throws -> [String: Bool] {
-        let states = Self.summaries(in: try await get("devices/all")).map(\.state)
-        return Dictionary(states.map { ($0.tuyaID, $0.isOnline) }) { first, _ in first }
+    func deviceCount() async throws -> Int {
+        Self.summaries(in: try await get("devices/all")).count
     }
 
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {

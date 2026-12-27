@@ -47,8 +47,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Avisos")
                 } footer: {
-                    Text("Dock te avisa cuando sale una versión nueva de iOS, de iPadOS o del firmware de tu reloj, "
-                        + "y cuando un aparato de casa deja de comunicar con el wifi. "
+                    Text("Dock te avisa cuando sale una versión nueva de iOS, de iPadOS o del firmware de tu reloj. "
                         + "Con la app cerrada, iOS decide cuándo puede mirarlo y puede tardar unas horas.")
                 }
                 Section {
@@ -77,7 +76,7 @@ struct SettingsView: View {
     private var alertPermission: some View {
         switch model.alerts.permission {
         case .granted:
-            LabeledContent("Notificaciones", value: "Activadas")
+            LabeledContent("Actualizaciones nuevas", value: "Activados")
         case .notDetermined:
             Button("Activar avisos") { Task { await model.alerts.requestPermission() } }
         case .denied:

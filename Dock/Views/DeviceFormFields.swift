@@ -30,12 +30,6 @@ private struct SmartHomeFields: View {
             } footer: {
                 Text("Decide qué controles se ven. Cámbialo si Dock no ha acertado.")
             }
-            Section {
-                Toggle("Avisar si se desconecta", isOn: $device.wantsConnectionAlerts)
-            } footer: {
-                Text("Con una notificación si deja de comunicar con el wifi. Quítalo si sueles cortarle la corriente, "
-                    + "como al apagar una lámpara con el interruptor de la pared.")
-            }
         }
     }
 }

@@ -24,7 +24,7 @@
 	</array>
 	<!--
 	  Avisos de versiones nuevas. iOS despierta la app unas pocas veces al día, cuando le parece, para
-	  que las compruebe. El identificador coincide con CheckSchedule.taskIdentifier.
+	  que las compruebe. El identificador coincide con UpdateSchedule.taskIdentifier.
 	-->
 	<key>UIBackgroundModes</key>
 	<array>

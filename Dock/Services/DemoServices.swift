@@ -12,7 +12,7 @@ extension DockServices {
             watch: DemoWatchService(),
             hosts: DemoHostChecker(),
             localNetwork: DemoLocalNetwork(),
-            alerts: DemoAlerts(),
+            alerts: DemoUpdateAlerts(),
             smartHome: DemoSmartHome(),
             secrets: DemoSecrets()
         )
@@ -61,20 +61,18 @@ private struct DemoCorosFirmwareService: CorosFirmwareChecking {
 
 /// Deja recorrer la interfaz de los avisos sin pedir permiso de verdad.
 @Observable
-private final class DemoAlerts: DeviceAlerting {
+private final class DemoUpdateAlerts: UpdateAlerting {
     private(set) var permission: AlertPermission = .notDetermined
 
     func refreshPermission() {}
     func requestPermission() { permission = .granted }
-    func send(_ alert: DeviceAlert) {}
-    func scheduleCheck(at date: Date) {}
+    func send(_ alert: UpdateAlert) {}
+    func scheduleNextCheck() {}
 }
 
 /// Los aparatos obedecen a todo sin salir del iPhone.
 private struct DemoSmartHome: SmartHomeServing {
-    func connections() async throws -> [String: Bool] {
-        Dictionary(uniqueKeysWithValues: DemoData.smartHome().compactMap(\.home).map { ($0.tuyaID, true) })
-    }
+    func deviceCount() async throws -> Int { DemoData.smartHome().count }
 
     func devices(known: [SmartHomeState]) async throws -> [SmartHomeListing] {
         try await Task.sleep(for: .seconds(0.6))

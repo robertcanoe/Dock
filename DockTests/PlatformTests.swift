@@ -56,7 +56,7 @@ struct PlatformTests {
             #expect(text.count > 20)
         }
         // Sin declararla, pedir una tarea en segundo plano cierra la app.
-        #expect(info["BGTaskSchedulerPermittedIdentifiers"] as? [String] == [CheckSchedule.taskIdentifier])
+        #expect(info["BGTaskSchedulerPermittedIdentifiers"] as? [String] == [UpdateSchedule.taskIdentifier])
         #expect(info["UIBackgroundModes"] as? [String] == ["fetch"])
         // iOS no deja buscar un tipo de servicio que no esté declarado, y falla en silencio.
         #expect(Set(info["NSBonjourServices"] as? [String] ?? []) == Set(BonjourBrowser.types.map(\.type)))
