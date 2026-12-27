@@ -149,14 +149,19 @@ private struct CorosFields: View {
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+            if needsArticle, let index = CorosModel.releaseNotesIndex {
+                Link("Buscar el artículo en la web de COROS", destination: index)
+            }
         } header: {
-            Text("Artículo de Release Notes (opcional)")
+            Text(needsArticle ? "Artículo de Release Notes" : "Artículo de Release Notes (opcional)")
         } footer: {
             if hasInvalidURL {
                 Text("Tiene que ser una dirección https de coros.com.")
                     .foregroundStyle(DockTheme.danger)
+            } else if needsArticle {
+                Text("Pega aquí la dirección del artículo de tu reloj para comprobar su firmware.")
             } else {
-                Text("Solo si tu modelo no está en la lista o COROS ha cambiado la página.")
+                Text("Solo si COROS ha cambiado la página de tu modelo.")
             }
         }
 
@@ -171,6 +176,9 @@ private struct CorosFields: View {
     private var coros: Binding<CorosConfiguration> {
         Binding(get: { device.coros ?? CorosConfiguration() }, set: { device.coros = $0 })
     }
+
+    /// Dock no conoce el artículo de este modelo y hay que indicarlo.
+    private var needsArticle: Bool { device.coros?.model?.releaseNotesURL == nil }
 
     private var hasInvalidURL: Bool {
         guard let text = device.coros?.customNotesURL, !text.isEmpty else { return false }

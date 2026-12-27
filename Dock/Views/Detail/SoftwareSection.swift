@@ -30,13 +30,16 @@ struct SoftwareSection: View {
                     Divider()
                     highlights(update.highlights)
                 }
-                if let notesURL = update.notesURL {
-                    Link(destination: notesURL) {
-                        Label("Ver notas de cambio", systemImage: "arrow.up.right.square")
-                            .font(.subheadline.weight(.semibold))
-                    }
+            }
+            // Las de COROS se conocen de antemano: sirven aunque no se haya podido leer la versión.
+            if let notesURL = device.update?.notesURL ?? device.coros?.releaseNotesURL {
+                Link(destination: notesURL) {
+                    Label("Ver notas de cambio", systemImage: "arrow.up.right.square")
+                        .font(.subheadline.weight(.semibold))
                 }
-                Text("Comprobado \(update.checkedAt, format: .relative(presentation: .named))")
+            }
+            if let checkedAt = device.update?.checkedAt {
+                Text("Comprobado \(checkedAt, format: .relative(presentation: .named))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

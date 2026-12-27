@@ -10,6 +10,7 @@ enum CorosModel: String, Codable, CaseIterable, Identifiable, Sendable {
     case apex4
     case apex2Pro
     case apex2
+    case vertix4
     case vertix2S
     case vertix2
     case nomad
@@ -26,18 +27,24 @@ enum CorosModel: String, Codable, CaseIterable, Identifiable, Sendable {
         case .apex4: "APEX 4"
         case .apex2Pro: "APEX 2 Pro"
         case .apex2: "APEX 2"
+        case .vertix4: "VERTIX 4"
         case .vertix2S: "VERTIX 2S"
         case .vertix2: "VERTIX 2"
         case .nomad: "NOMAD"
         }
     }
 
-    /// Artículo de *Release Notes* en support.coros.com.
+    /// Página de COROS que enlaza las notas de todos sus dispositivos.
+    static let releaseNotesIndex = URL(
+        string: "https://support.coros.com/hc/en-us/sections/20082056631700-Release-Notes-for-COROS-Devices"
+    )
+
+    /// Artículo de *Release Notes* en support.coros.com, o `nil` si hay que indicarlo a mano.
     var releaseNotesURL: URL? {
-        URL(string: "https://support.coros.com/hc/en-us/articles/\(articleID)")
+        articleID.flatMap { URL(string: "https://support.coros.com/hc/en-us/articles/\($0)") }
     }
 
-    private var articleID: Int {
+    private var articleID: Int? {
         switch self {
         case .pace4Pro: 53_824_831_742_100
         case .pace4: 43_894_707_031_060
@@ -47,6 +54,7 @@ enum CorosModel: String, Codable, CaseIterable, Identifiable, Sendable {
         case .apex4: 42_682_214_780_820
         case .apex2Pro: 20_087_492_454_932
         case .apex2: 20_087_491_155_092
+        case .vertix4: nil
         case .vertix2S: 29_019_524_935_188
         case .vertix2: 20_087_327_564_820
         case .nomad: 40_454_503_601_300

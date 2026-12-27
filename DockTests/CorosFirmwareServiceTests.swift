@@ -20,9 +20,24 @@ struct CorosFirmwareServiceTests {
         await #expect(throws: ServiceError.noFirmwareInNotes) { try await service.latestFirmware(at: url) }
     }
 
-    @Test func everyModelHasItsOwnArticle() {
+    @Test func explainsThatCorosRefusedTheRequest() async throws {
+        let service = CorosFirmwareService(http: StubHTTPClient(.failure(.http(403))))
+        let url = try #require(CorosModel.pace3.releaseNotesURL)
+        await #expect(throws: ServiceError.corosRefused) { try await service.latestFirmware(at: url) }
+    }
+
+    @Test func modelsDoNotShareArticles() {
         let urls = CorosModel.allCases.compactMap(\.releaseNotesURL)
-        #expect(Set(urls).count == CorosModel.allCases.count)
+        #expect(Set(urls).count == urls.count)
+        #expect(CorosModel.allCases.filter { $0.releaseNotesURL == nil } == [.vertix4])
+    }
+
+    @Test func aModelWithoutArticleWaitsForItsAddress() {
+        var device = Device(type: .corosWatch, name: "Reloj", installedVersion: "3.2208.0")
+        device.coros = CorosConfiguration(model: .vertix4)
+        #expect(device.updateStatus == .notConfigured)
+        device.coros?.customNotesURL = "https://support.coros.com/hc/en-us/articles/1"
+        #expect(device.updateStatus == .unknown)
     }
 
     @Test func customArticleTakesPriorityAndMustBeFromCoros() {
