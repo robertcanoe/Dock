@@ -1,4 +1,5 @@
-"""iPhone 16 Pro en titanio natural, de espaldas y de frente. Medidas reales en centímetros."""
+"""iPhone 16 Pro, de espaldas y de frente. Medidas reales en centímetros.
+Uso: iphone.py <alto> <muestras> <salida> [acabado]"""
 
 import sys
 from studio import *
@@ -6,11 +7,17 @@ from studio import *
 px = int(sys.argv[1]) if len(sys.argv) > 1 else 460
 samples = int(sys.argv[2]) if len(sys.argv) > 2 else 48
 out = sys.argv[3] if len(sys.argv) > 3 else f"{ROOT}/final/iphone_test.png"
+# Colores de cada acabado: marco, líneas de antena, trasera, isla de cámaras y aros de las lentes.
+FINISHES = {
+    "azul": ("#4A628F", "#1F2E4E", "#1E345F", "#1A2D54", "#5C75A4"),
+    "natural": ("#BDB7AD", "#7E786F", "#A7A198", "#A19B92", "#C2BCB2"),
+}
+FRAME, ANTENNA, BACK, PLATE, RING = FINISHES[sys.argv[4] if len(sys.argv) > 4 else "azul"]
 reset()
 W, H, D = 7.15, 14.96, 0.825
 R = 1.30
-titan = grain(material("titanio", "#BDB7AD", metallic=1, rough=0.28, aniso=0.4))
-titan_dark = material("antena", "#7E786F", metallic=0.3, rough=0.5)
+titan = grain(material("titanio", FRAME, metallic=1, rough=0.28, aniso=0.4))
+titan_dark = material("antena", ANTENNA, metallic=0.3, rough=0.5)
 black = material("cristal negro", "#030304", rough=0.06, spec=0.6)
 
 
@@ -42,16 +49,16 @@ def front():
 def back():
     o = body()
     f = -D / 2
-    glass = grain(material("trasera", "#A7A198", rough=0.42, spec=0.45, coat=0.15, coat_rough=0.35), 1400, 0.03)
+    glass = grain(material("trasera", BACK, rough=0.42, spec=0.45, coat=0.15, coat_rough=0.35), 1400, 0.03)
     o.append(slab(outline(W - 0.21, H - 0.21, R - 0.10), f - 0.018, f + 0.05, glass, bevel=0.016, seg=3))
     # Isla de cámaras (vista desde atrás: arriba a la izquierda)
-    plate = material("isla", "#A19B92", rough=0.16, spec=0.6, coat=0.8, coat_rough=0.06)
+    plate = material("isla", PLATE, rough=0.16, spec=0.6, coat=0.8, coat_rough=0.06)
     cx, cz, s = -W / 2 + 2.28, H / 2 - 2.30, 3.86
     p = slab(outline(s, s, 1.12), f - 0.20, f, plate, bevel=0.13, seg=8)
     p.location.x = cx
     p.location.z = cz
     o.append(p)
-    ring = material("aro", "#C2BCB2", metallic=1, rough=0.20)
+    ring = material("aro", RING, metallic=1, rough=0.20)
     lens = material("lente", "#020306", rough=0.03, spec=1, coat=1, coat_rough=0.02)
     inner = material("interior", "#0B0E16", metallic=0.4, rough=0.22)
     iris = material("iris", "#06070C", rough=0.04, spec=1, coat=1)

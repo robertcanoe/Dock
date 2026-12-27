@@ -15,6 +15,6 @@ Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple 
 | `waves.py` | Fondo de la app, en claro y en oscuro |
 | `assets.py` | Recorte y catálogo de recursos |
 
-Para cambiar un color basta con editar su `material(…)`. Por ejemplo, el titanio del iPhone está en `iphone.py` y el nylon de la correa, en `watch.py`.
+Los colores del iPhone están en `FINISHES`, dentro de `iphone.py`: hay uno azul, que es el que usa la app, y otro de titanio natural. En los demás dispositivos basta con editar su `material(…)`; el nylon de la correa, por ejemplo, está en `watch.py`.
 
 Las pantallas usan las fuentes Inter, Outfit y Michroma, las tres con licencia SIL Open Font License. Los nombres y logotipos de los productos son de sus fabricantes.
