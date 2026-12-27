@@ -19,6 +19,14 @@ struct UpdateInfo: Codable, Hashable, Sendable {
     }
 }
 
+/// Fuente oficial de la que se obtiene la última versión.
+enum UpdateSource: Hashable, Sendable {
+    /// Firmwares firmados por Apple para un identificador de hardware.
+    case apple(identifier: String)
+    /// Artículo de *Release Notes* de COROS.
+    case coros(notes: URL)
+}
+
 enum UpdateStatus: Hashable, Sendable {
     /// Falta un dato del usuario (modelo o versión instalada) para poder comparar.
     case notConfigured

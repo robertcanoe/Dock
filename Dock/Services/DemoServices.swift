@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 extension DockServices {
     /// Servicios del modo demo: sin red, sin Bluetooth y sin tocar la biblioteca real.
@@ -6,7 +7,9 @@ extension DockServices {
         DockServices(
             store: DemoDeviceStore(),
             local: DemoLocalDeviceService(),
-            appleUpdates: DemoAppleUpdateService()
+            appleUpdates: DemoAppleUpdateService(),
+            corosFirmware: DemoCorosFirmwareService(),
+            watch: DemoWatchService()
         )
     }
 }
@@ -39,4 +42,61 @@ private struct DemoAppleUpdateService: AppleUpdateChecking {
         update.checkedAt = .now
         return AppleRelease(modelName: modelName, update: update)
     }
+}
+
+private struct DemoCorosFirmwareService: CorosFirmwareChecking {
+    func latestFirmware(at notesURL: URL) async throws -> UpdateInfo {
+        try await Task.sleep(for: .seconds(1.1))
+        guard var update = DemoData.watch().update else { throw ServiceError.noFirmwareInNotes }
+        update.notesURL = notesURL
+        update.checkedAt = .now
+        return update
+    }
+}
+
+/// Bluetooth simulado: los relojes van apareciendo y responden al cabo de un momento.
+@Observable
+private final class DemoWatchService: WatchBluetoothService {
+    let status: BluetoothStatus = .ready
+    let wouldAskForPermission = false
+    private(set) var isScanning = false
+    private(set) var nearby: [NearbyPeripheral] = []
+    private var connections: [UUID: WatchConnection] = [:]
+
+    @ObservationIgnored var onBatteryLevel: ((UUID, Int) -> Void)?
+    @ObservationIgnored private var scan: Task<Void, Never>?
+
+    func connection(to id: UUID) -> WatchConnection { connections[id] ?? .disconnected }
+
+    func startScan(includingAll: Bool) {
+        stopScan()
+        nearby = []
+        isScanning = true
+        scan = Task { [weak self] in
+            for peripheral in DemoData.peripherals(includingAll: includingAll) {
+                try? await Task.sleep(for: .seconds(0.4))
+                guard !Task.isCancelled else { return }
+                self?.nearby.merge(peripheral)
+            }
+            self?.isScanning = false
+        }
+    }
+
+    func stopScan() {
+        scan?.cancel()
+        isScanning = false
+    }
+
+    func connect(to id: UUID) {
+        guard connections[id] != .connected else { return }
+        connections[id] = .connecting
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard let self, connections[id] == .connecting else { return }
+            connections[id] = .connected
+            onBatteryLevel?(id, 64)
+        }
+    }
+
+    func disconnect(from id: UUID) { connections[id] = nil }
 }

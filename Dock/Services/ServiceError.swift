@@ -9,6 +9,7 @@ enum ServiceError: LocalizedError, Equatable {
     case unexpectedFormat
     case unknownModel(String)
     case noSignedFirmware
+    case noFirmwareInNotes
 
     init(_ error: URLError) {
         self = switch error.code {
@@ -27,6 +28,7 @@ enum ServiceError: LocalizedError, Equatable {
         case .unexpectedFormat: "La respuesta del servidor no tiene el formato esperado."
         case .unknownModel(let identifier): "No existe ningún modelo «\(identifier)». Revisa el identificador."
         case .noSignedFirmware: "Apple no firma ahora mismo ninguna versión para este modelo."
+        case .noFirmwareInNotes: "No se ha encontrado ninguna versión de firmware en el artículo de COROS."
         }
     }
 }

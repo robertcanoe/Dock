@@ -84,6 +84,6 @@ Cada fase se desarrolla en su rama y solo llega a `main` cuando compila y pasa l
 - [x] `setup/repo-init`: proyecto, modelos y datos de demostración
 - [x] `feature/ui-liquid-glass`: tema y pantallas
 - [x] `feature/apple-devices`: iPhone e iPad
-- [ ] `feature/coros-ble-firmware`: batería y firmware COROS
+- [x] `feature/coros-ble-firmware`: batería y firmware COROS
 - [ ] `feature/remote-hosts`: ordenadores
 - [ ] `feature/tests-polish`: errores, tests y documentación final

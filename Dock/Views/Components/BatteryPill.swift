@@ -1,5 +1,22 @@
 import SwiftUI
 
+/// Batería en una tarjeta: el indicador y, si la lectura ya no es reciente, cuándo se tomó.
+struct BatteryReading: View {
+    let battery: BatteryInfo
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 3) {
+            BatteryPill(battery: battery)
+            if battery.isOutdated() {
+                Text(battery.readAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 4)
+            }
+        }
+    }
+}
+
 /// Indicador compacto de batería: icono y porcentaje.
 struct BatteryPill: View {
     let battery: BatteryInfo

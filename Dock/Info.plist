@@ -4,7 +4,7 @@
 <dict>
 	<!--
 	  Permiso de Bluetooth. iOS lo pide la primera vez que se crea el CBCentralManager, es decir,
-	  al abrir «Nearby» o al reconectar un reloj ya vinculado; nunca al arrancar la app.
+	  al pulsar «Buscar relojes» en Nearby; nunca al arrancar la app.
 	  Solo se usa para leer el servicio estándar de batería (0x180F / 0x2A19).
 	-->
 	<key>NSBluetoothAlwaysUsageDescription</key>

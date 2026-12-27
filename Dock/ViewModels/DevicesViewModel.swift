@@ -25,6 +25,9 @@ final class DevicesViewModel {
         load()
     }
 
+    /// Relojes cercanos y conexión con los vinculados.
+    var watch: any WatchBluetoothService { services.watch }
+
     // MARK: - Consulta
 
     var isRefreshing: Bool { !busy.isEmpty }
@@ -52,8 +55,10 @@ final class DevicesViewModel {
     func save(_ edited: Device) {
         var device = edited.cleanedUp()
         if let index = devices.firstIndex(where: { $0.id == device.id }) {
+            let previous = devices[index]
             // Con otro modelo, la última versión que se conocía ya no es la suya.
-            if device.modelIdentifier != devices[index].modelIdentifier { device.update = nil }
+            if device.updateSource != previous.updateSource { device.update = nil }
+            if let watch = previous.coros?.watch, watch != device.coros?.watch { services.watch.disconnect(from: watch.id) }
             devices[index] = device
         } else {
             devices.append(device)
@@ -63,14 +68,36 @@ final class DevicesViewModel {
     }
 
     func remove(_ id: Device.ID) {
+        if let watch = device(id)?.coros?.watch { services.watch.disconnect(from: watch.id) }
         devices.removeAll { $0.id == id }
         issues[id] = nil
         persist()
     }
 
+    /// Vincula un reloj encontrado en `Nearby` y empieza a leer su batería. Se lo queda el primer
+    /// COROS de la biblioteca que no tenga reloj; si no hay ninguno, se añade uno nuevo.
+    func link(_ peripheral: NearbyPeripheral) {
+        defer { services.watch.connect(to: peripheral.id) }
+        guard linkedDevice(for: peripheral.id) == nil else { return }
+
+        var device = devices.first { $0.type == .corosWatch && $0.coros?.watch == nil }
+            ?? Device(type: .corosWatch, name: "COROS Watch")
+        var coros = device.coros ?? CorosConfiguration()
+        coros.watch = CorosConfiguration.LinkedWatch(id: peripheral.id, name: peripheral.name)
+        if coros.model == nil, coros.customNotesURL == nil { coros.model = peripheral.corosModel }
+        device.coros = coros
+        save(device)
+    }
+
+    func linkedDevice(for peripheral: UUID) -> Device? {
+        devices.first { $0.coros?.watch?.id == peripheral }
+    }
+
     /// Cambia entre los datos de demostración y la biblioteca real, que se conserva intacta.
     func setDemo(_ isDemo: Bool) async {
         guard isDemo != self.isDemo else { return }
+        services.watch.stopScan()
+        for watch in devices.compactMap(\.coros?.watch) { services.watch.disconnect(from: watch.id) }
         self.isDemo = isDemo
         services = makeServices(isDemo)
         load()
@@ -102,29 +129,48 @@ final class DevicesViewModel {
         switch device.type {
         case .iPhone:
             syncLocalDevice()
-            await checkAppleUpdate(id)
+            await checkUpdate(id)
         case .iPad:
-            await checkAppleUpdate(id)
-        case .corosWatch, .computer:
+            await checkUpdate(id)
+        case .corosWatch:
+            if let watch = device.coros?.watch { services.watch.connect(to: watch.id) }
+            await checkUpdate(id)
+        case .computer:
             break
         }
     }
 
-    private func checkAppleUpdate(_ id: Device.ID) async {
-        guard let identifier = device(id)?.modelIdentifier else { return }
+    private func checkUpdate(_ id: Device.ID) async {
+        guard let source = device(id)?.updateSource else { return }
         do {
-            let release = try await services.appleUpdates.latestRelease(for: identifier)
+            var modelName: String?
+            let update: UpdateInfo
+            switch source {
+            case .apple(let identifier):
+                let release = try await services.appleUpdates.latestRelease(for: identifier)
+                modelName = release.modelName
+                update = release.update
+            case .coros(let notes):
+                update = try await services.corosFirmware.latestFirmware(at: notes)
+            }
+
             guard let current = device(id) else { return }
             // Si han cambiado el modelo mientras tanto, la respuesta es de otro dispositivo.
-            guard current.modelIdentifier == identifier else { return await checkAppleUpdate(id) }
+            guard current.updateSource == source else { return await checkUpdate(id) }
             issues[id] = nil
             edit(id) { device in
-                device.modelName = device.modelName ?? release.modelName
-                device.update = release.update
+                device.modelName = device.modelName ?? modelName
+                device.update = update
             }
         } catch {
             issues[id] = error.localizedDescription
         }
+    }
+
+    /// Guarda la lectura con su hora: es lo que se enseña cuando el reloj no está al alcance.
+    private func recordBattery(_ level: Int, from peripheral: UUID) {
+        guard let id = linkedDevice(for: peripheral)?.id else { return }
+        edit(id) { $0.battery = BatteryInfo(level: level) }
     }
 
     /// Copia al iPhone de la lista lo que el sistema dice de él ahora mismo.
@@ -164,6 +210,7 @@ final class DevicesViewModel {
                 + "Hay una copia de la anterior junto a los datos de la app."
         }
         services.local.onBatteryChange = { [weak self] in self?.syncLocalDevice() }
+        services.watch.onBatteryLevel = { [weak self] peripheral, level in self?.recordBattery(level, from: peripheral) }
         syncLocalDevice()
     }
 

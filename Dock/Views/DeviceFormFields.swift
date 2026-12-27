@@ -11,7 +11,8 @@ struct DeviceFormFields: View {
         switch device.type {
         case .iPhone: LocalDeviceFields(device: device)
         case .iPad: IPadFields(device: $device)
-        case .corosWatch, .computer: EmptyView()
+        case .corosWatch: CorosFields(device: $device)
+        case .computer: EmptyView()
         }
     }
 }
@@ -120,5 +121,59 @@ private struct IPadModelPicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(model.identifier == identifier ? .isSelected : [])
+    }
+}
+
+private struct CorosFields: View {
+    @Binding var device: Device
+
+    var body: some View {
+        Section {
+            Picker("Modelo", selection: coros.model) {
+                Text("Otro").tag(CorosModel?.none)
+                ForEach(CorosModel.allCases) { Text($0.title).tag(CorosModel?.some($0)) }
+            }
+            LabeledContent("Firmware instalado") {
+                TextField("3.1908.0", text: $device.installedVersion.orEmpty)
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.numbersAndPunctuation)
+            }
+        } header: {
+            Text("Firmware")
+        } footer: {
+            Text("En la app de COROS, entra en Perfil, toca tu reloj y busca la versión de firmware.")
+        }
+
+        Section {
+            TextField("https://support.coros.com/…", text: coros.customNotesURL.orEmpty)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } header: {
+            Text("Artículo de Release Notes (opcional)")
+        } footer: {
+            if hasInvalidURL {
+                Text("Tiene que ser una dirección https de coros.com.")
+                    .foregroundStyle(DockTheme.danger)
+            } else {
+                Text("Solo si tu modelo no está en la lista o COROS ha cambiado la página.")
+            }
+        }
+
+        if let watch = device.coros?.watch {
+            Section("Bluetooth") {
+                LabeledContent("Reloj vinculado", value: watch.name)
+                Button("Desvincular", role: .destructive) { device.coros?.watch = nil }
+            }
+        }
+    }
+
+    private var coros: Binding<CorosConfiguration> {
+        Binding(get: { device.coros ?? CorosConfiguration() }, set: { device.coros = $0 })
+    }
+
+    private var hasInvalidURL: Bool {
+        guard let text = device.coros?.customNotesURL, !text.isEmpty else { return false }
+        return CorosConfiguration.validNotesURL(text) == nil
     }
 }

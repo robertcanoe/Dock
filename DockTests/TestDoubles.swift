@@ -53,14 +53,43 @@ struct StubAppleUpdates: AppleUpdateChecking {
     }
 }
 
+struct StubCorosFirmware: CorosFirmwareChecking {
+    var result: Result<String, ServiceError> = .failure(.offline)
+
+    func latestFirmware(at notesURL: URL) async throws -> UpdateInfo {
+        UpdateInfo(latestVersion: try result.get(), notesURL: notesURL)
+    }
+}
+
+/// Bluetooth de mentira: apunta las órdenes y deja que el test simule las respuestas.
+final class StubWatchService: WatchBluetoothService {
+    var status: BluetoothStatus = .ready
+    var wouldAskForPermission = false
+    var isScanning = false
+    var nearby: [NearbyPeripheral] = []
+    var onBatteryLevel: ((UUID, Int) -> Void)?
+    private(set) var connected: [UUID] = []
+    private(set) var disconnected: [UUID] = []
+
+    func connection(to id: UUID) -> WatchConnection { connected.contains(id) ? .connected : .disconnected }
+    func startScan(includingAll: Bool) { isScanning = true }
+    func stopScan() { isScanning = false }
+    func connect(to id: UUID) { connected.append(id) }
+    func disconnect(from id: UUID) { disconnected.append(id) }
+}
+
 extension DockServices {
-    /// Servicios de prueba: sin red ni disco, con lo que el test quiera sustituir.
+    /// Servicios de prueba: sin red, disco ni Bluetooth, con lo que el test quiera sustituir.
     static func stub(
         store: any DeviceStoring = MemoryDeviceStore(),
         local: any LocalDeviceProviding = StubLocalDevice(),
-        appleUpdates: any AppleUpdateChecking = StubAppleUpdates()
+        appleUpdates: any AppleUpdateChecking = StubAppleUpdates(),
+        corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
+        watch: any WatchBluetoothService = StubWatchService()
     ) -> DockServices {
-        DockServices(store: store, local: local, appleUpdates: appleUpdates)
+        DockServices(
+            store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch
+        )
     }
 }
 

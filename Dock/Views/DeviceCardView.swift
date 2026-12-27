@@ -11,7 +11,7 @@ struct DeviceCardView: View {
                 DeviceIcon(symbolName: device.type.symbolName)
                 Spacer(minLength: 0)
                 if let battery = device.battery {
-                    BatteryPill(battery: battery)
+                    BatteryReading(battery: battery)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -49,7 +49,7 @@ struct DeviceRowView: View {
                 DeviceStatusLine(status: device.status(issue: issue))
             }
             if let battery = device.battery {
-                BatteryPill(battery: battery)
+                BatteryReading(battery: battery)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

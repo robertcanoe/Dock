@@ -21,8 +21,8 @@ struct DeviceDetailSheet: View {
                         if device.updateStatus == .notConfigured {
                             PendingSetupSection(device: device) { editedDevice = device }
                         }
-                        if let battery = device.battery {
-                            BatterySection(battery: battery)
+                        if device.type == .corosWatch || device.battery != nil {
+                            BatterySection(device: device)
                         }
                         if device.type.softwareName != nil {
                             SoftwareSection(device: device)
@@ -95,25 +95,61 @@ private struct DetailHeader: View {
 }
 
 private struct BatterySection: View {
-    let battery: BatteryInfo
+    let device: Device
+
+    @Environment(DevicesViewModel.self) private var model
 
     var body: some View {
-        DetailSection(title: "Batería", systemImage: battery.symbolName) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(battery.level, format: .percent)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                Spacer()
-                if let state = battery.state.title {
-                    Text(state)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(battery.tint)
+        DetailSection(title: "Batería", systemImage: device.battery?.symbolName ?? "battery.0percent") {
+            if let battery = device.battery {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(battery.level, format: .percent)
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Spacer()
+                    if let state = battery.state.title {
+                        Text(state)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(battery.tint)
+                    }
                 }
+                BatteryBar(battery: battery)
+                Text("Última lectura: \(battery.readAt, format: .relative(presentation: .named))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            BatteryBar(battery: battery)
-            Text("Última lectura: \(battery.readAt, format: .relative(presentation: .named))")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            if device.type == .corosWatch {
+                let link = model.linkDescription(for: device)
+                Label(link.text, systemImage: link.symbolName)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private extension DevicesViewModel {
+    /// Explica en una línea cómo está la conexión con el reloj.
+    func linkDescription(for device: Device) -> (text: String, symbolName: String) {
+        guard let linked = device.coros?.watch else {
+            return ("Sin vincular. Búscalo en Nearby para leer su batería.", "link.badge.plus")
+        }
+        switch watch.status {
+        case .poweredOff:
+            return ("El Bluetooth está apagado.", "antenna.radiowaves.left.and.right.slash")
+        case .unauthorized:
+            return ("Dock no tiene permiso para usar el Bluetooth.", "hand.raised")
+        case .unsupported:
+            return ("Este dispositivo no tiene Bluetooth.", "antenna.radiowaves.left.and.right.slash")
+        case .idle, .starting, .ready:
+            break
+        }
+        return switch watch.connection(to: linked.id) {
+        case .connected: ("Conectado por Bluetooth.", "checkmark.circle")
+        case .connecting: ("Conectando con el reloj…", "dot.radiowaves.left.and.right")
+        case .outOfRange: ("Fuera de alcance. Se conectará cuando esté cerca.", "location.slash")
+        case .disconnected: ("Desconectado.", "link")
+        case .failed(let message): (message, "exclamationmark.triangle")
         }
     }
 }
@@ -211,6 +247,7 @@ private struct QuickActionsSection: View {
     let device: Device
 
     @Environment(DevicesViewModel.self) private var model
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         if device.type.softwareName != nil {
@@ -221,6 +258,22 @@ private struct QuickActionsSection: View {
                     isBusy: model.busy.contains(device.id)
                 ) {
                     Task { await model.refresh(device.id) }
+                }
+                if device.type == .corosWatch {
+                    if let watch = device.coros?.watch {
+                        QuickActionButton(
+                            title: "Reconectar reloj",
+                            systemImage: "dot.radiowaves.left.and.right",
+                            isBusy: model.watch.connection(to: watch.id) == .connecting
+                        ) {
+                            model.watch.connect(to: watch.id)
+                        }
+                    } else {
+                        QuickActionButton(title: "Buscar en Nearby", systemImage: "dot.radiowaves.left.and.right") {
+                            navigator.sheet = nil
+                            navigator.tab = .nearby
+                        }
+                    }
                 }
                 // El iPhone informa solo de su versión; en los demás la apunta el usuario.
                 if device.type != .iPhone, case .available(let version) = device.updateStatus {

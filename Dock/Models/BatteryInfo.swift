@@ -36,6 +36,10 @@ struct BatteryInfo: Codable, Hashable, Sendable {
 
     var isLow: Bool { level <= Self.lowLevel && !isCharging }
 
+    /// Una lectura de hace más de una hora se enseña con su antigüedad: el reloj puede llevar un
+    /// rato fuera de alcance.
+    func isOutdated(now: Date = .now) -> Bool { now.timeIntervalSince(readAt) > 3600 }
+
     var symbolName: String {
         if isCharging { return "battery.100percent.bolt" }
         return switch level {

@@ -1,22 +1,201 @@
 import SwiftUI
 
-/// Pestaña `Nearby`. El escáner de Bluetooth y red local se añade en las fases 4 y 5.
+/// Pestaña `Nearby`: relojes que se pueden vincular por Bluetooth.
 struct NearbyScannerView: View {
+    @Environment(DevicesViewModel.self) private var model
+
+    @State private var includesAll = false
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 40) {
-                ScreenHeader(title: "Nearby", subtitle: "Relojes y equipos cercanos") {}
-                ContentUnavailableView(
-                    "Nada cerca todavía",
-                    systemImage: "dot.radiowaves.left.and.right",
-                    description: Text("Aquí aparecerán los relojes COROS y los equipos de tu red.")
-                )
+            VStack(alignment: .leading, spacing: 22) {
+                ScreenHeader(title: "Nearby", subtitle: "Relojes cercanos") {
+                    HeaderButton(
+                        title: "Buscar de nuevo",
+                        systemImage: "arrow.clockwise",
+                        isBusy: model.watch.isScanning,
+                        action: scan
+                    )
+                }
+                BluetoothSection(includesAll: $includesAll, onScan: scan)
             }
             .padding(.horizontal, DockTheme.margin)
+            .padding(.bottom, 24)
         }
+        .scrollIndicators(.hidden)
+        .onAppear {
+            // La primera vez se espera a que el usuario pulse «Buscar relojes», para que entienda
+            // por qué iOS le pide permiso.
+            if !model.watch.wouldAskForPermission { scan() }
+        }
+        .onDisappear { model.watch.stopScan() }
+        .onChange(of: includesAll) { scan() }
+    }
+
+    private func scan() {
+        model.watch.startScan(includingAll: includesAll)
+    }
+}
+
+private struct BluetoothSection: View {
+    @Binding var includesAll: Bool
+    let onScan: () -> Void
+
+    @Environment(DevicesViewModel.self) private var model
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Bluetooth")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.watch.status {
+        case .idle:
+            NoticeCard(
+                title: "Encuentra tu reloj",
+                message: "Dock lee la batería de tu COROS por Bluetooth. iOS te pedirá permiso para usarlo.",
+                systemImage: "watch.analog",
+                actionTitle: "Buscar relojes",
+                action: onScan
+            )
+        case .starting:
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(40)
+        case .poweredOff:
+            NoticeCard(
+                title: "El Bluetooth está apagado",
+                message: "Actívalo en el centro de control para buscar relojes.",
+                systemImage: "antenna.radiowaves.left.and.right.slash"
+            )
+        case .unauthorized:
+            NoticeCard(
+                title: "Falta el permiso de Bluetooth",
+                message: "Dock lo necesita para encontrar tu reloj y leer su batería.",
+                systemImage: "hand.raised",
+                actionTitle: "Abrir Ajustes"
+            ) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+        case .unsupported:
+            NoticeCard(
+                title: "Bluetooth no disponible",
+                message: "El simulador no tiene Bluetooth. Activa el modo demo en Ajustes para ver cómo funciona.",
+                systemImage: "antenna.radiowaves.left.and.right.slash"
+            )
+        case .ready:
+            results
+        }
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        ForEach(model.watch.nearby) { peripheral in
+            PeripheralRow(
+                peripheral: peripheral,
+                linkedDevice: model.linkedDevice(for: peripheral.id),
+                connection: model.watch.connection(to: peripheral.id)
+            ) {
+                withAnimation(.snappy) { model.link(peripheral) }
+            }
+        }
+
+        if model.watch.nearby.isEmpty {
+            if model.watch.isScanning {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Buscando relojes…").foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .glassCard(padding: 24)
+            } else {
+                NoticeCard(
+                    title: "No se ha encontrado ningún reloj",
+                    message: "Acércalo al iPhone y ábrelo en la app de COROS para que se conecte. "
+                        + "Si sigue sin salir, muestra todos los dispositivos.",
+                    systemImage: "magnifyingglass"
+                )
+            }
+        }
+
+        Toggle(isOn: $includesAll.animation(.snappy)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Mostrar todos los dispositivos")
+                Text("También los que no anuncian su batería")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .glassCard()
+    }
+}
+
+private struct PeripheralRow: View {
+    let peripheral: NearbyPeripheral
+    let linkedDevice: Device?
+    let connection: WatchConnection
+    let onLink: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            DeviceIcon(symbolName: peripheral.isCoros ? "watch.analog" : "dot.radiowaves.right", size: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(peripheral.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            trailing
+        }
+        .glassCard(padding: 14)
+    }
+
+    @ViewBuilder
+    private var trailing: some View {
+        if let linkedDevice {
+            switch connection {
+            case .connecting:
+                ProgressView()
+            case .connected:
+                if let battery = linkedDevice.battery { BatteryPill(battery: battery) }
+            case .disconnected, .outOfRange, .failed:
+                Image(systemName: "link")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Vinculado")
+            }
+        } else {
+            Button("Vincular", action: onLink)
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+        }
+    }
+
+    private var detail: String {
+        if let linkedDevice {
+            if case .failed(let message) = connection { return message }
+            return "Vinculado a «\(linkedDevice.name)»"
+        }
+        var parts: [String] = []
+        if peripheral.isConnectedToPhone { parts.append("Conectado al iPhone") }
+        if peripheral.hasBatteryService { parts.append("Publica su batería") }
+        if let signal = peripheral.signal { parts.append("\(signal) dBm") }
+        return parts.joined(separator: " · ")
     }
 }
 
 #Preview {
-    NearbyScannerView().background { DockBackground() }
+    NearbyScannerView().background { DockBackground() }.dockPreview()
 }
