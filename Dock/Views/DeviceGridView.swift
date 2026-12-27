@@ -21,9 +21,13 @@ struct DeviceGridView: View {
                 header
                 switch layout {
                 case .grid:
-                    LazyVGrid(columns: columns, spacing: DockTheme.spacing) { items { DeviceCardView(device: $0) } }
+                    LazyVGrid(columns: columns, spacing: DockTheme.spacing) {
+                        items { DeviceCardView(device: $0, issue: model.issues[$0.id]) }
+                    }
                 case .list:
-                    LazyVStack(spacing: 10) { items { DeviceRowView(device: $0) } }
+                    LazyVStack(spacing: 10) {
+                        items { DeviceRowView(device: $0, issue: model.issues[$0.id]) }
+                    }
                 }
             }
             .padding(.horizontal, DockTheme.margin)
@@ -72,6 +76,12 @@ struct DeviceGridView: View {
                 label(device)
             }
             .buttonStyle(PressableStyle())
+            .contextMenu {
+                Button("Comprobar ahora", systemImage: "arrow.clockwise") {
+                    Task { await model.refresh(device.id) }
+                }
+                Button("Editar", systemImage: "pencil") { navigator.sheet = .edit(device.id) }
+            }
         }
     }
 }

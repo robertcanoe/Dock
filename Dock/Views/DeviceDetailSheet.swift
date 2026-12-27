@@ -7,12 +7,20 @@ struct DeviceDetailSheet: View {
     @Environment(DevicesViewModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
+    @State private var editedDevice: Device?
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 if let device = model.device(deviceID) {
                     VStack(spacing: 16) {
                         DetailHeader(device: device)
+                        if let issue = model.issues[deviceID] {
+                            IssueBanner(message: issue)
+                        }
+                        if device.updateStatus == .notConfigured {
+                            PendingSetupSection(device: device) { editedDevice = device }
+                        }
                         if let battery = device.battery {
                             BatterySection(battery: battery)
                         }
@@ -31,9 +39,30 @@ struct DeviceDetailSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cerrar", systemImage: "xmark") { dismiss() }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Editar", systemImage: "pencil") { editedDevice = model.device(deviceID) }
+                }
             }
         }
         .presentationDragIndicator(.visible)
+        .sheet(item: $editedDevice) { EditDeviceSheet(device: $0) }
+        .onChange(of: model.device(deviceID) == nil) { _, isGone in
+            if isGone { dismiss() }
+        }
+    }
+}
+
+/// Invita a completar los datos que faltan para poder comparar versiones.
+private struct PendingSetupSection: View {
+    let device: Device
+    let onConfigure: () -> Void
+
+    var body: some View {
+        DetailSection(title: "Falta un paso", systemImage: "slider.horizontal.3") {
+            Text("Indica el modelo y la versión instalada para saber si hay una actualización.")
+                .font(.subheadline)
+            QuickActionButton(title: "Configurar", systemImage: "pencil", action: onConfigure)
+        }
     }
 }
 
@@ -189,9 +218,17 @@ private struct QuickActionsSection: View {
                 QuickActionButton(
                     title: "Comprobar actualizaciones",
                     systemImage: "arrow.clockwise",
-                    isBusy: model.isRefreshing
+                    isBusy: model.busy.contains(device.id)
                 ) {
-                    Task { await model.refreshAll() }
+                    Task { await model.refresh(device.id) }
+                }
+                // El iPhone informa solo de su versión; en los demás la apunta el usuario.
+                if device.type != .iPhone, case .available(let version) = device.updateStatus {
+                    QuickActionButton(title: "Ya tengo la \(version)", systemImage: "checkmark") {
+                        var updated = device
+                        updated.installedVersion = version
+                        model.save(updated)
+                    }
                 }
             }
         }

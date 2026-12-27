@@ -27,27 +27,29 @@ enum Appearance: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
+    @Environment(DevicesViewModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                    Section("Apariencia") {
-                        Picker("Tema", selection: $appearance) {
-                            ForEach(Appearance.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
+            DockForm {
+                Section("Apariencia") {
+                    Picker("Tema", selection: $appearance) {
+                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
                     }
-                    Section("Acerca de") {
-                        LabeledContent("Versión", value: Bundle.main.versionDescription)
-                    }
+                    .pickerStyle(.segmented)
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                Section {
+                    Toggle("Modo demo", isOn: demoMode)
+                } footer: {
+                    Text("Muestra dispositivos ficticios para probar la interfaz sin red ni Bluetooth. "
+                        + "Tu biblioteca real se conserva.")
+                }
+                Section("Acerca de") {
+                    LabeledContent("Versión", value: Bundle.main.versionDescription)
+                }
             }
-            .scrollContentBackground(.hidden)
-            .background { DockBackground() }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -58,6 +60,15 @@ struct SettingsView: View {
         }
         .preferredColorScheme(appearance.colorScheme)
         .presentationDragIndicator(.visible)
+    }
+
+    private var demoMode: Binding<Bool> {
+        Binding {
+            model.isDemo
+        } set: { isOn in
+            DemoMode.isEnabled = isOn
+            Task { await model.setDemo(isOn) }
+        }
     }
 }
 
