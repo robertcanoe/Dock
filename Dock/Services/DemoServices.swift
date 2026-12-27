@@ -101,6 +101,7 @@ private final class DemoWatchService: WatchBluetoothService {
     private var connections: [UUID: WatchConnection] = [:]
 
     @ObservationIgnored var onBatteryLevel: ((UUID, Int) -> Void)?
+    @ObservationIgnored var onFirmwareVersion: ((UUID, String) -> Void)?
     @ObservationIgnored private var scan: Task<Void, Never>?
 
     func connection(to id: UUID) -> WatchConnection { connections[id] ?? .disconnected }

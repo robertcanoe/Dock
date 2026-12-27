@@ -150,15 +150,21 @@ private struct CorosFields: View {
                 Text("Otro").tag(CorosModel?.none)
                 ForEach(CorosModel.allCases) { Text($0.title).tag(CorosModel?.some($0)) }
             }
-            LabeledContent("Firmware instalado") {
-                TextField("3.1908.0", text: $device.installedVersion.orEmpty)
-                    .multilineTextAlignment(.trailing)
-                    .keyboardType(.numbersAndPunctuation)
+            if let version = device.coros?.reportedVersion {
+                LabeledContent("Firmware instalado", value: version)
+            } else {
+                LabeledContent("Firmware instalado") {
+                    TextField("3.1908.0", text: $device.installedVersion.orEmpty)
+                        .multilineTextAlignment(.trailing)
+                        .keyboardType(.numbersAndPunctuation)
+                }
             }
         } header: {
             Text("Firmware")
         } footer: {
-            Text("En la app de COROS, entra en Perfil, toca tu reloj y busca la versión de firmware.")
+            Text(device.coros?.reportedVersion == nil
+                ? "En la app de COROS, entra en Perfil, toca tu reloj y busca la versión de firmware."
+                : "La versión la dice el propio reloj cada vez que se conecta.")
         }
 
         Section {
@@ -185,7 +191,10 @@ private struct CorosFields: View {
         if let watch = device.coros?.watch {
             Section("Bluetooth") {
                 LabeledContent("Reloj vinculado", value: watch.name)
-                Button("Desvincular", role: .destructive) { device.coros?.watch = nil }
+                Button("Desvincular", role: .destructive) {
+                    device.coros?.watch = nil
+                    device.coros?.reportedVersion = nil
+                }
             }
         }
     }

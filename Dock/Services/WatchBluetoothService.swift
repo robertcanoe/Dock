@@ -78,6 +78,8 @@ protocol WatchBluetoothService: AnyObject {
     var nearby: [NearbyPeripheral] { get }
     /// Recibe cada lectura de batería: periférico y porcentaje.
     var onBatteryLevel: ((UUID, Int) -> Void)? { get set }
+    /// Recibe el firmware que dice llevar un reloj, si lo publica: periférico y versión.
+    var onFirmwareVersion: ((UUID, String) -> Void)? { get set }
 
     func connection(to id: UUID) -> WatchConnection
 
@@ -95,5 +97,16 @@ enum BatteryLevelCharacteristic {
     static func level(from data: Data?) -> Int? {
         guard let byte = data?.first, byte <= 100 else { return nil }
         return Int(byte)
+    }
+}
+
+/// Características estándar *Firmware Revision* (`2A26`) y *Software Revision* (`2A28`): un texto libre.
+enum FirmwareRevisionCharacteristic {
+    /// Versión con el formato de COROS, como «3.2208.0». Las demás se descartan: pueden ser la del chip
+    /// de Bluetooth o la de otra parte del reloj.
+    static func version(from data: Data?) -> String? {
+        guard let data, let match = String(decoding: data, as: UTF8.self).firstMatch(of: /(?:^|[^\d.])(\d+\.\d{4}\.\d+)/)
+        else { return nil }
+        return String(match.output.1)
     }
 }

@@ -23,7 +23,6 @@ struct QuickActionsSection: View {
             section {
                 if device.updateSource != nil { checkButton("Comprobar actualizaciones") }
                 if device.type == .corosWatch { watchAction }
-                markAsUpdatedButton
             }
         }
     }
@@ -66,18 +65,6 @@ struct QuickActionsSection: View {
             QuickActionButton(title: "Buscar en Nearby", systemImage: "dot.radiowaves.left.and.right") {
                 navigator.sheet = nil
                 navigator.tab = .nearby
-            }
-        }
-    }
-
-    /// El iPhone informa solo de su versión; en los demás la apunta el usuario.
-    @ViewBuilder
-    private var markAsUpdatedButton: some View {
-        if device.type != .iPhone, case .available(let version) = device.updateStatus {
-            QuickActionButton(title: "Ya tengo la \(version)", systemImage: "checkmark") {
-                var updated = device
-                updated.installedVersion = version
-                model.save(updated)
             }
         }
     }

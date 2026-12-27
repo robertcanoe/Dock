@@ -64,6 +64,13 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
 
     var hasPendingUpdate: Bool { updateStatus?.isAvailable == true }
 
+    /// Versión nueva que el usuario puede dar por instalada de un toque. El iPhone y los relojes que
+    /// publican la suya no lo necesitan: se ponen al día solos.
+    var confirmableVersion: String? {
+        guard type != .iPhone, coros?.reportedVersion == nil, case .available(let version) = updateStatus else { return nil }
+        return version
+    }
+
     /// Dispositivo vacío con el que empieza el formulario de «Añadir».
     static func draft(_ type: DeviceType) -> Device {
         Device(

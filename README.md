@@ -11,9 +11,11 @@ App nativa para iPhone, hecha en SwiftUI, que reúne en un solo panel la baterí
 
 Datos del modo demo, en un iPhone 17 Pro.
 
-| Library | Ficha del reloj | Nearby | Library, oscuro |
-| --- | --- | --- | --- |
-| ![Cuadrícula de dispositivos](docs/capturas/library-light.jpg) | ![Ficha de un reloj COROS](docs/capturas/detail.corosWatch-light.jpg) | ![Escáner de relojes y equipos](docs/capturas/nearby-light.jpg) | ![Cuadrícula en modo oscuro](docs/capturas/library-dark.jpg) |
+| Library | Casa, en oscuro | Ficha de una luz |
+| --- | --- | --- |
+| ![Cuadrícula de dispositivos](docs/capturas/library-light.jpg) | ![Aparatos de Smart Life en modo oscuro](docs/capturas/home-dark.jpg) | ![Ficha de una luz con brillo y color](docs/capturas/detail.light-light.jpg) |
+| **Ficha de un aire, en oscuro** | **Ficha del reloj** | **Nearby** |
+| ![Ficha de un aire acondicionado con temperatura y modo](docs/capturas/detail.airConditioner-dark.jpg) | ![Ficha de un reloj COROS](docs/capturas/detail.corosWatch-light.jpg) | ![Escáner de relojes y equipos](docs/capturas/nearby-light.jpg) |
 
 ## Qué controla
 
@@ -79,8 +81,8 @@ Con un Apple ID gratuito la app deja de abrirse a los 7 días: repite el paso 4 
 ## Primeros pasos
 
 - **iPhone**: aparece solo, con su modelo, versión y batería.
-- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. La imagen cambia según sea un iPad mini u otro modelo. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha.
-- **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Después indica en su ficha el firmware instalado, que está en la app de COROS, en Perfil → tu reloj.
+- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. La imagen cambia según sea un iPad mini u otro modelo. Cuando lo actualices, pulsa **Ya tengo la…** en su ficha o en los tres puntos de su tarjeta.
+- **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Si el reloj publica su firmware por Bluetooth, Dock lo lee cada vez que se conecta. Si no, indícalo en su ficha (está en la app de COROS, en Perfil → tu reloj) y, cuando lo actualices, pulsa **Ya tengo la…**.
 - **Ordenadores**: pulsa **+** o añádelos desde `Nearby`. Para los accesos rápidos necesitas una app que abra enlaces `ssh://` o `vnc://`.
 - **Luces, aires y timbre**: conecta tu cuenta de Smart Life como se explica a continuación.
 
@@ -129,7 +131,7 @@ Art/              Escenas 3D y código que generan las imágenes
 | --- | --- |
 | `LocalDeviceService` | Batería, versión de iOS y `hw.machine` del propio iPhone |
 | `AppleUpdateService` | Último firmware firmado de un modelo, según ipsw.me |
-| `CorosBLEService` | Servicio de batería `180F` / `2A19` con CoreBluetooth |
+| `CorosBLEService` | Batería (`180F` / `2A19`) y firmware (`180A` / `2A26`, `2A28`) con CoreBluetooth |
 | `CorosFirmwareService` | Lee las *Release Notes* oficiales y extrae versión, fecha y cambios |
 | `UpdateAlertService` | Notificaciones locales y comprobaciones en segundo plano |
 | `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |

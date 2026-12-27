@@ -47,6 +47,15 @@ struct NearbyPeripheralTests {
         #expect(Set(list.map(\.name)) == ["Cascos", "LE_Altavoz"])
     }
 
+    /// Es un texto libre: solo vale si trae una versión como las que publica COROS.
+    @Test(arguments: [
+        ("3.2208.0", "3.2208.0"), ("V3.0808.0\0", "3.0808.0"), ("PACE 3_3.1908.0", "3.1908.0"),
+        ("1.2.3", nil), ("5.3.3.2208.0", nil), ("nRF52840", nil), ("", nil)
+    ] as [(String, String?)])
+    func firmwareRevisionNeedsTheFormatOfCoros(text: String, version: String?) {
+        #expect(FirmwareRevisionCharacteristic.version(from: Data(text.utf8)) == version)
+    }
+
     @Test func batteryLevelIsASingleByteUpTo100() {
         #expect(BatteryLevelCharacteristic.level(from: Data([64])) == 64)
         #expect(BatteryLevelCharacteristic.level(from: Data([0])) == 0)
@@ -112,6 +121,55 @@ struct WatchLibraryTests {
         let saved = try #require(store.load()?.first { $0.type == .corosWatch }?.battery)
         #expect(saved.level == 71)
         #expect(abs(saved.readAt.timeIntervalSinceNow) < 5)
+    }
+
+    private var outdatedWatch: Device {
+        Device(
+            type: .corosWatch, name: "Reloj", installedVersion: "3.1908.0",
+            update: UpdateInfo(latestVersion: "3.2208.0"),
+            coros: CorosConfiguration(model: .pace3, watch: .init(id: pace.id, name: pace.name))
+        )
+    }
+
+    @Test func aWatchThatReportsItsFirmwareNeedsNoButton() throws {
+        let store = MemoryDeviceStore([outdatedWatch])
+        let model = DevicesViewModel(services: .stub(store: store, watch: watch))
+        #expect(model.devices[0].confirmableVersion == "3.2208.0")
+
+        // Recién conectado todavía lleva la antigua; tras actualizarlo, se vuelve a conectar con la nueva.
+        watch.onFirmwareVersion?(pace.id, "3.1908.0")
+        #expect(model.devices[0].updateStatus == .available("3.2208.0"))
+        #expect(model.devices[0].confirmableVersion == nil)
+        watch.onFirmwareVersion?(pace.id, "3.2208.0")
+        #expect(model.devices[0].updateStatus == .upToDate)
+        #expect(store.load()?.first?.installedVersion == "3.2208.0")
+        watch.onFirmwareVersion?(UUID(), "9.0000.0")
+        #expect(model.devices[0].installedVersion == "3.2208.0")
+    }
+
+    @Test func theFormDoesNotOverwriteWhatTheWatchSays() throws {
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
+        var edited = model.devices[0]
+        edited.name = "Mi reloj"
+        watch.onFirmwareVersion?(pace.id, "3.2208.0")
+        model.save(edited)
+        #expect(model.devices[0].name == "Mi reloj")
+        #expect(model.devices[0].installedVersion == "3.2208.0")
+
+        // Sin reloj vinculado, la versión vuelve a ser cosa del usuario.
+        edited.coros?.watch = nil
+        edited.installedVersion = "3.0000.0"
+        model.save(edited)
+        #expect(model.devices[0].coros?.reportedVersion == nil)
+        #expect(model.devices[0].installedVersion == "3.0000.0")
+    }
+
+    @Test func theNewVersionCanBeConfirmedWithATap() {
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
+        model.markAsUpdated(model.devices[0].id)
+        #expect(model.devices[0].installedVersion == "3.2208.0")
+        #expect(model.devices[0].updateStatus == .upToDate)
+        #expect(model.devices[0].confirmableVersion == nil)
     }
 
     @Test func refreshReconnectsAndChecksTheFirmware() async throws {

@@ -4,6 +4,8 @@ import SwiftUI
 struct SoftwareSection: View {
     let device: Device
 
+    @Environment(DevicesViewModel.self) private var model
+
     var body: some View {
         DetailSection(title: device.type.softwareName ?? "Software", systemImage: "square.stack.3d.up") {
             HStack(alignment: .top) {
@@ -14,6 +16,16 @@ struct SoftwareSection: View {
                     .padding(.top, 24)
                     .accessibilityHidden(true)
                 version("Disponible", device.update?.latestVersion, tint: device.status.tint)
+            }
+            if let version = device.confirmableVersion {
+                QuickActionButton(title: "Ya tengo la \(version)", systemImage: "checkmark") {
+                    withAnimation(.snappy) { model.markAsUpdated(device.id) }
+                }
+            }
+            if device.coros?.reportedVersion != nil {
+                Text("La versión instalada la dice el propio reloj.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             if let update = device.update {
