@@ -1,21 +1,32 @@
 import Foundation
 @testable import Dock
 
-/// Cliente HTTP que responde siempre lo mismo y recuerda qué se le pidió.
+/// Cliente HTTP con respuestas fijas que recuerda qué se le pidió.
 final class StubHTTPClient: HTTPClient, @unchecked Sendable {
     private let lock = NSLock()
     private let result: Result<Data, ServiceError>
-    private var urls: [URL] = []
+    /// Respuestas para las direcciones que contienen cada texto; las demás reciben `result`.
+    private let answers: [(path: String, json: String)]
+    private let status: Int
+    private var received: [HTTPRequest] = []
 
-    init(_ result: Result<Data, ServiceError>) { self.result = result }
+    init(_ result: Result<Data, ServiceError>, answers: [(path: String, json: String)] = [], status: Int = 200) {
+        self.result = result
+        self.answers = answers
+        self.status = status
+    }
 
-    convenience init(_ text: String) { self.init(.success(Data(text.utf8))) }
+    convenience init(_ text: String, status: Int = 200) { self.init(.success(Data(text.utf8)), status: status) }
 
-    var requestedURLs: [URL] { lock.withLock { urls } }
+    var requests: [HTTPRequest] { lock.withLock { received } }
+    var requestedURLs: [URL] { requests.map(\.url) }
 
-    func data(from url: URL) async throws -> Data {
-        lock.withLock { urls.append(url) }
-        return try result.get()
+    func response(to request: HTTPRequest) async throws -> (data: Data, status: Int) {
+        lock.withLock { received.append(request) }
+        if let answer = answers.first(where: { request.url.absoluteString.contains($0.path) }) {
+            return (Data(answer.json.utf8), status)
+        }
+        return (try result.get(), status)
     }
 }
 

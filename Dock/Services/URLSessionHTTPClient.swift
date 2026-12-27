@@ -11,12 +11,15 @@ struct URLSessionHTTPClient: HTTPClient {
         session = URLSession(configuration: configuration)
     }
 
-    func data(from url: URL) async throws -> Data {
+    func response(to request: HTTPRequest) async throws -> (data: Data, status: Int) {
+        var urlRequest = URLRequest(url: request.url)
+        urlRequest.httpMethod = request.method
+        urlRequest.allHTTPHeaderFields = request.headers
+        urlRequest.httpBody = request.body
         do {
-            let (data, response) = try await session.data(from: url)
+            let (data, response) = try await session.data(for: urlRequest)
             guard let response = response as? HTTPURLResponse else { throw ServiceError.unexpectedFormat }
-            guard 200..<300 ~= response.statusCode else { throw ServiceError.http(response.statusCode) }
-            return data
+            return (data, response.statusCode)
         } catch let error as URLError {
             throw ServiceError(error)
         }
