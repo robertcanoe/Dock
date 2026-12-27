@@ -13,6 +13,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     var installedVersion: String?
     var battery: BatteryInfo?
     var update: UpdateInfo?
+    /// Solo en el iPad: de dónde sale su batería.
+    var batteryFile: BatteryFile?
     /// Solo en relojes COROS.
     var coros: CorosConfiguration?
     /// Solo en ordenadores.
@@ -27,6 +29,7 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         installedVersion: String? = nil,
         battery: BatteryInfo? = nil,
         update: UpdateInfo? = nil,
+        batteryFile: BatteryFile? = nil,
         coros: CorosConfiguration? = nil,
         host: RemoteHost? = nil
     ) {
@@ -38,6 +41,7 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         self.installedVersion = installedVersion
         self.battery = battery
         self.update = update
+        self.batteryFile = batteryFile
         self.coros = coros
         self.host = host
     }

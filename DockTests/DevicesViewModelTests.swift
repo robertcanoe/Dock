@@ -103,6 +103,52 @@ struct DevicesViewModelTests {
         #expect(http.requestedURLs.count == 2)
     }
 
+    // MARK: Batería del iPad
+
+    @Test func iPadBatteryIsReadFromTheChosenFile() async {
+        let iPad = Device(type: .iPad, name: "Mi iPad")
+        let battery = BatteryInfo(level: 72, readAt: .distantPast)
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([iPad]), batteryFiles: StubBatteryFiles(batteries: ["iPad.txt": battery])
+        ))
+        await model.refresh(iPad.id)
+        #expect(model.device(iPad.id)?.battery == nil)
+
+        await model.setBatteryFile(BatteryFile(name: "iPad.txt", bookmark: Data()), for: iPad.id)
+        #expect(model.device(iPad.id)?.battery == battery)
+
+        await model.setBatteryFile(nil, for: iPad.id)
+        #expect(model.device(iPad.id)?.battery == nil)
+        #expect(model.batteryIssues.isEmpty)
+    }
+
+    @Test func unreadableBatteryFileKeepsTheLastReading() async {
+        var iPad = Device(type: .iPad, name: "Mi iPad")
+        iPad.batteryFile = BatteryFile(name: "borrado.txt", bookmark: Data())
+        iPad.battery = BatteryInfo(level: 50, readAt: .distantPast)
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([iPad])))
+        await model.refresh(iPad.id)
+
+        #expect(model.device(iPad.id)?.battery == iPad.battery)
+        #expect(model.batteryIssues[iPad.id] == BatteryFileError.unreadable.localizedDescription)
+        #expect(model.issues.isEmpty)
+    }
+
+    @Test func returningToTheAppReadsTheBatteryFileAgain() async {
+        var iPad = Device(type: .iPad, name: "Mi iPad")
+        let battery = BatteryInfo(level: 72, readAt: .distantPast)
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([iPad]), batteryFiles: StubBatteryFiles(batteries: ["iPad.txt": battery])
+        ))
+        await model.becomeActive()
+
+        // Con la última comprobación reciente, volver a la app no repite las consultas a internet.
+        iPad.batteryFile = BatteryFile(name: "iPad.txt", bookmark: Data())
+        model.save(iPad)
+        await model.becomeActive()
+        #expect(model.device(iPad.id)?.battery == battery)
+    }
+
     // MARK: Ordenadores
 
     @Test func refreshRecordsWhetherTheComputerIsOnline() async {

@@ -34,13 +34,15 @@ enum DemoData {
             modelName: "iPad mini (A17 Pro)",
             modelIdentifier: "iPad16,1",
             installedVersion: "27.2",
+            battery: BatteryInfo(level: 72, readAt: now.addingTimeInterval(-130 * minute)),
             update: UpdateInfo(
                 latestVersion: "27.3.1",
                 releaseDate: now.addingTimeInterval(-6 * day),
                 notesURL: URL(string: "https://support.apple.com/149075"),
                 highlights: ["Correcciones de seguridad para tu iPad."],
                 checkedAt: now.addingTimeInterval(-10 * minute)
-            )
+            ),
+            batteryFile: BatteryFile(name: BatteryFile.suggestedName, bookmark: Data())
         )
     }
 

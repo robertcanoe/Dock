@@ -64,6 +64,16 @@ struct StubCorosFirmware: CorosFirmwareChecking {
     }
 }
 
+struct StubBatteryFiles: BatteryFileReading {
+    /// Lo que contiene cada archivo, por su nombre; los demás no se pueden leer.
+    var batteries: [String: BatteryInfo] = [:]
+
+    func battery(in file: BatteryFile) async throws -> BatteryInfo {
+        guard let battery = batteries[file.name] else { throw BatteryFileError.unreadable }
+        return battery
+    }
+}
+
 /// Bluetooth de mentira: apunta las órdenes y deja que el test simule las respuestas.
 final class StubWatchService: WatchBluetoothService {
     var status: BluetoothStatus = .ready
@@ -103,12 +113,13 @@ extension DockServices {
         local: any LocalDeviceProviding = StubLocalDevice(),
         appleUpdates: any AppleUpdateChecking = StubAppleUpdates(),
         corosFirmware: any CorosFirmwareChecking = StubCorosFirmware(),
+        batteryFiles: any BatteryFileReading = StubBatteryFiles(),
         watch: any WatchBluetoothService = StubWatchService(),
         hosts: any HostChecking = StubHostChecker()
     ) -> DockServices {
         DockServices(
-            store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch,
-            hosts: hosts, localNetwork: StubLocalNetwork()
+            store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware,
+            batteryFiles: batteryFiles, watch: watch, hosts: hosts, localNetwork: StubLocalNetwork()
         )
     }
 }
