@@ -9,14 +9,20 @@ mkdir -p build/tex build/final
 uv pip install -q --python build/venv/bin/python bpy==5.3.1 pillow
 python=build/venv/bin/python
 
-if [ ! -f build/inter.woff2 ]; then
-  tar -xzf "$(cd build && npm pack -s @fontsource-variable/inter | sed 's#^#build/#')" -C build
-  cp build/package/files/inter-latin-wght-normal.woff2 build/inter.woff2
-fi
+font() { # paquete, fichero, nombre
+  [ -f "build/$3.woff2" ] && return
+  mkdir -p "build/fonts/$3"
+  tar -xzf "build/$(cd build && npm pack -s "$1" | tail -1)" -C "build/fonts/$3"
+  cp "build/fonts/$3/package/files/$2.woff2" "build/$3.woff2"
+}
+font @fontsource-variable/inter inter-latin-wght-normal inter
+font @fontsource-variable/outfit outfit-latin-wght-normal outfit
+font @fontsource/michroma michroma-latin-400-normal michroma
 
 $python wallpapers.py
 $python weave.py
 node screens.js
+node dial.js
 $python waves.py light 1206
 $python waves.py dark 1206
 

@@ -10,11 +10,11 @@ Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple 
 | --- | --- |
 | `studio.py` | Geometría, materiales, luces y cámara comunes |
 | `iphone.py`, `ipad.py`, `watch.py`, `computers.py` | Un modelo por dispositivo |
-| `weave.py` | Trama de la correa de nylon |
+| `weave.py`, `dial.js` | Trama de la correa de nylon y cristal del reloj |
 | `wallpapers.py`, `screens.js` | Fondos y contenido de las pantallas |
 | `waves.py` | Fondo de la app, en claro y en oscuro |
 | `assets.py` | Recorte y catálogo de recursos |
 
 Para cambiar un color basta con editar su `material(…)`. Por ejemplo, el titanio del iPhone está en `iphone.py` y el nylon de la correa, en `watch.py`.
 
-El texto de las pantallas usa la fuente [Inter](https://rsms.me/inter/), con licencia SIL Open Font License.
+Las pantallas usan las fuentes Inter, Outfit y Michroma, las tres con licencia SIL Open Font License. Los nombres y logotipos de los productos son de sus fabricantes.
