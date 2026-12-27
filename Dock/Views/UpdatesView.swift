@@ -61,7 +61,7 @@ private struct UpdateRow: View {
     let device: Device
 
     var body: some View {
-        HStack(spacing: 14) {
+        AdaptiveRow {
             DeviceIcon(symbolName: device.symbolName, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name)
