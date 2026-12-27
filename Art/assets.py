@@ -25,7 +25,8 @@ for src, name in (
     ("raspberry", "RaspberryPi"),
     ("bulb-on", "BulbOn"),
     ("bulb-off", "BulbOff"),
-    ("air", "AirConditioner"),
+    ("air-on", "AirConditionerOn"),
+    ("air-off", "AirConditionerOff"),
     ("chime", "Chime"),
 ):
     im = Image.open(f"{SRC}/final/{src}.png").convert("RGBA")
