@@ -86,7 +86,10 @@ final class StubWatchService: WatchBluetoothService {
     private(set) var connected: [UUID] = []
     private(set) var disconnected: [UUID] = []
 
-    func connection(to id: UUID) -> WatchConnection { connected.contains(id) ? .connected : .disconnected }
+    /// Si se indica, es lo que contesta para cualquier reloj.
+    var state: WatchConnection?
+
+    func connection(to id: UUID) -> WatchConnection { state ?? (connected.contains(id) ? .connected : .disconnected) }
     func startScan(includingAll: Bool) { isScanning = true }
     func stopScan() { isScanning = false }
     func connect(to id: UUID) { connected.append(id) }

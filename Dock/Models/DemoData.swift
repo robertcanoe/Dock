@@ -126,8 +126,10 @@ enum DemoData {
             ],
             lastOnline: now
         )
+        // Desconectado, para ver también ese caso.
         let doorbell = SmartHomeState(
-            tuyaID: "demo-timbre", category: "wxml", kind: .doorbell, isOnline: true, lastOnline: now
+            tuyaID: "demo-timbre", category: "wxml", kind: .doorbell, isOnline: false,
+            lastOnline: now.addingTimeInterval(-95 * minute)
         )
         return [("Luz Habitación", light), ("Aire Salón", airConditioner), ("Timbre Cancela", doorbell)]
             .enumerated()

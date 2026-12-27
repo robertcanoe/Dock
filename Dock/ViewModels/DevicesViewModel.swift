@@ -57,14 +57,23 @@ final class DevicesViewModel {
         devices.first { $0.id == id }
     }
 
-    /// Si el dispositivo está al alcance, o `nil` si Dock no tiene forma de saberlo.
+    /// Si el dispositivo está conectado, o `nil` si Dock no lo sabe.
     func isOnline(_ device: Device) -> Bool? {
         switch device.type {
         case .iPhone: true
         case .iPad: nil
-        case .corosWatch: device.coros?.watch.map { services.watch.connection(to: $0.id) == .connected }
+        case .corosWatch: device.coros?.watch.flatMap { isConnected($0) }
         case .computer: device.host?.status?.isOnline
         case .smartHome: device.home?.isOnline
+        }
+    }
+
+    /// Mientras el reloj se está conectando, o con el Bluetooth apagado, todavía no se sabe.
+    private func isConnected(_ watch: CorosConfiguration.LinkedWatch) -> Bool? {
+        switch services.watch.connection(to: watch.id) {
+        case .connected: true
+        case .outOfRange, .failed: false
+        case .connecting, .disconnected: nil
         }
     }
 

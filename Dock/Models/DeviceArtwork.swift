@@ -15,7 +15,8 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case bulbOff = "Artwork/BulbOff"
     case airConditionerOn = "Artwork/AirConditionerOn"
     case airConditionerOff = "Artwork/AirConditionerOff"
-    case chime = "Artwork/Chime"
+    case chimeOn = "Artwork/ChimeOn"
+    case chimeOff = "Artwork/ChimeOff"
 
     /// Nombre en el catálogo de recursos.
     var assetName: String { rawValue }
@@ -28,7 +29,7 @@ extension Device {
         case .iPad: isMini ? .iPadMini : .iPad
         case .corosWatch: .corosWatch
         case .computer: host?.kind.artwork ?? .laptop
-        case .smartHome: home?.artwork ?? .chime
+        case .smartHome: home?.artwork ?? .chimeOff
         }
     }
 
@@ -44,7 +45,7 @@ extension SmartHomeState {
         return switch kind {
         case .light: isWorking ? .bulbOn : .bulbOff
         case .airConditioner: isWorking ? .airConditionerOn : .airConditionerOff
-        case .doorbell, .other: .chime
+        case .doorbell, .other: isOnline ? .chimeOn : .chimeOff
         }
     }
 }

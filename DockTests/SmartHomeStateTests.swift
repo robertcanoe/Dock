@@ -155,6 +155,21 @@ struct SmartHomeStateTests {
         #expect(device(.airConditioner, values: ["temp_set": .number(21)]).targetTemperature == 21)
     }
 
+    // MARK: Imagen
+
+    @Test func theImageShowsWhetherItIsOnOrConnected() {
+        #expect(whiteLight.artwork == .bulbOn)
+        #expect(whiteLight.applying(["switch_led": .bool(false)]).artwork == .bulbOff)
+        #expect(airConditioner.artwork == .airConditionerOn)
+        var doorbell = device(.doorbell, values: [:])
+        #expect(doorbell.artwork == .chimeOn)
+        doorbell.isOnline = false
+        #expect(doorbell.artwork == .chimeOff)
+        var light = whiteLight
+        light.isOnline = false
+        #expect(light.artwork == .bulbOff)
+    }
+
     // MARK: Otros
 
     @Test func doorbellHasNothingToSwitch() {

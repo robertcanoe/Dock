@@ -11,6 +11,7 @@ enum DockTheme {
     static let danger = Color(light: 0xC23B3B, dark: 0xFF8A8A)
     /// Punto de estado: más vivo que `success`, porque no lleva texto.
     static let online = Color(light: 0x1DB877, dark: 0x4FE3A5)
+    static let offline = Color(light: 0xE5383B, dark: 0xFF5C5C)
     /// Luz encendida.
     static let lamp = Color(light: 0xC98500, dark: 0xFFD166)
 

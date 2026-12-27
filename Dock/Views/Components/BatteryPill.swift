@@ -12,29 +12,25 @@ struct BatteryReading: View {
     }
 }
 
-/// Batería en la esquina de una tarjeta. Va en columna para caber junto a la imagen sin taparla.
-struct BatteryCorner: View {
+/// Batería en una línea, para lo alto de una tarjeta. Si la lectura ya no es reciente, dice de cuándo es.
+struct BatteryLabel: View {
     let battery: BatteryInfo
 
-    @ScaledMetric(relativeTo: .caption2) private var width: CGFloat = 31
-
     var body: some View {
-        VStack(alignment: .trailing, spacing: 1) {
-            VStack(alignment: .trailing, spacing: 1) {
+        HStack(spacing: 6) {
+            BatteryAge(battery: battery)
+            HStack(spacing: 3) {
                 Image(systemName: battery.symbolName)
-                    .font(.footnote)
                     .symbolRenderingMode(.hierarchical)
                 Text(battery.percentage)
-                    .font(.caption2.weight(.semibold))
                     .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: width, alignment: .trailing)
             }
+            .font(.caption.weight(.semibold))
             .foregroundStyle(battery.tint)
             .batteryAccessibility(battery)
-            BatteryAge(battery: battery)
         }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 
@@ -104,7 +100,7 @@ extension BatteryInfo {
         ForEach(batteries, id: \.self) { battery in
             HStack(spacing: 30) {
                 BatteryReading(battery: battery)
-                BatteryCorner(battery: battery)
+                BatteryLabel(battery: battery)
             }
         }
     }

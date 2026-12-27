@@ -29,7 +29,7 @@ Datos del modo demo, en un iPhone 17 Pro.
 
 La app tiene tres secciones en una barra flotante, más la búsqueda:
 
-- **Library**: tus dispositivos en cuadrícula o lista, todos juntos o separados en **Personal** y **Casa**. El punto de cada tarjeta es verde si el dispositivo está conectado y gris si no; el iPad no lo lleva porque Dock no puede saberlo. Al tocar una tarjeta se abre su ficha.
+- **Library**: tus dispositivos en cuadrícula o lista, todos juntos o separados en **Personal** y **Casa**. El punto de cada tarjeta es verde si el dispositivo está conectado y rojo si no; el iPad no lo lleva porque Dock no puede saberlo. Al tocar una tarjeta se abre su ficha.
 - **Nearby**: relojes por Bluetooth y equipos que se anuncian en la red local.
 - **Updates**: qué tienes pendiente de actualizar.
 
@@ -96,6 +96,8 @@ Dock usa una clave personal de Tuya, la empresa que hay detrás de Smart Life. E
 4. En Dock, abre **Ajustes → Smart Life**, pégala y pulsa **Conectar**.
 
 Tus aparatos aparecen en **Library → Casa**. Las luces y los aires se encienden desde su ficha o con los tres puntos de su tarjeta. Si más adelante añades otro en Smart Life, pulsa **Sincronizar dispositivos**. Trata la clave como una contraseña: con ella se pueden manejar tus aparatos.
+
+Si un aparato deja de comunicar con el wifi, el punto de su tarjeta se pone rojo. Dock no manda una notificación: para eso, activa en la app de Smart Life la opción de avisar sin conexión (*Offline Notification*), en los ajustes de cada aparato que la tenga.
 
 Si uno sale con los controles equivocados, cambia **Qué es** en **Editar**. Y si falta algo, **Copiar diagnóstico** dice qué admite cada aparato, sin incluir la clave.
 
@@ -165,7 +167,7 @@ La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas
 - Los ordenadores que añadas.
 - La nube de Tuya, si conectas Smart Life: en España, `openapi.tuyaeu.com` u `openapi-weaz.tuyaeu.com`.
 
-La clave de Tuya se guarda en el llavero del iPhone. No sale de él salvo para identificarte ante Tuya, ni entra en las copias de seguridad.
+La clave de Tuya se guarda en el llavero del iPhone. No sale de él salvo para identificarte ante Tuya, ni entra en las copias de seguridad. Se conserva al actualizar Dock mientras lo firmes con el mismo Apple ID.
 
 ## Límites conocidos
 
