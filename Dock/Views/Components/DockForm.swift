@@ -10,7 +10,7 @@ struct DockForm<Content: View>: View {
                 .listRowBackground(GlassRowBackground())
         }
         .scrollContentBackground(.hidden)
-        .background { DockBackground() }
+        .background { DockBackground(isDimmed: true) }
     }
 }
 

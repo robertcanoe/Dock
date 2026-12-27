@@ -80,7 +80,7 @@ private struct IPadModelPicker: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background { DockBackground() }
+        .background { DockBackground(isDimmed: true) }
         .overlay {
             if families.isEmpty { ContentUnavailableView.search(text: query) }
         }
