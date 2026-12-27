@@ -302,8 +302,8 @@ extension SmartHomeState {
 }
 
 extension Double {
-    /// «22 °C» o «22,5 °C».
-    var degrees: String { "\(formatted(.number.precision(.fractionLength(0...1)))) °C" }
+    /// «22 °C» o «22,5 °C», sin que la unidad pueda quedarse sola en otra línea.
+    var degrees: String { "\(formatted(.number.precision(.fractionLength(0...1))))\u{00A0}°C" }
 }
 
 #Preview("Luz") {

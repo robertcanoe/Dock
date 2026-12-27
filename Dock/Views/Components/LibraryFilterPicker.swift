@@ -12,7 +12,8 @@ struct LibraryFilterPicker: View {
         }
         .padding(4)
         .glassControl(in: Capsule())
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        // Con letras más grandes no caben las tres opciones.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Filtro")
