@@ -23,7 +23,12 @@ for key in sorted(runtimes, key=version, reverse=True):
     phones = [device for device in runtimes[key] if device["name"].startswith("iPhone")]
     if not phones:
         continue
-    chosen = next((d for name in sys.argv[1:] for d in phones if d["name"] == name), phones[0])
+    chosen = next((d for name in sys.argv[1:] for d in phones if d["name"] == name), None)
+    if chosen is None:
+        if sys.argv[1:]:
+            print("Disponibles:", ", ".join(d["name"] for d in phones), file=sys.stderr)
+        # El iPhone plegable tiene dos pantallas y complica las capturas: solo si se pide.
+        chosen = next((d for d in phones if "Duo" not in d["name"]), phones[0])
     print(chosen["udid"])
     print(f"::notice::Simulador: {chosen['name']}, iOS {'.'.join(map(str, version(key)))}", file=sys.stderr)
     break
