@@ -14,6 +14,17 @@ struct IssueBanner: View {
     }
 }
 
+/// Aviso general de que faltan datos recientes por no haber internet.
+struct OfflineBanner: View {
+    @Environment(DevicesViewModel.self) private var model
+
+    var body: some View {
+        if model.isOffline {
+            IssueBanner(message: "Sin conexión a internet. Se muestran los últimos datos conocidos.")
+        }
+    }
+}
+
 #Preview {
     IssueBanner(message: "No hay conexión a internet.").padding()
 }

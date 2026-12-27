@@ -107,6 +107,16 @@ struct WatchLibraryTests {
         #expect(model.device(device.id)?.updateStatus == .available("3.2108.0"))
     }
 
+    @Test func returningToTheAppReadsTheBatteryAgain() async {
+        let device = Device(
+            type: .corosWatch, name: "Reloj", coros: CorosConfiguration(watch: .init(id: pace.id, name: pace.name))
+        )
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([device]), watch: watch))
+        await model.becomeActive()
+        await model.becomeActive(now: .now.addingTimeInterval(60))
+        #expect(watch.connected == [pace.id, pace.id])
+    }
+
     @Test func unlinkingOrRemovingDisconnects() throws {
         let model = DevicesViewModel(services: .stub(watch: watch))
         model.link(pace)

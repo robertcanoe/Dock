@@ -13,6 +13,7 @@ struct UpdatesView: View {
                         Task { await model.refreshAll() }
                     }
                 }
+                OfflineBanner()
                 section("Pendientes", devices: model.pendingUpdates)
                 section("Al día", devices: tracked.filter { $0.updateStatus == .upToDate })
                 section("Sin datos", devices: tracked.filter { $0.updateStatus == .unknown || $0.updateStatus == .notConfigured })

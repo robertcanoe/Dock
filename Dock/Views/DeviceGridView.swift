@@ -19,6 +19,7 @@ struct DeviceGridView: View {
         ScrollView {
             VStack(spacing: 22) {
                 header
+                OfflineBanner()
                 switch layout {
                 case .grid:
                     LazyVGrid(columns: columns, spacing: DockTheme.spacing) {

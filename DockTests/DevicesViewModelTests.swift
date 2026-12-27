@@ -89,6 +89,20 @@ struct DevicesViewModelTests {
         #expect(model.device(iPad.id)?.updateStatus == .available("27.3"))
     }
 
+    @Test func beingOfflineIsAnnouncedAndRetriedOnTheNextLaunch() async {
+        let http = StubHTTPClient(.failure(.offline))
+        let iPad = Device(type: .iPad, name: "iPad", modelIdentifier: "iPad14,5", installedVersion: "27.2")
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([iPad]), appleUpdates: AppleUpdateService(http: http)
+        ))
+        await model.becomeActive()
+        #expect(model.isOffline)
+        #expect(model.issues[iPad.id] == ServiceError.offline.localizedDescription)
+
+        await model.becomeActive()
+        #expect(http.requestedURLs.count == 2)
+    }
+
     // MARK: Ordenadores
 
     @Test func refreshRecordsWhetherTheComputerIsOnline() async {
@@ -126,7 +140,7 @@ struct DevicesViewModelTests {
     }
 
     @Test func returningToTheAppAlwaysChecksComputersButNotUpdates() async {
-        let http = StubHTTPClient(.failure(.offline))
+        let http = StubHTTPClient(.failure(.http(500)))
         let pc = Device(type: .computer, name: "PC", host: RemoteHost(localAddress: "pc.local"))
         let iPad = Device(type: .iPad, name: "iPad", modelIdentifier: "iPad14,5", installedVersion: "27.2")
         let model = DevicesViewModel(services: .stub(

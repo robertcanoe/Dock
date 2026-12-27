@@ -251,6 +251,7 @@ private struct QuickActionsSection: View {
 
     @Environment(DevicesViewModel.self) private var model
     @Environment(Navigator.self) private var navigator
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         DetailSection(title: "Acciones rápidas", systemImage: "bolt") {
@@ -272,7 +273,11 @@ private struct QuickActionsSection: View {
                     Task { await model.refresh(device.id) }
                 }
                 if device.type == .corosWatch {
-                    if let watch = device.coros?.watch {
+                    if model.watch.status == .unauthorized {
+                        QuickActionButton(title: "Permitir Bluetooth en Ajustes", systemImage: "hand.raised") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    } else if let watch = device.coros?.watch {
                         QuickActionButton(
                             title: "Reconectar reloj",
                             systemImage: "dot.radiowaves.left.and.right",

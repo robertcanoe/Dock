@@ -10,6 +10,8 @@ final class DevicesViewModel {
     private(set) var busy: Set<Device.ID> = []
     /// Último fallo de cada dispositivo, hasta que una comprobación sale bien.
     private(set) var issues: [Device.ID: String] = [:]
+    /// La última consulta ha fallado porque no hay internet: lo que se ve puede estar anticuado.
+    private(set) var isOffline = false
     private(set) var isDemo: Bool
     /// Fallo al leer o guardar la biblioteca; la vista lo muestra y lo descarta.
     var storageIssue: String?
@@ -116,11 +118,12 @@ final class DevicesViewModel {
 
     // MARK: - Comprobaciones
 
-    /// Al pasar a primer plano: la batería y los ordenadores, siempre; las actualizaciones, solo si
+    /// Al pasar a primer plano: las baterías y los ordenadores, siempre; las actualizaciones, solo si
     /// ha pasado un rato.
     func becomeActive(now: Date = .now) async {
-        syncLocalDevice()
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
+            syncLocalDevice()
+            for watch in devices.compactMap(\.coros?.watch) { services.watch.connect(to: watch.id) }
             await refresh(devices.filter { $0.type == .computer })
         } else {
             await refreshAll()
@@ -128,8 +131,9 @@ final class DevicesViewModel {
     }
 
     func refreshAll() async {
-        lastRefresh = .now
         await refresh(devices)
+        // Sin conexión no cuenta como comprobado: se reintenta la próxima vez que se abra la app.
+        lastRefresh = isOffline ? nil : .now
     }
 
     private func refresh(_ devices: [Device]) async {
@@ -188,12 +192,14 @@ final class DevicesViewModel {
             // Si han cambiado el modelo mientras tanto, la respuesta es de otro dispositivo.
             guard current.updateSource == source else { return await checkUpdate(id) }
             issues[id] = nil
+            isOffline = false
             edit(id) { device in
                 device.modelName = device.modelName ?? modelName
                 device.update = update
             }
         } catch {
             issues[id] = error.localizedDescription
+            isOffline = (error as? ServiceError) == .offline
         }
     }
 
@@ -232,6 +238,8 @@ final class DevicesViewModel {
     private func load() {
         busy = []
         issues = [:]
+        isOffline = false
+        lastRefresh = nil
         do {
             devices = try services.store.load() ?? Self.starterDevices
         } catch {
