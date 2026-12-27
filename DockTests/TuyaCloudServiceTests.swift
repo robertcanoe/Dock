@@ -14,9 +14,8 @@ struct TuyaCloudServiceTests {
         "properties": {"switch_led": true, "bright_value_v2": 1000, "work_mode": "white"}}}
     """#
     private static let climateDetail = #"""
-    {"success": true, "result": {"online": true, "properties": [
-        {"code": "switch", "value": false, "time": 1798390000000}, {"code": "temp_set", "value": 24, "time": 1798380000000}
-    ]}}
+    {"success": true, "result": {"device_id": "bf02", "online": true, "firmware_version": "1.0.0",
+        "firmware_update_available": true, "properties": {"switch": false, "temp_set": 24, "mode": "cold"}}}
     """#
     private static let model = #"""
     {"success": true, "result": {"model": "{\"services\":[{\"properties\":[{\"code\":\"temp_set\",\"accessMode\":\"rw\",\"typeSpec\":{\"type\":\"value\",\"min\":16,\"max\":31,\"scale\":0}},{\"code\":\"mode\",\"accessMode\":\"rw\",\"typeSpec\":{\"type\":\"enum\",\"range\":[\"cold\",\"hot\"]}},{\"code\":\"temp_current\",\"accessMode\":\"ro\",\"typeSpec\":{\"type\":\"value\"}}]}]}"}}
@@ -43,7 +42,9 @@ struct TuyaCloudServiceTests {
         #expect(climate.targetTemperature == 24)
         #expect(climate.temperatureLimits == 16...31)
         #expect(climate.climateModes == [.cool, .heat])
-        #expect(climate.lastActivity == Date(timeIntervalSince1970: 1_798_390_000))
+        #expect(climate.hasFirmwareUpdate)
+        #expect(climate.lastOnline != nil)
+        #expect(!devices[0].state.hasFirmwareUpdate)
         #expect(http.requests.allSatisfy { $0.headers["Authorization"] == "Bearer sk-EU123" })
         #expect(http.requests.allSatisfy { $0.url.host() == "openapi.tuyaeu.com" })
     }
@@ -71,6 +72,26 @@ struct TuyaCloudServiceTests {
         #expect(devices[0].state.isOn == true)
     }
 
+    @Test func aDeviceThatLeftTheAccountIsReported() async {
+        let http = StubHTTPClient(#"{"success": true, "result": null}"#)
+        let gone = SmartHomeState(tuyaID: "bf01", category: "dj", kind: .light, isOnline: true)
+        await #expect(throws: SmartHomeError.deviceNotFound) { try await service(http).refreshed(gone) }
+    }
+
+    /// Ejemplo de la documentación de Tuya: el brillo va de 10 a 1000 aunque su código no acabe en `_v2`.
+    @Test func theModelSaysTheLimitsOfEachProperty() throws {
+        let json = #"""
+        {"model": "{\"services\":[{\"properties\":[{\"code\":\"switch_led\",\"accessMode\":\"rw\",\"typeSpec\":{\"type\":\"bool\"}},{\"code\":\"bright_value\",\"accessMode\":\"rw\",\"typeSpec\":{\"type\":\"value\",\"min\":10,\"max\":1000,\"step\":1}}]}]}"}
+        """#
+        let model = try JSONDecoder().decode(TuyaValue.self, from: Data(json.utf8))
+        var light = SmartHomeState(tuyaID: "1", category: "dj", kind: .light, isOnline: true)
+        light.values = ["switch_led": .bool(true), "bright_value": .number(100)]
+        light.properties = TuyaCloudService.properties(inModel: model)
+        #expect(light.properties.map(\.code) == ["switch_led", "bright_value"])
+        #expect(light.settingBrightness(1) == ["bright_value": .number(1000)])
+        #expect(!light.supportsColor)
+    }
+
     @Test func commandsTravelAsTextInsideTheJSON() async throws {
         let http = StubHTTPClient(#"{"success": true, "result": true}"#)
         let device = SmartHomeState(tuyaID: "bf01", category: "dj", kind: .light, isOnline: true)
@@ -93,7 +114,7 @@ struct TuyaCloudServiceTests {
     @Test(arguments: [
         (#"{"success": false, "code": 1010, "msg": "token invalid"}"#, 200, SmartHomeError.rejectedKey),
         (#"{"success": false, "code": 40000901, "msg": "device not exist"}"#, 200, .deviceNotFound),
-        (#"{"success": false, "code": 2008, "msg": "command not support"}"#, 200, .refused(code: 2008, message: "command not support")),
+        (#"{"success": false, "code": 1108, "msg": "uri path invalid"}"#, 200, .refused(code: 1108, message: "uri path invalid")),
         ("", 401, .rejectedKey),
         ("Too many requests", 429, .tooManyRequests)
     ])

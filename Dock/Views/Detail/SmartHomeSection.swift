@@ -9,6 +9,9 @@ struct SmartHomeSection: View {
         if !home.isOnline {
             IssueBanner(message: "No responde. Comprueba que tiene corriente y que le llega el wifi.")
         }
+        if home.hasFirmwareUpdate {
+            IssueBanner(message: "Hay un firmware nuevo para este aparato. Se instala desde la app de Smart Life.")
+        }
         switch home.kind {
         case .light: LightSection(deviceID: deviceID, home: home)
         case .airConditioner: ClimateSection(deviceID: deviceID, home: home)
@@ -274,9 +277,9 @@ private struct ConnectionSection: View {
                     Text(home.isOnline ? "Online" : "Offline")
                 }
             }
-            LabeledContent("Última actividad") {
-                if let lastActivity = home.lastActivity {
-                    Text(lastActivity, format: .relative(presentation: .named))
+            LabeledContent(home.isOnline ? "Comprobado" : "Última vez online") {
+                if let lastOnline = home.lastOnline {
+                    Text(lastOnline, format: .relative(presentation: .named))
                 } else {
                     Text("Sin datos")
                 }
