@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Símbolo del dispositivo sobre un disco de cristal azulado.
+/// Símbolo sobre un disco de cristal azulado, para lo que no tiene imagen propia.
 struct DeviceIcon: View {
     let symbolName: String
     var size: CGFloat = 46

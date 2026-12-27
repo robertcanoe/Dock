@@ -1,18 +1,39 @@
 import SwiftUI
 
-/// Batería en una tarjeta: el indicador y, si la lectura ya no es reciente, cuándo se tomó.
+/// Batería en una fila: el indicador y, si la lectura ya no es reciente, cuándo se tomó.
 struct BatteryReading: View {
     let battery: BatteryInfo
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 3) {
             BatteryPill(battery: battery)
-            if battery.isOutdated() {
-                Text(battery.readAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.trailing, 4)
+            BatteryAge(battery: battery).padding(.trailing, 4)
+        }
+    }
+}
+
+/// Batería en la esquina de una tarjeta. Va en columna para caber junto a la imagen sin taparla.
+struct BatteryCorner: View {
+    let battery: BatteryInfo
+
+    @ScaledMetric(relativeTo: .caption2) private var width: CGFloat = 31
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 1) {
+                Image(systemName: battery.symbolName)
+                    .font(.footnote)
+                    .symbolRenderingMode(.hierarchical)
+                Text(battery.level, format: .percent)
+                    .font(.caption2.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: width, alignment: .leading)
             }
+            .foregroundStyle(battery.tint)
+            .batteryAccessibility(battery)
+            BatteryAge(battery: battery)
         }
     }
 }
@@ -34,9 +55,29 @@ struct BatteryPill: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 5)
         .background(battery.tint.opacity(0.14), in: Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Batería")
-        .accessibilityValue(battery.accessibilityDescription)
+        .batteryAccessibility(battery)
+    }
+}
+
+/// «hace 2 h», solo si la lectura ya no es reciente.
+private struct BatteryAge: View {
+    let battery: BatteryInfo
+
+    var body: some View {
+        if battery.isOutdated() {
+            Text(battery.readAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private extension View {
+    /// VoiceOver lee «Batería, 80 %, cargando» en vez del icono y el número por separado.
+    func batteryAccessibility(_ battery: BatteryInfo) -> some View {
+        accessibilityElement(children: .ignore)
+            .accessibilityLabel("Batería")
+            .accessibilityValue(battery.accessibilityDescription)
     }
 }
 
@@ -52,10 +93,18 @@ extension BatteryInfo {
 }
 
 #Preview {
-    VStack {
-        BatteryPill(battery: BatteryInfo(level: 82, state: .charging))
-        BatteryPill(battery: BatteryInfo(level: 64, state: .unplugged))
-        BatteryPill(battery: BatteryInfo(level: 12, state: .unplugged))
+    let batteries = [
+        BatteryInfo(level: 82, state: .charging),
+        BatteryInfo(level: 64, state: .unplugged),
+        BatteryInfo(level: 12, state: .unplugged, readAt: .now.addingTimeInterval(-7200))
+    ]
+    VStack(spacing: 16) {
+        ForEach(batteries, id: \.self) { battery in
+            HStack(spacing: 30) {
+                BatteryReading(battery: battery)
+                BatteryCorner(battery: battery)
+            }
+        }
     }
     .padding()
 }

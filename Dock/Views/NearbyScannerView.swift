@@ -84,7 +84,7 @@ private struct BluetoothSection: View {
             NoticeCard(
                 title: "Encuentra tu reloj",
                 message: "Dock lee la batería de tu COROS por Bluetooth. iOS te pedirá permiso para usarlo.",
-                systemImage: "watch.analog",
+                artwork: .corosWatch,
                 actionTitle: "Buscar relojes",
                 action: onScan
             )
@@ -168,7 +168,12 @@ private struct PeripheralRow: View {
 
     var body: some View {
         AdaptiveRow {
-            DeviceIcon(symbolName: peripheral.isCoros ? "watch.analog" : "dot.radiowaves.right", size: 44)
+            if peripheral.isCoros {
+                DeviceThumbnail(.corosWatch)
+            } else {
+                DeviceIcon(symbolName: "dot.radiowaves.right").frame(width: DeviceThumbnail.size.width)
+            }
+        } content: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(peripheral.name)
                     .font(.headline)
@@ -179,7 +184,7 @@ private struct PeripheralRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            Spacer(minLength: 0)
+        } trailing: {
             trailing
         }
         .glassCard(padding: 14)
@@ -239,7 +244,7 @@ private struct LocalNetworkSection: View {
             NoticeCard(
                 title: "Encuentra tus ordenadores",
                 message: "Dock busca equipos con acceso remoto en tu red. iOS te pedirá permiso para usarla.",
-                systemImage: "network",
+                artwork: .linuxPC,
                 actionTitle: "Buscar equipos",
                 action: onBrowse
             )
@@ -284,16 +289,17 @@ private struct NearbyHostRow: View {
 
     var body: some View {
         AdaptiveRow {
-            DeviceIcon(symbolName: "desktopcomputer", size: 44)
+            DeviceThumbnail(host.likelyKind.artwork)
+        } content: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(host.name)
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(services)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
+        } trailing: {
             Button("Añadir") {
                 Task { await add() }
             }
@@ -321,6 +327,7 @@ private struct NearbyHostRow: View {
 
         var device = Device.draft(.computer)
         device.name = host.name
+        device.host?.kind = host.likelyKind
         device.host?.localAddress = address
         device.host?.priority = .localFirst
         if !kinds.isEmpty { device.host?.services = kinds.map { RemoteService(kind: $0) } }

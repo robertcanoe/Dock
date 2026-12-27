@@ -28,6 +28,12 @@ struct PlatformTests {
         .deletingLastPathComponent()
         .appending(path: "Dock")
 
+    @Test func everyDeviceImageIsInTheCatalog() {
+        for artwork in DeviceArtwork.allCases {
+            #expect(UIImage(named: artwork.assetName) != nil, "Falta \(artwork.assetName)")
+        }
+    }
+
     @Test func infoPlistExplainsEveryPermission() throws {
         let info = try #require(Bundle.main.infoDictionary)
         for key in ["NSBluetoothAlwaysUsageDescription", "NSLocalNetworkUsageDescription"] {

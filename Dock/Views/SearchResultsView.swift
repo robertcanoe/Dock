@@ -12,7 +12,7 @@ struct SearchResultsView: View {
 
         ScrollView {
             LazyVStack(spacing: 10) {
-                ScreenHeader(title: "Buscar", subtitle: "Por nombre, modelo o tipo") {}
+                ScreenHeader(title: "Buscar") {}
                     .padding(.bottom, 12)
                 ForEach(results) { device in
                     Button {

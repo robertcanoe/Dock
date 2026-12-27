@@ -16,10 +16,9 @@ extension Device {
     func status(issue: String?) -> DeviceStatus {
         guard let updateStatus else { return connectivityStatus(issue: issue) }
         let detail: String? = switch updateStatus {
-        case .notConfigured: "Toca para completar"
-        case .unknown: issue ?? installedVersionTitle
-        case .upToDate: installedVersionTitle
-        case .available: nil
+        case .unknown: issue
+        case .upToDate: installedVersion
+        case .notConfigured, .available: nil
         }
         return DeviceStatus(
             title: updateStatus.title,
@@ -32,8 +31,7 @@ extension Device {
     private func connectivityStatus(issue: String?) -> DeviceStatus {
         guard let host, !host.endpoints.isEmpty else {
             return DeviceStatus(
-                title: "Sin configurar", detail: "Toca para completar",
-                symbolName: "slider.horizontal.3", tint: .secondary
+                title: "Sin configurar", symbolName: "slider.horizontal.3", tint: .secondary
             )
         }
         guard let status = host.status else {
@@ -44,7 +42,7 @@ extension Device {
         }
         return DeviceStatus(
             title: "En línea",
-            detail: [route.title, status.latencyTitle].compactMap { $0 }.joined(separator: " · "),
+            detail: status.latencyTitle ?? route.title,
             symbolName: "checkmark.circle.fill",
             tint: DockTheme.success
         )
@@ -74,29 +72,22 @@ extension UpdateStatus {
     }
 }
 
+/// Estado en una línea: icono de color, título y, si aporta algo, un dato breve.
 struct DeviceStatusLine: View {
     let status: DeviceStatus
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 5) {
             Image(systemName: status.symbolName)
-                .font(.body.weight(.semibold))
                 .foregroundStyle(status.tint)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(status.title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail = status.detail {
-                    Text(detail)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            Spacer(minLength: 0)
+            Text([status.title, status.detail].compactMap { $0 }.joined(separator: " · "))
+                .foregroundStyle(.primary.opacity(0.75))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .minimumScaleFactor(0.8)
         }
+        .font(.caption.weight(.medium))
         .accessibilityElement(children: .combine)
     }
 }

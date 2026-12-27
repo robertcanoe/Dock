@@ -2,7 +2,7 @@ name: Capturas
 
 on:
   push:
-    branches: ['feature/**']
+    branches: ['feature/**', 'claude/**']
     paths: ['Dock/**', '.github/workflows/screenshots.yml', '.github/scripts/**']
   workflow_dispatch:
 
@@ -15,9 +15,15 @@ concurrency:
 
 jobs:
   screenshots:
-    name: Capturas de la interfaz
+    name: Capturas · ${{ matrix.name }}
     runs-on: macos-26
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Claro, styles: light large-text }
+          - { name: Oscuro, styles: dark }
     steps:
       - uses: actions/checkout@v5
 
@@ -29,10 +35,11 @@ jobs:
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tee build.log
 
       - name: Capturar
-        run: .github/scripts/screenshots.sh build/DerivedData/Build/Products/Debug-iphonesimulator/Dock.app screenshots "iPhone 17 Pro"
+        run: .github/scripts/screenshots.sh build/DerivedData/Build/Products/Debug-iphonesimulator/Dock.app screenshots "${{ matrix.styles }}" "iPhone 17 Pro"
 
       # Copias reducidas en el registro, para revisar el diseño sin descargar el artefacto.
       - name: Vistas previas
+        if: always()
         run: |
           for image in screenshots/*.png; do
             sips -Z 1100 -s format jpeg -s formatOptions 60 "$image" --out preview.jpg > /dev/null
@@ -44,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: capturas
+          name: capturas-${{ matrix.name }}
           path: screenshots
           if-no-files-found: ignore
 

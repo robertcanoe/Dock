@@ -58,10 +58,27 @@ iOS pedirá estos permisos cuando hagan falta, nunca al arrancar:
 4. Conecta el iPhone, selecciónalo como destino y pulsa **⌘R**.
 5. Con un Apple ID gratuito, la primera vez confía en el certificado en **Ajustes → General → VPN y gestión de dispositivos**.
 
+## Instalación sin Mac
+
+Cada versión que llega a `main` se publica como [Dock.ipa](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa), sin firmar. En Linux o Windows, [iloader](https://github.com/nab138/iloader) la firma con tu Apple ID y la instala por cable. En Ubuntu:
+
+1. Instala el servicio que habla con el iPhone:
+
+   ```sh
+   sudo apt install usbmuxd
+   ```
+
+2. Descarga el `.deb` de iloader desde sus [versiones](https://github.com/nab138/iloader/releases) e instálalo. Usa solo su repositorio o [iloader.app](https://iloader.app): circulan copias en otras webs.
+3. Conecta el iPhone desbloqueado y acepta **Confiar en este ordenador**.
+4. En iloader, inicia sesión con tu Apple ID, elige el iPhone, importa `Dock.ipa` e instálala.
+5. En el iPhone, confía en el certificado en **Ajustes → General → VPN y gestión de dispositivos** y activa **Ajustes → Privacidad y seguridad → Modo de desarrollador**.
+
+Con un Apple ID gratuito la app deja de abrirse a los 7 días: repite el paso 4 y tus dispositivos guardados se conservan. iloader es una herramienta independiente que te pide tu Apple ID; si prefieres no usar el principal, crea otro solo para esto.
+
 ## Primeros pasos
 
 - **iPhone**: aparece solo, con su modelo, versión y batería.
-- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha.
+- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. La imagen cambia según sea un iPad mini u otro modelo. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha.
 - **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Después indica en su ficha el firmware instalado, que está en la app de COROS, en Perfil → tu reloj.
 - **Ordenadores**: pulsa **+** o añádelos desde `Nearby`. Para los accesos rápidos necesitas una app que abra enlaces `ssh://` o `vnc://`.
 
@@ -80,8 +97,9 @@ Dock/
 ├── Services/     Un protocolo por fuente de datos, con versión real y de demostración
 ├── ViewModels/   DevicesViewModel (biblioteca) y Navigator (pestaña y hoja abiertas)
 ├── Views/        Pantallas, componentes y tema
-└── Resources/    Icono y colores
+└── Resources/    Icono, imágenes de los dispositivos y fondo
 DockTests/        Tests unitarios (Swift Testing)
+Art/              Escenas 3D y código que generan las imágenes
 ```
 
 | Servicio | Qué hace |
@@ -95,6 +113,8 @@ DockTests/        Tests unitarios (Swift Testing)
 
 `DockServices` los agrupa. Las vistas y el view model solo conocen los protocolos, y por eso el modo demo y los tests pueden sustituirlos.
 
+Las imágenes de los dispositivos y el fondo son renders propios, no fotos de los fabricantes: un iPhone 16 Pro, un iPad mini, un iPad, un COROS PACE 3 con correa de nylon y varios ordenadores. En [`Art`](Art/README.md) está cómo se generan y cómo cambiar, por ejemplo, el color del iPhone.
+
 El proyecto usa carpetas sincronizadas de Xcode: un fichero nuevo dentro de `Dock/` o `DockTests/` entra en su target sin tocar `project.pbxproj`.
 
 ## Tests
@@ -106,7 +126,7 @@ xcodebuild test -project Dock.xcodeproj -scheme Dock \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Cada *push* ejecuta los tests en GitHub Actions con Xcode 26 y Xcode 27, y comprueba la compilación Release para iPhone.
+Cada *push* ejecuta los tests en GitHub Actions con Xcode 26 y Xcode 27, y comprueba la compilación Release para iPhone. En `main`, además, publica el `.ipa`.
 
 ## Datos y privacidad
 

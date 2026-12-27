@@ -39,8 +39,7 @@ struct DeviceGridView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: "Dock", subtitle: summary) {
-            HeaderButton(title: "Ajustes", systemImage: "gearshape") { navigator.sheet = .settings }
+        ScreenHeader(title: "Dock") {
             HeaderButton(title: "Refrescar todo", systemImage: "arrow.clockwise", isBusy: model.isRefreshing) {
                 Task { await model.refreshAll() }
             }
@@ -54,21 +53,13 @@ struct DeviceGridView: View {
         }
     }
 
-    private var summary: String {
-        let pending = model.pendingUpdates.count
-        return switch pending {
-        case 0: "Todo al día"
-        case 1: "1 actualización"
-        default: "\(pending) actualizaciones"
-        }
-    }
-
     /// Dos columnas en un iPhone normal y más si la pantalla es ancha; una sola con los tamaños de
     /// letra de accesibilidad.
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 280 : 135), spacing: DockTheme.spacing)]
     }
 
+    /// Un botón por dispositivo, que abre su ficha.
     private func items(@ViewBuilder label: @escaping (Device) -> some View) -> some View {
         ForEach(model.devices) { device in
             Button {
@@ -77,12 +68,11 @@ struct DeviceGridView: View {
                 label(device)
             }
             .buttonStyle(PressableStyle())
-            .contextMenu {
-                Button("Comprobar ahora", systemImage: "arrow.clockwise") {
-                    Task { await model.refresh(device.id) }
-                }
-                Button("Editar", systemImage: "pencil") { navigator.sheet = .edit(device.id) }
-            }
+            .contentShape(
+                .contextMenuPreview, RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous)
+            )
+            .contextMenu { DeviceMenuItems(device: device) }
+            .deviceMenu(for: device)
         }
     }
 }

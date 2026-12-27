@@ -63,15 +63,34 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Compilar sin firmar
+      - name: Compilar sin firmar y empaquetar
         run: |
           set -o pipefail
-          xcodebuild build \
-            -project Dock.xcodeproj -scheme Dock -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath "$DERIVED_DATA" \
-            CODE_SIGNING_ALLOWED=NO | tee build.log
+          .github/scripts/build-ipa.sh Dock.ipa ${{ github.run_number }} | tee build.log
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ipa
+          path: Dock.ipa
+          if-no-files-found: error
 
       - name: Anotar errores y avisos
         if: always()
         run: .github/scripts/annotate.sh build.log
+
+  # Cada cambio que llega a main y pasa los tests queda como versión descargable.
+  publish:
+    name: Publicar Dock.ipa
+    if: github.ref == 'refs/heads/main'
+    needs: [tests, device-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: gh run download "$GITHUB_RUN_ID" --name ipa
+      - run: .github/scripts/publish-ipa.sh Dock.ipa

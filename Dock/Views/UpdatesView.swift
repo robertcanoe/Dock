@@ -60,9 +60,12 @@ struct UpdatesView: View {
 private struct UpdateRow: View {
     let device: Device
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         AdaptiveRow {
-            DeviceIcon(symbolName: device.symbolName, size: 44)
+            DeviceThumbnail(device.artwork)
+        } content: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name)
                     .font(.headline)
@@ -70,6 +73,8 @@ private struct UpdateRow: View {
                 Text(versions)
                     .font(.subheadline)
                     .monospacedDigit()
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                    .minimumScaleFactor(0.8)
                     .foregroundStyle(device.hasPendingUpdate ? device.status.tint : .secondary)
                 if device.hasPendingUpdate, let releaseDate = device.update?.releaseDate {
                     Text("Publicada \(releaseDate, format: .relative(presentation: .named))")
@@ -77,7 +82,7 @@ private struct UpdateRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 0)
+        } trailing: {
             Image(systemName: device.status.symbolName)
                 .font(.title3)
                 .foregroundStyle(device.status.tint)

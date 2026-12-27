@@ -12,8 +12,8 @@ enum DemoData {
             id: id(1),
             type: .iPhone,
             name: "Mi iPhone",
-            modelName: "iPhone 15 Pro",
-            modelIdentifier: "iPhone16,1",
+            modelName: "iPhone 16 Pro",
+            modelIdentifier: "iPhone17,1",
             installedVersion: "27.3.1",
             battery: BatteryInfo(level: 80, state: .charging, readAt: now),
             update: UpdateInfo(
@@ -31,8 +31,8 @@ enum DemoData {
             id: id(2),
             type: .iPad,
             name: "Mi iPad",
-            modelName: "iPad Pro 12,9\" (6.ª gen.)",
-            modelIdentifier: "iPad14,5",
+            modelName: "iPad mini (A17 Pro)",
+            modelIdentifier: "iPad16,1",
             installedVersion: "27.2",
             update: UpdateInfo(
                 latestVersion: "27.3.1",
@@ -50,16 +50,16 @@ enum DemoData {
             type: .corosWatch,
             name: "COROS Watch",
             modelName: "COROS PACE 3",
-            installedVersion: "3.1808.0",
+            installedVersion: "3.2108.0",
             // El servicio de batería por Bluetooth da el nivel, pero no si el reloj está cargando.
             battery: BatteryInfo(level: 64, readAt: now.addingTimeInterval(-25 * minute)),
             update: UpdateInfo(
-                latestVersion: "3.1908.0",
+                latestVersion: "3.2208.0",
                 releaseDate: now.addingTimeInterval(-20 * day),
                 notesURL: CorosModel.pace3.releaseNotesURL,
                 highlights: [
-                    "Climb Alerts are now available for cycling modes.",
-                    "New power usage statistics in the battery widget."
+                    "Running Efficiency Score: more accurate results on each run.",
+                    "Voice Alerts: now available in German and Spanish."
                 ],
                 checkedAt: now.addingTimeInterval(-10 * minute)
             ),
@@ -86,9 +86,9 @@ enum DemoData {
             id: id(4),
             type: .computer,
             name: "PC Casa",
-            modelName: RemoteHost.Kind.windows.title,
+            modelName: RemoteHost.Kind.linux.title,
             host: RemoteHost(
-                kind: .windows,
+                kind: .linux,
                 tailscaleAddress: "pc-casa.ejemplo.ts.net",
                 localAddress: "pc-casa.local",
                 username: "ana",

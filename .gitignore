@@ -36,3 +36,7 @@ Signing.local.xcconfig
 .vscode/
 .idea/
 *.swp
+
+# Renders: entorno, texturas y resultados intermedios
+Art/build/
+__pycache__/

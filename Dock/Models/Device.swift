@@ -42,8 +42,6 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         self.host = host
     }
 
-    var symbolName: String { host?.kind.symbolName ?? type.symbolName }
-
     /// De dónde sale la última versión de este dispositivo, o `nil` si falta configurarlo.
     var updateSource: UpdateSource? {
         switch type {

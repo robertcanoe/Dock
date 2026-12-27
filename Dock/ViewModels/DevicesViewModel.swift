@@ -259,8 +259,8 @@ final class DevicesViewModel {
     private static var starterDevices: [Device] {
         [
             Device(type: .iPhone, name: "Mi iPhone"),
-            Device(type: .iPad, name: "Mi iPad"),
-            Device(type: .corosWatch, name: "COROS Watch")
+            Device(type: .iPad, name: "Mi iPad mini"),
+            Device(type: .corosWatch, name: "COROS PACE 3", coros: CorosConfiguration(model: .pace3))
         ]
     }
 

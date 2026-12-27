@@ -74,16 +74,20 @@ private struct DetailHeader: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            DeviceIcon(symbolName: device.symbolName, size: 96)
+            DeviceImage(device.artwork)
+                .frame(height: 190)
+                .padding(.bottom, 6)
             VStack(spacing: 3) {
                 Text(device.name)
                     .font(.title2.weight(.bold))
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                Text([device.modelName, device.modelIdentifier].compactMap { $0 }.joined(separator: " · "))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                if !model.isEmpty {
+                    Text(model)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             }
             Label(device.status.title, systemImage: device.status.symbolName)
                 .font(.footnote.weight(.semibold))
@@ -94,6 +98,14 @@ private struct DetailHeader: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
+    }
+
+    /// Modelo e identificador, salvo lo que ya diga el nombre.
+    private var model: String {
+        [device.modelName, device.modelIdentifier]
+            .compactMap { $0 }
+            .filter { $0 != device.name }
+            .joined(separator: " · ")
     }
 }
 
