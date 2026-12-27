@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// Paleta y medidas del diseño Liquid Glass de Dock.
+enum DockTheme {
+    static let cardRadius: CGFloat = 24
+    static let margin: CGFloat = 20
+    static let spacing: CGFloat = 14
+
+    static let success = Color(light: 0x14855A, dark: 0x5BE3B4)
+    static let warning = Color(light: 0xB45F06, dark: 0xFFC06B)
+    static let danger = Color(light: 0xC23B3B, dark: 0xFF8A8A)
+
+    /// Velo sobre el material: blanco en claro, azul marino en oscuro.
+    static let cardTint = Color(light: 0xFFFFFF, dark: 0x1B2F66, lightAlpha: 0.55, darkAlpha: 0.38)
+    static let shadow = Color(light: 0x2A5EA8, dark: 0x000000, lightAlpha: 0.16, darkAlpha: 0.38)
+
+    /// Borde fino que simula la luz sobre el canto del cristal.
+    static var edge: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(light: 0xFFFFFF, dark: 0xA9CBFF, lightAlpha: 0.95, darkAlpha: 0.42),
+                Color(light: 0xFFFFFF, dark: 0x7FA8FF, lightAlpha: 0.35, darkAlpha: 0.08)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
+extension Color {
+    /// Color que cambia entre modo claro y oscuro, a partir de valores `0xRRGGBB`.
+    init(light: UInt32, dark: UInt32, lightAlpha: Double = 1, darkAlpha: Double = 1) {
+        self.init(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(rgb: dark, alpha: darkAlpha)
+                : UIColor(rgb: light, alpha: lightAlpha)
+        })
+    }
+}
+
+private extension UIColor {
+    convenience init(rgb: UInt32, alpha: Double) {
+        self.init(
+            red: CGFloat((rgb >> 16) & 0xFF) / 255,
+            green: CGFloat((rgb >> 8) & 0xFF) / 255,
+            blue: CGFloat(rgb & 0xFF) / 255,
+            alpha: alpha
+        )
+    }
+}

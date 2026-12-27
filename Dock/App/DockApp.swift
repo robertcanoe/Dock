@@ -2,24 +2,21 @@ import SwiftUI
 
 @main
 struct DockApp: App {
+    @State private var model = DevicesViewModel(devices: DemoData.devices())
+    @State private var navigator = Navigator()
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
+
     var body: some Scene {
         WindowGroup {
-            DeviceListPlaceholder(devices: DemoData.devices())
-        }
-    }
-}
-
-/// Listado mínimo para verificar el proyecto; la interfaz definitiva llega en la fase 2.
-private struct DeviceListPlaceholder: View {
-    let devices: [Device]
-
-    var body: some View {
-        NavigationStack {
-            List(devices) { device in
-                Label(device.name, systemImage: device.type.symbolName)
-                    .badge(device.updateStatus?.title ?? "")
-            }
-            .navigationTitle("Dock")
+            MainTabView()
+                .environment(model)
+                .environment(navigator)
+                .preferredColorScheme(appearance.colorScheme)
+                .onAppear {
+                    #if DEBUG
+                    navigator.openLaunchScreen(devices: model.devices)
+                    #endif
+                }
         }
     }
 }

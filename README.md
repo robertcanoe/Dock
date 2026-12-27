@@ -82,7 +82,7 @@ Cada *push* compila la app y ejecuta los tests en GitHub Actions con Xcode 26 y 
 Cada fase se desarrolla en su rama y solo llega a `main` cuando compila y pasa los tests.
 
 - [x] `setup/repo-init`: proyecto, modelos y datos de demostración
-- [ ] `feature/ui-liquid-glass`: tema y pantallas
+- [x] `feature/ui-liquid-glass`: tema y pantallas
 - [ ] `feature/apple-devices`: iPhone e iPad
 - [ ] `feature/coros-ble-firmware`: batería y firmware COROS
 - [ ] `feature/remote-hosts`: ordenadores

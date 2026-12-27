@@ -33,19 +33,7 @@ jobs:
       - name: Elegir simulador de iPhone
         run: |
           xcodebuild -version
-          xcrun simctl list devices available --json | python3 -c '
-          import json, re, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          version = lambda key: tuple(map(int, re.findall(r"\d+", key.rsplit("iOS-", 1)[1])))
-          for key in sorted((k for k in runtimes if "iOS-" in k), key=version, reverse=True):
-              phones = [d for d in runtimes[key] if d["name"].startswith("iPhone")]
-              if phones:
-                  print("SIMULATOR_ID=" + phones[0]["udid"])
-                  print("::notice::Simulador:", phones[0]["name"], key.rsplit(".", 1)[1], file=sys.stderr)
-                  break
-          else:
-              sys.exit("No hay ningún simulador de iPhone disponible")
-          ' >> "$GITHUB_ENV"
+          echo "SIMULATOR_ID=$(.github/scripts/pick-simulator.py)" >> "$GITHUB_ENV"
 
       - name: Compilar
         run: |

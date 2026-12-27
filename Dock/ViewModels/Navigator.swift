@@ -1,0 +1,41 @@
+import Foundation
+import Observation
+
+enum DockTab: String, CaseIterable, Identifiable {
+    case library
+    case nearby
+    case updates
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .library: "Library"
+        case .nearby: "Nearby"
+        case .updates: "Updates"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .library: "square.grid.2x2.fill"
+        case .nearby: "dot.radiowaves.left.and.right"
+        case .updates: "arrow.down.circle.fill"
+        }
+    }
+}
+
+enum DockSheet: Identifiable, Hashable {
+    case detail(Device.ID)
+    case settings
+
+    var id: Self { self }
+}
+
+/// Pestaña visible y hoja modal abierta, compartidas por todas las pantallas.
+@MainActor
+@Observable
+final class Navigator {
+    var tab: DockTab = .library
+    var sheet: DockSheet?
+}
