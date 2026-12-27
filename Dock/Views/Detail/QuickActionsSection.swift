@@ -1,0 +1,133 @@
+import SwiftUI
+
+/// Acciones rápidas de cada tipo de dispositivo.
+struct QuickActionsSection: View {
+    let device: Device
+
+    @Environment(DevicesViewModel.self) private var model
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if let host = device.host {
+            section {
+                RemoteAccessButtons(host: host)
+                checkButton("Comprobar conexión")
+            }
+        } else if device.type == .corosWatch || device.updateSource != nil {
+            section {
+                if device.updateSource != nil { checkButton("Comprobar actualizaciones") }
+                if device.type == .corosWatch { watchAction }
+                markAsUpdatedButton
+            }
+        }
+    }
+
+    private func section(@ViewBuilder content: () -> some View) -> some View {
+        DetailSection(title: "Acciones rápidas", systemImage: "bolt", content: content)
+    }
+
+    private func checkButton(_ title: String) -> some View {
+        QuickActionButton(title: title, systemImage: "arrow.clockwise", isBusy: model.busy.contains(device.id)) {
+            Task { await model.refresh(device.id) }
+        }
+    }
+
+    @ViewBuilder
+    private var watchAction: some View {
+        if model.watch.status == .unauthorized {
+            QuickActionButton(title: "Permitir Bluetooth en Ajustes", systemImage: "hand.raised") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+        } else if let watch = device.coros?.watch {
+            QuickActionButton(
+                title: "Reconectar reloj",
+                systemImage: "dot.radiowaves.left.and.right",
+                isBusy: model.watch.connection(to: watch.id) == .connecting
+            ) {
+                model.watch.connect(to: watch.id)
+            }
+        } else {
+            QuickActionButton(title: "Buscar en Nearby", systemImage: "dot.radiowaves.left.and.right") {
+                navigator.sheet = nil
+                navigator.tab = .nearby
+            }
+        }
+    }
+
+    /// El iPhone informa solo de su versión; en los demás la apunta el usuario.
+    @ViewBuilder
+    private var markAsUpdatedButton: some View {
+        if device.type != .iPhone, case .available(let version) = device.updateStatus {
+            QuickActionButton(title: "Ya tengo la \(version)", systemImage: "checkmark") {
+                var updated = device
+                updated.installedVersion = version
+                model.save(updated)
+            }
+        }
+    }
+}
+
+/// Un botón por servicio que abre la app instalada para `ssh://`, `vnc://` o `http://`.
+private struct RemoteAccessButtons: View {
+    let host: RemoteHost
+
+    @Environment(\.openURL) private var openURL
+    @State private var unsupportedService: RemoteService.Kind?
+
+    var body: some View {
+        if !host.services.isEmpty {
+            HStack(spacing: 10) {
+                ForEach(host.services) { service in
+                    Button { open(service) } label: { label(for: service) }
+                        .buttonStyle(PressableStyle())
+                }
+            }
+            .alert(
+                "No hay ninguna app para \(unsupportedService?.title ?? "")",
+                isPresented: Binding { unsupportedService != nil } set: { if !$0 { unsupportedService = nil } }
+            ) {
+                Button("Aceptar") {}
+            } message: {
+                Text("Instala un cliente \(unsupportedService?.title ?? "") desde la App Store y vuelve a intentarlo.")
+            }
+        }
+    }
+
+    private func open(_ service: RemoteService) {
+        guard let url = host.url(for: service) else { return }
+        openURL(url) { accepted in
+            if !accepted { unsupportedService = service.kind }
+        }
+    }
+
+    private func label(for service: RemoteService) -> some View {
+        let state = host.status?.ports[service.port]
+
+        return VStack(spacing: 5) {
+            Image(systemName: service.kind.symbolName)
+                .font(.title3.weight(.semibold))
+                .frame(height: 24)
+            Text(service.kind.title)
+                .font(.subheadline.weight(.semibold))
+            Text(state?.title ?? "Puerto \(service.port)")
+                .font(.caption2)
+                .foregroundStyle(state == .open ? DockTheme.success : .secondary)
+        }
+        .foregroundStyle(.tint)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Color.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension HostStatus.PortState {
+    var title: String {
+        switch self {
+        case .open: "Disponible"
+        case .closed: "Cerrado"
+        case .noResponse: "Sin respuesta"
+        }
+    }
+}
