@@ -131,7 +131,7 @@ final class DevicesViewModel {
     func becomeActive(now: Date = .now) async {
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
             syncLocalDevice()
-            for watch in devices.compactMap(\.coros?.watch) { services.watch.connect(to: watch.id) }
+            for device in devices { readWatchBattery(of: device) }
             await refresh(devices.filter { $0.type == .computer })
         } else {
             await refreshAll()
@@ -169,11 +169,18 @@ final class DevicesViewModel {
         case .iPad:
             await checkUpdate(id)
         case .corosWatch:
-            if let watch = device.coros?.watch { services.watch.connect(to: watch.id) }
+            readWatchBattery(of: device)
             await checkUpdate(id)
         case .computer:
             await checkHost(id)
         }
+    }
+
+    /// Conecta con el reloj vinculado, salvo que eso hiciera que iOS pidiera permiso sin que el
+    /// usuario haya tocado nada, como al restaurar una copia en otro iPhone.
+    private func readWatchBattery(of device: Device) {
+        guard let watch = device.coros?.watch, !services.watch.wouldAskForPermission else { return }
+        services.watch.connect(to: watch.id)
     }
 
     private func checkHost(_ id: Device.ID) async {

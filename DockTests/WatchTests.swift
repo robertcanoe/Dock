@@ -117,6 +117,17 @@ struct WatchLibraryTests {
         #expect(watch.connected == [pace.id, pace.id])
     }
 
+    @Test func automaticChecksNeverTriggerThePermissionPrompt() async {
+        let device = Device(
+            type: .corosWatch, name: "Reloj", coros: CorosConfiguration(watch: .init(id: pace.id, name: pace.name))
+        )
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([device]), watch: watch))
+        watch.wouldAskForPermission = true
+        await model.becomeActive()
+        await model.becomeActive()
+        #expect(watch.connected.isEmpty)
+    }
+
     @Test func unlinkingOrRemovingDisconnects() throws {
         let model = DevicesViewModel(services: .stub(watch: watch))
         model.link(pace)
