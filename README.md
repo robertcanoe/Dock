@@ -58,6 +58,23 @@ iOS pedirá estos permisos cuando hagan falta, nunca al arrancar:
 4. Conecta el iPhone, selecciónalo como destino y pulsa **⌘R**.
 5. Con un Apple ID gratuito, la primera vez confía en el certificado en **Ajustes → General → VPN y gestión de dispositivos**.
 
+## Instalación sin Mac
+
+Cada versión que llega a `main` se publica como [Dock.ipa](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa), sin firmar. En Linux o Windows, [iloader](https://github.com/nab138/iloader) la firma con tu Apple ID y la instala por cable. En Ubuntu:
+
+1. Instala el servicio que habla con el iPhone:
+
+   ```sh
+   sudo apt install usbmuxd
+   ```
+
+2. Descarga el `.deb` de iloader desde sus [versiones](https://github.com/nab138/iloader/releases) e instálalo. Usa solo su repositorio o [iloader.app](https://iloader.app): circulan copias en otras webs.
+3. Conecta el iPhone desbloqueado y acepta **Confiar en este ordenador**.
+4. En iloader, inicia sesión con tu Apple ID, elige el iPhone, importa `Dock.ipa` e instálala.
+5. En el iPhone, confía en el certificado en **Ajustes → General → VPN y gestión de dispositivos** y activa **Ajustes → Privacidad y seguridad → Modo de desarrollador**.
+
+Con un Apple ID gratuito la app deja de abrirse a los 7 días: repite el paso 4 y tus dispositivos guardados se conservan. iloader es una herramienta independiente que te pide tu Apple ID; si prefieres no usar el principal, crea otro solo para esto.
+
 ## Primeros pasos
 
 - **iPhone**: aparece solo, con su modelo, versión y batería.
@@ -106,7 +123,7 @@ xcodebuild test -project Dock.xcodeproj -scheme Dock \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Cada *push* ejecuta los tests en GitHub Actions con Xcode 26 y Xcode 27, y comprueba la compilación Release para iPhone.
+Cada *push* ejecuta los tests en GitHub Actions con Xcode 26 y Xcode 27, y comprueba la compilación Release para iPhone. En `main`, además, publica el `.ipa`.
 
 ## Datos y privacidad
 
