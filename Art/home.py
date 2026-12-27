@@ -1,5 +1,6 @@
-"""Aparatos de casa: bombilla de color y aire acondicionado, encendidos y apagados, y receptor del timbre.
-Medidas en centímetros. Uso: home.py <bulb-on|bulb-off|air-on|air-off|chime> <alto> <muestras> <salida>"""
+"""Aparatos de casa: bombilla de color y aire acondicionado, encendidos y apagados, y receptor del timbre, con
+conexión y sin ella. Medidas en centímetros.
+Uso: home.py <bulb-on|bulb-off|air-on|air-off|chime-on|chime-off> <alto> <muestras> <salida>"""
 
 import sys
 from studio import *
@@ -103,7 +104,7 @@ elif kind.startswith("air"):
     area((75, 30, 10), 26, 16000, size_y=110)
     shoot(out, 92, 40, px, samples, center=(0, -9, 13.4), yaw=-17, pitch=-9, lens=150)
 
-elif kind == "chime":
+elif kind.startswith("chime"):
     R, T = 4.0, 2.5
     # Medio perfil de superelipse: canto redondeado de una pieza y frontal casi plano.
     turn = [math.radians(-90 + 180 * k / 90) for k in range(91)]
@@ -125,7 +126,7 @@ elif kind == "chime":
             h = slab(circle(0.075, 16), y - 0.004, y + 0.05, hole)
             h.location = (i * 0.30 + (0.15 if j else 0), 0, -1.75 - j * 0.27)
             parts.append(h)
-    led = slab(circle(0.10, 24), y - 0.01, y + 0.05, material("piloto", "#000000", emit="#41D98B", strength=1.3))
+    led = slab(circle(0.10, 24), y - 0.01, y + 0.05, material("piloto", "#000000", emit="#41D98B" if kind == "chime-on" else "#FF4A4A", strength=1.3))
     led.location.z = 1.9
     parts.append(led)
     group(parts, rot=(0, 0, 0))

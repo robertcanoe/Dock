@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// Punto verde si el dispositivo está al alcance y gris si no.
+/// Punto verde si el dispositivo está conectado y rojo si no.
 struct StatusDot: View {
     let isOnline: Bool
 
     var body: some View {
+        let color = isOnline ? DockTheme.online : DockTheme.offline
         Circle()
-            .fill(isOnline ? DockTheme.online : Color.secondary.opacity(0.6))
+            .fill(color)
             .frame(width: 9, height: 9)
-            .shadow(color: isOnline ? DockTheme.online.opacity(0.8) : .clear, radius: 3)
+            .shadow(color: color.opacity(0.8), radius: 3)
             .accessibilityElement()
             .accessibilityLabel(isOnline ? "Online" : "Offline")
     }

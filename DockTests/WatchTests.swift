@@ -164,6 +164,18 @@ struct WatchLibraryTests {
         #expect(model.devices[0].installedVersion == "3.0000.0")
     }
 
+    /// Al abrir la app el reloj tarda un momento en conectar: no puede salir en rojo mientras tanto.
+    @Test(arguments: [
+        (.connected, true), (.outOfRange, false), (.failed("No"), false), (.connecting, nil), (.disconnected, nil)
+    ] as [(WatchConnection, Bool?)])
+    func theWatchIsOnlyOfflineWhenItIsKnownToBe(connection: WatchConnection, isOnline: Bool?) {
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
+        watch.state = connection
+        #expect(model.isOnline(model.devices[0]) == isOnline)
+        #expect(model.isOnline(Device.draft(.corosWatch)) == nil)
+        #expect(model.isOnline(Device(type: .iPad, name: "iPad")) == nil)
+    }
+
     @Test func theNewVersionCanBeConfirmedWithATap() {
         let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
         model.markAsUpdated(model.devices[0].id)
