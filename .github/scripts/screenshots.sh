@@ -71,6 +71,9 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
   --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 xcrun simctl install "$device" "$app"
+# Sin esto, la primera vez que sale el teclado lo tapa un tutorial.
+xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+xcrun simctl spawn "$device" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
 
 for style in $styles; do
   screens="library list home nearby updates search settings add
