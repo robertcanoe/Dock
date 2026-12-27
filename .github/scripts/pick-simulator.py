@@ -8,11 +8,13 @@ import re
 import subprocess
 import sys
 
-listing = subprocess.run(
-    ["xcrun", "simctl", "list", "devices", "available", "--json"],
-    check=True, capture_output=True, text=True,
-).stdout
-runtimes = {key: devices for key, devices in json.loads(listing)["devices"].items() if "iOS-" in key}
+
+def simctl(*arguments):
+    return subprocess.run(["xcrun", "simctl", *arguments], check=True, capture_output=True, text=True).stdout
+
+
+listing = json.loads(simctl("list", "devices", "available", "--json"))["devices"]
+runtimes = {key: devices for key, devices in listing.items() if "iOS-" in key}
 
 
 def version(key):
@@ -27,8 +29,13 @@ for key in sorted(runtimes, key=version, reverse=True):
     if chosen is None:
         if sys.argv[1:]:
             print("Disponibles:", ", ".join(d["name"] for d in phones), file=sys.stderr)
-        # El iPhone plegable tiene dos pantallas y complica las capturas: solo si se pide.
-        chosen = next((d for d in phones if "Duo" not in d["name"]), phones[0])
+        # El iPhone plegable tiene dos pantallas y complica las pruebas: solo si se pide. Con algunos Xcode
+        # es el único que viene creado.
+        chosen = next((d for d in phones if "Duo" not in d["name"]), None)
+    if chosen is None:
+        name = "iPhone 16 Pro"
+        model = f"com.apple.CoreSimulator.SimDeviceType.{name.replace(' ', '-')}"
+        chosen = {"name": name, "udid": simctl("create", name, model, key).strip()}
     print(chosen["udid"])
     print(f"::notice::Simulador: {chosen['name']}, iOS {'.'.join(map(str, version(key)))}", file=sys.stderr)
     break
