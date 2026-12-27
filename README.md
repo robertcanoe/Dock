@@ -147,6 +147,7 @@ La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas
 
 ## Límites conocidos
 
+- La batería del iPhone puede salir aproximada, como «≈25 %»: desde iOS 17, el sistema se la da a las apps redondeada de 5 en 5. Dock intenta leer la exacta de un dato interno que Apple no documenta y que podría dejar de funcionar.
 - Con la app cerrada, iOS decide cuándo puede comprobar si hay versiones nuevas: un aviso puede llegar unas horas después.
 - Desde iOS 17, el sistema redondea la batería del iPhone a múltiplos de 5 para las apps.
 - El servicio de batería Bluetooth da el porcentaje, pero no indica si el reloj está cargando.

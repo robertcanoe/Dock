@@ -24,7 +24,7 @@ struct BatteryCorner: View {
                 Image(systemName: battery.symbolName)
                     .font(.footnote)
                     .symbolRenderingMode(.hierarchical)
-                Text(battery.level, format: .percent)
+                Text(battery.percentage)
                     .font(.caption2.weight(.semibold))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -46,7 +46,7 @@ struct BatteryPill: View {
         HStack(spacing: 4) {
             Image(systemName: battery.symbolName)
                 .symbolRenderingMode(.hierarchical)
-            Text(battery.level, format: .percent)
+            Text(battery.percentage)
                 .monospacedDigit()
         }
         .fixedSize()
@@ -88,7 +88,9 @@ extension BatteryInfo {
     }
 
     var accessibilityDescription: String {
-        [level.formatted(.percent), state.title].compactMap(\.self).joined(separator: ", ")
+        [(isRounded ? "Aproximadamente " : "") + level.formatted(.percent), state.title]
+            .compactMap(\.self)
+            .joined(separator: ", ")
     }
 }
 

@@ -62,6 +62,18 @@ struct PlatformTests {
         #expect(Set(info["NSBonjourServices"] as? [String] ?? []) == Set(BonjourBrowser.types.map(\.type)))
     }
 
+    @Test(arguments: [
+        (0b1000_0000_0000_0000_0000 | 27, 25, 27),  // el resto de los bits son indicadores
+        (22, 25, 22),                               // `UIDevice` todavía no se ha enterado
+        (100, 100, 100),
+        (0, 25, nil),                               // sin publicar
+        (80, 25, nil),
+        (255, 100, nil)
+    ] as [(UInt64, Int, Int?)])
+    func exactBatteryLevelHasToMatchTheRoundedOne(state: UInt64, rounded: Int, level: Int?) {
+        #expect(SystemBatteryLevel.level(state: state, near: rounded) == level)
+    }
+
     @MainActor
     @Test func localDeviceReportsItsModelAndVersion() {
         let snapshot = LocalDeviceService().snapshot()

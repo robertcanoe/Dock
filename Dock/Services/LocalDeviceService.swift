@@ -6,6 +6,7 @@ final class LocalDeviceService: NSObject, LocalDeviceProviding {
     var onBatteryChange: (() -> Void)?
 
     private let device = UIDevice.current
+    private lazy var systemLevel = SystemBatteryLevel { [weak self] in self?.onBatteryChange?() }
 
     override init() {
         super.init()
@@ -32,7 +33,10 @@ final class LocalDeviceService: NSObject, LocalDeviceProviding {
         case .unplugged: .unplugged
         default: .unknown
         }
-        return BatteryInfo(level: Int((device.batteryLevel * 100).rounded()), state: state)
+        let rounded = Int((device.batteryLevel * 100).rounded())
+        let exact = systemLevel.level(near: rounded)
+        // Con la carga completa no hay nada que redondear.
+        return BatteryInfo(level: exact ?? rounded, state: state, isRounded: exact == nil && state != .full)
     }
 
     @objc private func batteryDidChange() {
