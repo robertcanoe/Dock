@@ -15,6 +15,8 @@ final class DevicesViewModel {
     private(set) var isDemo: Bool
     /// Hay una clave de Smart Life guardada.
     private(set) var isSmartHomeConnected = false
+    /// Por qué ha fallado la última lectura de los aparatos de casa: lo que se ve puede estar anticuado.
+    private(set) var smartHomeIssue: String?
     /// Fallo al leer o guardar la biblioteca; la vista lo muestra y lo descarta.
     var storageIssue: String?
 
@@ -336,6 +338,7 @@ final class DevicesViewModel {
         let started = Date.now
         let listings = try await services.smartHome.devices(known: devices.compactMap(\.home))
         isSmartHomeConnected = true
+        smartHomeIssue = nil
         apply(listings, readSince: started)
         let known = Set(devices.compactMap(\.home?.tuyaID))
         for listing in listings where !known.contains(listing.state.tuyaID) {
@@ -350,6 +353,7 @@ final class DevicesViewModel {
     func disconnectSmartHome() throws {
         try services.secrets.save(nil, as: Self.smartHomeKey)
         isSmartHomeConnected = false
+        smartHomeIssue = nil
         for device in devices where device.type == .smartHome { remove(device.id) }
     }
 
@@ -426,7 +430,9 @@ final class DevicesViewModel {
         let started = Date.now
         do {
             apply(try await services.smartHome.devices(known: devices.compactMap(\.home)), readSince: started)
+            smartHomeIssue = nil
         } catch {
+            smartHomeIssue = error.localizedDescription
             for id in ids { issues[id] = error.localizedDescription }
         }
     }
@@ -480,6 +486,7 @@ final class DevicesViewModel {
         pendingCommands.values.forEach { $0.task?.cancel() }
         pendingCommands = [:]
         isSmartHomeConnected = services.secrets.read(Self.smartHomeKey) != nil
+        smartHomeIssue = nil
         do {
             devices = try services.store.load() ?? Self.starterDevices
         } catch {
