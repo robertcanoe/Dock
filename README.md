@@ -20,7 +20,7 @@ Datos del modo demo, en un iPhone 17 Pro.
 | Dispositivo | Batería | Actualizaciones | Extras |
 | --- | --- | --- | --- |
 | **iPhone** (el propio) | En directo, desde el sistema | iOS instalado frente al último firmado por Apple | Modelo exacto por identificador de hardware |
-| **iPad** | — | iPadOS que indiques frente al último firmado para ese modelo | Sin instalar nada en el iPad |
+| **iPad** | La que apunta un atajo en iCloud Drive | iPadOS que indiques frente al último firmado para ese modelo | Sin instalar nada en el iPad |
 | **Reloj COROS** | Por Bluetooth, con la última lectura y su hora | Firmware que indiques frente a las *Release Notes* oficiales | Vinculación desde `Nearby` |
 | **Mac, PC, Linux, Raspberry Pi** | — | — | Estado en línea, latencia, `ssh://`, `vnc://`, web y prioridad Tailscale o red local |
 
@@ -78,9 +78,21 @@ Con un Apple ID gratuito la app deja de abrirse a los 7 días: repite el paso 4 
 ## Primeros pasos
 
 - **iPhone**: aparece solo, con su modelo, versión y batería.
-- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. La imagen cambia según sea un iPad mini u otro modelo. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha.
+- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. La imagen cambia según sea un iPad mini u otro modelo. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha. Para ver su batería, sigue los pasos de [más abajo](#batería-del-ipad).
 - **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Después indica en su ficha el firmware instalado, que está en la app de COROS, en Perfil → tu reloj.
 - **Ordenadores**: pulsa **+** o añádelos desde `Nearby`. Para los accesos rápidos necesitas una app que abra enlaces `ssh://` o `vnc://`.
+
+### Batería del iPad
+
+iOS no deja que una app lea la batería de otro dispositivo, así que la apunta el propio iPad en un archivo de iCloud Drive. No hay que instalar nada en él ni queda nada en marcha: el atajo dura un instante y Dock solo lee el archivo cuando lo abres.
+
+1. En el iPad, abre **Atajos → Automatización** y pulsa **+**.
+2. Elige **App**, selecciona las que más uses y marca **Se abre** y **Ejecutar inmediatamente**.
+3. Crea una automatización en blanco con dos acciones: la que obtiene el **nivel de batería** y la que lo **añade a un archivo de texto**. Como nombre del archivo, escribe `dock-ipad.txt`.
+4. Abre una de esas apps para que se cree el archivo.
+5. En Dock, abre la ficha del iPad y pulsa **Configurar batería → Elegir archivo**. Está en iCloud Drive, en la carpeta **Atajos**.
+
+La lectura no es en directo: la tarjeta indica de cuándo es si tiene más de una hora.
 
 ### Modo demo
 
@@ -108,6 +120,7 @@ Art/              Escenas 3D y código que generan las imágenes
 | `AppleUpdateService` | Último firmware firmado de un modelo, según ipsw.me |
 | `CorosBLEService` | Servicio de batería `180F` / `2A19` con CoreBluetooth |
 | `CorosFirmwareService` | Lee las *Release Notes* oficiales y extrae versión, fecha y cambios |
+| `BatteryFileService` | Lee la batería que el iPad apunta en iCloud Drive |
 | `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |
 | `BonjourBrowser` | Equipos con acceso remoto en la red local |
 
