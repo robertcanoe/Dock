@@ -41,6 +41,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                SmartHomeSettings()
                 Section {
                     alertPermission
                 } header: {
