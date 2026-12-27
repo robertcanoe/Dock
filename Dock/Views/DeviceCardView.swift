@@ -133,6 +133,9 @@ struct DeviceMenuItems: View {
                 model.control(device.id) { $0.turning(on: !isOn) }
             }
         }
+        if let version = device.confirmableVersion {
+            Button("Ya tengo la \(version)", systemImage: "checkmark") { model.markAsUpdated(device.id) }
+        }
         Button("Comprobar ahora", systemImage: "arrow.clockwise") {
             Task { await model.refresh(device.id) }
         }

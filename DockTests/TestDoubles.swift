@@ -82,6 +82,7 @@ final class StubWatchService: WatchBluetoothService {
     var isScanning = false
     var nearby: [NearbyPeripheral] = []
     var onBatteryLevel: ((UUID, Int) -> Void)?
+    var onFirmwareVersion: ((UUID, String) -> Void)?
     private(set) var connected: [UUID] = []
     private(set) var disconnected: [UUID] = []
 

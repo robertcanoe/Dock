@@ -74,6 +74,8 @@ struct CorosConfiguration: Codable, Hashable, Sendable {
     /// Artículo escrito a mano. Tiene prioridad sobre el del modelo.
     var customNotesURL: String?
     var watch: LinkedWatch?
+    /// Firmware que ha dicho llevar el propio reloj por Bluetooth. `nil` si no lo publica.
+    var reportedVersion: String?
 
     var releaseNotesURL: URL? {
         guard let customNotesURL else { return model?.releaseNotesURL }

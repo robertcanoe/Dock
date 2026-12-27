@@ -3,15 +3,19 @@ import Observation
 
 /// Busca relojes cercanos y lee la batería de los vinculados con CoreBluetooth.
 ///
-/// Solo usa el servicio estándar de batería (`180F`) y su característica de nivel (`2A19`). El
-/// `CBCentralManager` no se crea hasta que hace falta, porque es lo que hace que iOS pida permiso.
+/// Solo usa dos servicios estándar: el de batería (`180F`) y, si el reloj lo tiene, el de información del
+/// dispositivo (`180A`), para saber qué firmware lleva. El `CBCentralManager` no se crea hasta que hace
+/// falta, porque es lo que hace que iOS pida permiso.
 @MainActor
 @Observable
 final class CorosBLEService: NSObject, WatchBluetoothService {
     private static let batteryService = CBUUID(string: "180F")
     private static let batteryLevel = CBUUID(string: "2A19")
     private static let deviceInformation = CBUUID(string: "180A")
+    private static let firmwareRevisions = [CBUUID(string: "2A26"), CBUUID(string: "2A28")]
     private static let heartRate = CBUUID(string: "180D")
+    /// Servicios que se leen de un reloj vinculado.
+    private static let readServices = [batteryService, deviceInformation]
 
     private(set) var status: BluetoothStatus = .idle
     private(set) var isScanning = false
@@ -19,6 +23,7 @@ final class CorosBLEService: NSObject, WatchBluetoothService {
     private var connections: [UUID: WatchConnection] = [:]
 
     @ObservationIgnored var onBatteryLevel: ((UUID, Int) -> Void)?
+    @ObservationIgnored var onFirmwareVersion: ((UUID, String) -> Void)?
     @ObservationIgnored private var central: CBCentralManager?
     /// CoreBluetooth no retiene los periféricos: hay que guardarlos mientras se usan.
     @ObservationIgnored private var peripherals: [UUID: CBPeripheral] = [:]
@@ -92,7 +97,7 @@ final class CorosBLEService: NSObject, WatchBluetoothService {
         peripheral.delegate = self
 
         if peripheral.state == .connected {
-            peripheral.discoverServices([Self.batteryService])
+            peripheral.discoverServices(Self.readServices)
             return
         }
         central.connect(peripheral)
@@ -174,7 +179,7 @@ extension CorosBLEService: @preconcurrency CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         peripheral.delegate = self
-        peripheral.discoverServices([Self.batteryService])
+        peripheral.discoverServices(Self.readServices)
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: (any Error)?) {
@@ -208,9 +213,17 @@ extension CorosBLEService: @preconcurrency CBPeripheralDelegate {
             return
         }
         peripheral.discoverCharacteristics([Self.batteryLevel], for: service)
+        // El firmware es un extra: si el reloj no lo publica, se indica en su ficha.
+        if let information = peripheral.services?.first(where: { $0.uuid == Self.deviceInformation }) {
+            peripheral.discoverCharacteristics(Self.firmwareRevisions, for: information)
+        }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: (any Error)?) {
+        guard service.uuid == Self.batteryService else {
+            for characteristic in service.characteristics ?? [] { peripheral.readValue(for: characteristic) }
+            return
+        }
         guard let level = service.characteristics?.first(where: { $0.uuid == Self.batteryLevel }) else {
             fail(peripheral, error?.localizedDescription ?? "Este dispositivo no publica su batería por Bluetooth.")
             return
@@ -220,6 +233,10 @@ extension CorosBLEService: @preconcurrency CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: (any Error)?) {
+        if Self.firmwareRevisions.contains(characteristic.uuid),
+           let version = FirmwareRevisionCharacteristic.version(from: characteristic.value) {
+            onFirmwareVersion?(peripheral.identifier, version)
+        }
         guard characteristic.uuid == Self.batteryLevel else { return }
         guard let level = BatteryLevelCharacteristic.level(from: characteristic.value) else {
             if let error { fail(peripheral, error.localizedDescription) }
@@ -230,6 +247,6 @@ extension CorosBLEService: @preconcurrency CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
-        peripheral.discoverServices([Self.batteryService])
+        peripheral.discoverServices(Self.readServices)
     }
 }

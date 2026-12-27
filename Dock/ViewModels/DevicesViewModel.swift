@@ -92,6 +92,9 @@ final class DevicesViewModel {
             let current = devices[index]
             let keepsWatch = device.coros?.watch == current.coros?.watch
             device.battery = keepsWatch ? current.battery : nil
+            // Lo que dice el reloj de sí mismo vale más que lo que estuviera escrito en el formulario.
+            device.coros?.reportedVersion = keepsWatch ? current.coros?.reportedVersion : nil
+            device.installedVersion = device.coros?.reportedVersion ?? device.installedVersion
             device.update = device.updateSource == current.updateSource ? current.update : nil
             // De un aparato de casa solo se edita qué es.
             if let kind = device.home?.kind {
@@ -108,6 +111,11 @@ final class DevicesViewModel {
         }
         issues[device.id] = nil
         persist()
+    }
+
+    /// Da por instalada la última versión publicada.
+    func markAsUpdated(_ id: Device.ID) {
+        edit(id) { $0.installedVersion = $0.confirmableVersion ?? $0.installedVersion }
     }
 
     func remove(_ id: Device.ID) {
@@ -299,6 +307,15 @@ final class DevicesViewModel {
         if let found = unprovenWatches.removeValue(forKey: peripheral) { addWatch(found) }
         guard let id = linkedDevice(for: peripheral)?.id else { return }
         edit(id) { $0.battery = BatteryInfo(level: level) }
+    }
+
+    /// Un reloj recién actualizado se vuelve a conectar y dice su versión nueva: la ficha se pone al día sola.
+    private func recordFirmware(_ version: String, from peripheral: UUID) {
+        guard let id = linkedDevice(for: peripheral)?.id else { return }
+        edit(id) { device in
+            device.coros?.reportedVersion = version
+            device.installedVersion = version
+        }
     }
 
     /// Copia al iPhone de la lista lo que el sistema dice de él ahora mismo.
@@ -496,6 +513,9 @@ final class DevicesViewModel {
         }
         services.local.onBatteryChange = { [weak self] in self?.syncLocalDevice() }
         services.watch.onBatteryLevel = { [weak self] peripheral, level in self?.recordBattery(level, from: peripheral) }
+        services.watch.onFirmwareVersion = { [weak self] peripheral, version in
+            self?.recordFirmware(version, from: peripheral)
+        }
         syncLocalDevice()
     }
 
