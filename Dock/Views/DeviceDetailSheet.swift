@@ -27,6 +27,9 @@ struct DeviceDetailSheet: View {
                         if device.type.softwareName != nil {
                             SoftwareSection(device: device)
                         }
+                        if let host = device.host {
+                            ConnectivitySection(deviceID: deviceID, host: host)
+                        }
                         QuickActionsSection(device: device)
                     }
                     .padding(.horizontal, DockTheme.margin)
@@ -71,7 +74,7 @@ private struct DetailHeader: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            DeviceIcon(symbolName: device.type.symbolName, size: 96)
+            DeviceIcon(symbolName: device.symbolName, size: 96)
             VStack(spacing: 3) {
                 Text(device.name)
                     .font(.title2.weight(.bold))
@@ -250,8 +253,17 @@ private struct QuickActionsSection: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if device.type.softwareName != nil {
-            DetailSection(title: "Acciones rápidas", systemImage: "bolt") {
+        DetailSection(title: "Acciones rápidas", systemImage: "bolt") {
+            if let host = device.host {
+                RemoteAccessButtons(host: host)
+                QuickActionButton(
+                    title: "Comprobar conexión",
+                    systemImage: "arrow.clockwise",
+                    isBusy: model.busy.contains(device.id)
+                ) {
+                    Task { await model.refresh(device.id) }
+                }
+            } else {
                 QuickActionButton(
                     title: "Comprobar actualizaciones",
                     systemImage: "arrow.clockwise",
@@ -284,6 +296,124 @@ private struct QuickActionsSection: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Rutas de un ordenador: cuál responde, con qué latencia y cuál se prueba primero.
+private struct ConnectivitySection: View {
+    let deviceID: Device.ID
+    let host: RemoteHost
+
+    @Environment(DevicesViewModel.self) private var model
+
+    var body: some View {
+        DetailSection(title: "Conexión", systemImage: "network") {
+            ForEach(host.endpoints) { row(for: $0, isInUse: host.status?.route == $0.route) }
+            if host.endpoints.count > 1 {
+                Picker("Prioridad", selection: priority) {
+                    ForEach(RemoteHost.Priority.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            if let checkedAt = host.status?.checkedAt {
+                Text("Comprobado \(checkedAt, format: .relative(presentation: .named))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func row(for endpoint: RemoteHost.Endpoint, isInUse: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: isInUse ? "checkmark.circle.fill" : "circle.dotted")
+                .foregroundStyle(isInUse ? DockTheme.success : .secondary)
+                .accessibilityLabel(isInUse ? "En uso" : "Sin usar")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(endpoint.route.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(endpoint.address)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+            if isInUse, let latency = host.status?.latencyTitle {
+                Text(latency)
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var priority: Binding<RemoteHost.Priority> {
+        Binding(get: { host.priority }, set: { priority in Task { await model.setPriority(priority, for: deviceID) } })
+    }
+}
+
+/// Un botón por servicio que abre la app instalada para `ssh://`, `vnc://` o `http://`.
+private struct RemoteAccessButtons: View {
+    let host: RemoteHost
+
+    @Environment(\.openURL) private var openURL
+    @State private var unsupportedService: RemoteService.Kind?
+
+    var body: some View {
+        if !host.services.isEmpty {
+            HStack(spacing: 10) {
+                ForEach(host.services) { service in
+                    Button { open(service) } label: { label(for: service) }
+                        .buttonStyle(PressableStyle())
+                }
+            }
+            .alert(
+                "No hay ninguna app para \(unsupportedService?.title ?? "")",
+                isPresented: Binding { unsupportedService != nil } set: { if !$0 { unsupportedService = nil } }
+            ) {
+                Button("Aceptar") {}
+            } message: {
+                Text("Instala un cliente \(unsupportedService?.title ?? "") desde la App Store y vuelve a intentarlo.")
+            }
+        }
+    }
+
+    private func open(_ service: RemoteService) {
+        guard let url = host.url(for: service) else { return }
+        openURL(url) { accepted in
+            if !accepted { unsupportedService = service.kind }
+        }
+    }
+
+    private func label(for service: RemoteService) -> some View {
+        let state = host.status?.ports[service.port]
+
+        return VStack(spacing: 5) {
+            Image(systemName: service.kind.symbolName)
+                .font(.title3.weight(.semibold))
+                .frame(height: 24)
+            Text(service.kind.title)
+                .font(.subheadline.weight(.semibold))
+            Text(state?.title ?? "Puerto \(service.port)")
+                .font(.caption2)
+                .foregroundStyle(state == .open ? DockTheme.success : .secondary)
+        }
+        .foregroundStyle(.tint)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Color.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension HostStatus.PortState {
+    var title: String {
+        switch self {
+        case .open: "Disponible"
+        case .closed: "Cerrado"
+        case .noResponse: "Sin respuesta"
         }
     }
 }

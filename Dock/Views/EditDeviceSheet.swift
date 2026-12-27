@@ -28,6 +28,7 @@ struct EditDeviceSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar", action: save)
+                        .disabled(draft.formIssue != nil)
                 }
             }
             .confirmationDialog(

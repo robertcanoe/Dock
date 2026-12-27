@@ -8,7 +8,7 @@ struct DeviceCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 4) {
-                DeviceIcon(symbolName: device.type.symbolName)
+                DeviceIcon(symbolName: device.symbolName)
                 Spacer(minLength: 0)
                 if let battery = device.battery {
                     BatteryReading(battery: battery)
@@ -41,7 +41,7 @@ struct DeviceRowView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            DeviceIcon(symbolName: device.type.symbolName, size: 44)
+            DeviceIcon(symbolName: device.symbolName, size: 44)
             VStack(alignment: .leading, spacing: 4) {
                 Text(device.name)
                     .font(.headline)
