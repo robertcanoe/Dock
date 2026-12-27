@@ -203,6 +203,8 @@ private struct PeripheralRow: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Vinculado")
             }
+        } else if connection == .connecting {
+            ProgressView()
         } else {
             Button("Vincular", action: onLink)
                 .font(.subheadline.weight(.semibold))
@@ -212,10 +214,8 @@ private struct PeripheralRow: View {
     }
 
     private var detail: String {
-        if let linkedDevice {
-            if case .failed(let message) = connection { return message }
-            return "Vinculado a «\(linkedDevice.name)»"
-        }
+        if case .failed(let message) = connection { return message }
+        if let linkedDevice { return "Vinculado a «\(linkedDevice.name)»" }
         var parts: [String] = []
         if peripheral.isConnectedToPhone { parts.append("Conectado al iPhone") }
         if peripheral.hasBatteryService { parts.append("Publica su batería") }

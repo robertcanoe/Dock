@@ -22,6 +22,8 @@ final class DevicesViewModel {
     private var services: DockServices
     @ObservationIgnored private let makeServices: @MainActor (_ isDemo: Bool) -> DockServices
     @ObservationIgnored private var lastRefresh: Date?
+    /// Lo que se ha querido vincular sin saber todavía si es un reloj.
+    @ObservationIgnored private var unprovenWatches: [UUID: NearbyPeripheral] = [:]
     /// Cuándo se cumplió la última orden de cada aparato: una lectura empezada antes ya no vale. Mientras
     /// la orden está en camino, no vale ninguna.
     @ObservationIgnored private var lastCommands: [Device.ID: Date] = [:]
@@ -113,10 +115,21 @@ final class DevicesViewModel {
         persist()
     }
 
-    /// Vincula un reloj encontrado en `Nearby` y empieza a leer su batería. Se lo queda el primer
-    /// COROS de la biblioteca que no tenga reloj; si no hay ninguno, se añade uno nuevo.
+    /// Vincula un reloj encontrado en `Nearby` y empieza a leer su batería.
+    ///
+    /// Si no es un COROS ni anuncia su batería, no se guarda hasta que llega la primera lectura: unos
+    /// auriculares o un iPad no la dan, y acabarían en la biblioteca como si fueran un reloj.
     func link(_ peripheral: NearbyPeripheral) {
-        defer { services.watch.connect(to: peripheral.id) }
+        if peripheral.isCoros || peripheral.hasBatteryService {
+            addWatch(peripheral)
+        } else {
+            unprovenWatches[peripheral.id] = peripheral
+        }
+        services.watch.connect(to: peripheral.id)
+    }
+
+    /// Se lo queda el primer COROS de la biblioteca que no tenga reloj; si no hay ninguno, se añade uno.
+    private func addWatch(_ peripheral: NearbyPeripheral) {
         guard linkedDevice(for: peripheral.id) == nil else { return }
 
         var device = devices.first { $0.type == .corosWatch && $0.coros?.watch == nil }
@@ -281,6 +294,7 @@ final class DevicesViewModel {
 
     /// Guarda la lectura con su hora: es lo que se enseña cuando el reloj no está al alcance.
     private func recordBattery(_ level: Int, from peripheral: UUID) {
+        if let found = unprovenWatches.removeValue(forKey: peripheral) { addWatch(found) }
         guard let id = linkedDevice(for: peripheral)?.id else { return }
         edit(id) { $0.battery = BatteryInfo(level: level) }
     }
@@ -459,6 +473,7 @@ final class DevicesViewModel {
         issues = [:]
         isOffline = false
         lastRefresh = nil
+        unprovenWatches = [:]
         lastCommands = [:]
         pendingCommands.values.forEach { $0.task?.cancel() }
         pendingCommands = [:]
