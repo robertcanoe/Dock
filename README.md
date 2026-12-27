@@ -82,6 +82,14 @@ Con un Apple ID gratuito la app deja de abrirse a los 7 días: repite el paso 4 
 - **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Después indica en su ficha el firmware instalado, que está en la app de COROS, en Perfil → tu reloj.
 - **Ordenadores**: pulsa **+** o añádelos desde `Nearby`. Para los accesos rápidos necesitas una app que abra enlaces `ssh://` o `vnc://`.
 
+### Avisos de actualizaciones
+
+En **Updates**, pulsa **Activar avisos**. Cuando salga una versión nueva de iOS, de iPadOS o del firmware del reloj, llega una notificación aunque Dock esté cerrada.
+
+Son notificaciones locales, sin servidor: iOS despierta la app unas pocas veces al día para que lo mire, y decide él cuándo según la batería y lo que la uses. Si la cierras deslizándola hacia arriba, deja de hacerlo hasta que vuelvas a abrirla.
+
+Para enterarte cuanto antes, en **Atajos → Automatización** crea una de **Hora del día** a las 19:05, con **Ejecutar inmediatamente** y la acción **Comprobar actualizaciones** de Dock. Apple suele publicar a las 19:00, hora peninsular española.
+
 ### Modo demo
 
 Muestra dispositivos ficticios para recorrer toda la interfaz sin red ni Bluetooth. Viene activado en el simulador y se cambia en **Ajustes → Modo demo**. Tu biblioteca real no se toca. También se puede forzar con el argumento de lanzamiento `-demoMode YES`.
@@ -108,6 +116,7 @@ Art/              Escenas 3D y código que generan las imágenes
 | `AppleUpdateService` | Último firmware firmado de un modelo, según ipsw.me |
 | `CorosBLEService` | Servicio de batería `180F` / `2A19` con CoreBluetooth |
 | `CorosFirmwareService` | Lee las *Release Notes* oficiales y extrae versión, fecha y cambios |
+| `UpdateAlertService` | Notificaciones locales y comprobaciones en segundo plano |
 | `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |
 | `BonjourBrowser` | Equipos con acceso remoto en la red local |
 
@@ -138,7 +147,8 @@ La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas
 
 ## Límites conocidos
 
-- Las comprobaciones se hacen con la app abierta. No hay avisos en segundo plano.
+- La batería del iPhone puede salir aproximada, como «≈25 %»: desde iOS 17, el sistema se la da a las apps redondeada de 5 en 5. Dock intenta leer la exacta de un dato interno que Apple no documenta y que podría dejar de funcionar.
+- Con la app cerrada, iOS decide cuándo puede comprobar si hay versiones nuevas: un aviso puede llegar unas horas después.
 - Desde iOS 17, el sistema redondea la batería del iPhone a múltiplos de 5 para las apps.
 - El servicio de batería Bluetooth da el porcentaje, pero no indica si el reloj está cargando.
 - El firmware de COROS sale del artículo oficial de cada reloj, que se lee con la API pública de su centro de ayuda porque la web rechaza a las apps. Si COROS la cierra o cambia el formato de las notas, la ficha lo indica y enlaza el artículo para verlo a mano.

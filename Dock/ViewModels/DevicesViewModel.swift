@@ -32,6 +32,8 @@ final class DevicesViewModel {
     var watch: any WatchBluetoothService { services.watch }
     /// Equipos que se anuncian en la red local.
     var localNetwork: any LocalNetworkBrowsing { services.localNetwork }
+    /// Notificaciones de versiones nuevas.
+    var alerts: any UpdateAlerting { services.alerts }
 
     // MARK: - Consulta
 
@@ -129,12 +131,26 @@ final class DevicesViewModel {
     /// Al pasar a primer plano: las baterías y los ordenadores, siempre; las actualizaciones, solo si
     /// ha pasado un rato.
     func becomeActive(now: Date = .now) async {
+        await services.alerts.refreshPermission()
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
             syncLocalDevice()
             for device in devices { readWatchBattery(of: device) }
             await refresh(devices.filter { $0.type == .computer })
         } else {
             await refreshAll()
+        }
+    }
+
+    /// Con la app cerrada solo se mira si han salido versiones nuevas: nada de Bluetooth ni de red local.
+    func checkForUpdatesInBackground() async {
+        await services.alerts.refreshPermission()
+        // Se pide ya la siguiente, por si iOS corta esta a medias.
+        services.alerts.scheduleNextCheck()
+        syncLocalDevice()
+        await withTaskGroup(of: Void.self) { group in
+            for device in devices {
+                group.addTask { await self.checkUpdate(device.id) }
+            }
         }
     }
 
@@ -216,6 +232,7 @@ final class DevicesViewModel {
                 device.modelName = device.modelName ?? latest.modelName
                 device.update = latest.update
             }
+            if let alert = device(id)?.alert(since: current.update) { await services.alerts.send(alert) }
         case .failure(let error):
             issues[id] = error.localizedDescription
             isOffline = (error as? ServiceError) == .offline

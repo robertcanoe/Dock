@@ -22,8 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Claro, styles: light large-text }
+          - { name: Claro, styles: light }
           - { name: Oscuro, styles: dark }
+          - { name: Letra grande, styles: large-text }
     steps:
       - uses: actions/checkout@v5
 

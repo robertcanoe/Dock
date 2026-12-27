@@ -5,8 +5,12 @@ struct DockApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
-    @State private var model = DevicesViewModel(isDemo: DemoMode.isEnabled, makeServices: DockServices.make)
+    @State private var model = DevicesViewModel.shared
     @State private var navigator = Navigator()
+
+    init() {
+        BackgroundCheck.register()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -28,8 +32,17 @@ struct DockApp: App {
                 #endif
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            guard phase == .active else { return }
-            Task { await model.becomeActive() }
+            switch phase {
+            case .active: Task { await model.becomeActive() }
+            case .background: model.alerts.scheduleNextCheck()
+            default: break
+            }
         }
     }
+}
+
+extension DevicesViewModel {
+    /// La biblioteca de la app: la misma para la interfaz, las comprobaciones en segundo plano y la
+    /// acción de Atajos, que se ejecuta sin interfaz.
+    static let shared = DevicesViewModel(isDemo: DemoMode.isEnabled, makeServices: DockServices.make)
 }

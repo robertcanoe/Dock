@@ -10,7 +10,8 @@ extension DockServices {
             corosFirmware: CorosFirmwareService(http: http),
             watch: CorosBLEService(),
             hosts: NetworkCheckService(prober: NWPortProber()),
-            localNetwork: BonjourBrowser()
+            localNetwork: BonjourBrowser(),
+            alerts: UpdateAlertService()
         )
     }
 

@@ -17,6 +17,22 @@ struct DeviceStoreTests {
         #expect(try store.load() == devices)
     }
 
+    /// Al actualizar la app no se puede perder la biblioteca de quien ya la usaba.
+    @Test func librariesFromTheFirstVersionStillOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let json = """
+        [{"id": "D00C0000-0000-0000-0000-000000000001", "type": "iPad", "name": "Mi iPad mini", "installedVersion": "27.2"},
+         {"id": "D00C0000-0000-0000-0000-000000000002", "type": "corosWatch", "name": "COROS PACE 3",
+          "battery": {"level": 94, "state": "unknown", "readAt": 820092000}}]
+        """
+        try FileManager.default.createDirectory(at: store.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.url)
+
+        let devices = try #require(try store.load())
+        #expect(devices.map(\.name) == ["Mi iPad mini", "COROS PACE 3"])
+        #expect(devices[1].battery?.level == 94)
+    }
+
     @Test func unreadableFileIsKeptAsBackup() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.save([])

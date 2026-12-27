@@ -34,14 +34,44 @@ struct PlatformTests {
         }
     }
 
+    /// iOS fija el color de la app la primera vez que algo lo consulta. Si ocurre demasiado pronto al
+    /// arrancar, se queda con el azul estándar.
+    @MainActor
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func controlsUseTheAccentColorOfTheApp(style: UIUserInterfaceStyle) throws {
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        func components(_ color: UIColor) -> [CGFloat] {
+            var (red, green, blue) = (CGFloat.zero, CGFloat.zero, CGFloat.zero)
+            color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: nil)
+            return [red, green, blue].map { ($0 * 255).rounded() }
+        }
+        let accent = try #require(UIColor(named: "AccentColor"))
+        #expect(components(.tintColor) == components(accent))
+    }
+
     @Test func infoPlistExplainsEveryPermission() throws {
         let info = try #require(Bundle.main.infoDictionary)
         for key in ["NSBluetoothAlwaysUsageDescription", "NSLocalNetworkUsageDescription"] {
             let text = try #require(info[key] as? String)
             #expect(text.count > 20)
         }
+        // Sin declararla, pedir una tarea en segundo plano cierra la app.
+        #expect(info["BGTaskSchedulerPermittedIdentifiers"] as? [String] == [UpdateSchedule.taskIdentifier])
+        #expect(info["UIBackgroundModes"] as? [String] == ["fetch"])
         // iOS no deja buscar un tipo de servicio que no esté declarado, y falla en silencio.
         #expect(Set(info["NSBonjourServices"] as? [String] ?? []) == Set(BonjourBrowser.types.map(\.type)))
+    }
+
+    @Test(arguments: [
+        (0b1000_0000_0000_0000_0000 | 27, 25, 27),  // el resto de los bits son indicadores
+        (22, 25, 22),                               // `UIDevice` todavía no se ha enterado
+        (100, 100, 100),
+        (0, 25, nil),                               // sin publicar
+        (80, 25, nil),
+        (255, 100, nil)
+    ] as [(UInt64, Int, Int?)])
+    func exactBatteryLevelHasToMatchTheRoundedOne(state: UInt64, rounded: Int, level: Int?) {
+        #expect(SystemBatteryLevel.level(state: state, near: rounded) == level)
     }
 
     @MainActor

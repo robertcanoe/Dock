@@ -54,6 +54,11 @@ struct ModelTests {
         #expect(try JSONDecoder().decode([Device].self, from: data) == devices)
     }
 
+    @Test func roundedBatteryLevelsAreMarked() {
+        #expect(BatteryInfo(level: 27).percentage == 27.formatted(.percent))
+        #expect(BatteryInfo(level: 25, isRounded: true).percentage == "≈" + 25.formatted(.percent))
+    }
+
     @Test func everyDeviceGetsItsOwnImage() {
         #expect(DemoData.devices().map(\.artwork) == [.iPhone, .iPadMini, .corosWatch, .linuxPC])
         #expect(Device(type: .iPad, name: "Mi iPad").artwork == .iPad)

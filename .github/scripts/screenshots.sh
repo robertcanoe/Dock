@@ -33,15 +33,17 @@ PY
 }
 
 # Repite la captura hasta que salen tres iguales seguidas: un simulador lento puede tardar en pintar la
-# app o en abrir una ficha. En la búsqueda parpadea el cursor, por eso hay un máximo de intentos.
+# app o en abrir una ficha. En la búsqueda parpadea el cursor, por eso hay un máximo de intentos. Los que
+# salen en blanco no cuentan durante el primer minuto y medio.
 snapshot() {
-  local file="$1" size current previous="" equal=1
-  for _ in {1..10}; do
-    sleep 2
+  local file="$1" size current previous="" equal=1 attempts=0 deadline=$((SECONDS + 90))
+  while [ "$attempts" -lt 12 ]; do
+    sleep 1
     xcrun simctl io "$device" screenshot "$file" 2> /dev/null
     read -r size current < <(fingerprint "$file")
     if [ "$current" = "$previous" ]; then equal=$((equal + 1)); else equal=1; fi
     previous="$current"
+    if [ "$size" -gt "$blank_size" ] || [ "$SECONDS" -ge "$deadline" ]; then attempts=$((attempts + 1)); fi
     if [ "$size" -gt "$blank_size" ] && [ "$equal" -ge 3 ]; then return; fi
   done
   if [ "$size" -le "$blank_size" ]; then

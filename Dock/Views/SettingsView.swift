@@ -29,6 +29,7 @@ enum Appearance: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @Environment(DevicesViewModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
     var body: some View {
@@ -39,6 +40,14 @@ struct SettingsView: View {
                         ForEach(Appearance.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                }
+                Section {
+                    alertPermission
+                } header: {
+                    Text("Avisos")
+                } footer: {
+                    Text("Dock te avisa cuando sale una versión nueva de iOS, de iPadOS o del firmware de tu reloj. "
+                        + "Con la app cerrada, iOS decide cuándo puede mirarlo y puede tardar unas horas.")
                 }
                 Section {
                     Toggle("Modo demo", isOn: demoMode)
@@ -60,6 +69,20 @@ struct SettingsView: View {
         }
         .preferredColorScheme(appearance.colorScheme)
         .presentationDragIndicator(.visible)
+    }
+
+    @ViewBuilder
+    private var alertPermission: some View {
+        switch model.alerts.permission {
+        case .granted:
+            LabeledContent("Actualizaciones nuevas", value: "Activados")
+        case .notDetermined:
+            Button("Activar avisos") { Task { await model.alerts.requestPermission() } }
+        case .denied:
+            Button("Permitir avisos en Ajustes") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            }
+        }
     }
 
     private var demoMode: Binding<Bool> {

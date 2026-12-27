@@ -103,6 +103,31 @@ struct DevicesViewModelTests {
         #expect(http.requestedURLs.count == 2)
     }
 
+    // MARK: Avisos
+
+    @Test func backgroundCheckAnnouncesANewVersionOnce() async {
+        var iPhone = Device(type: .iPhone, name: "Mi iPhone", modelIdentifier: "iPhone16,1", installedVersion: "27.2")
+        iPhone.update = UpdateInfo(latestVersion: "27.2")
+        let watch = Device(type: .corosWatch, name: "COROS PACE 3", coros: CorosConfiguration(
+            model: .pace3, watch: CorosConfiguration.LinkedWatch(id: UUID(), name: "COROS PACE 3 7F3A21")
+        ))
+        let bluetooth = StubWatchService()
+        let alerts = StubAlerts()
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([iPhone, watch]),
+            appleUpdates: StubAppleUpdates(versions: ["iPhone16,1": "27.3.1"]),
+            watch: bluetooth,
+            alerts: alerts
+        ))
+        await model.checkForUpdatesInBackground()
+        await model.checkForUpdatesInBackground()
+
+        #expect(alerts.sent.map(\.title) == ["iOS 27.3.1 disponible"])
+        #expect(alerts.scheduledChecks == 2)
+        // Con la app cerrada no se toca el Bluetooth.
+        #expect(bluetooth.connected.isEmpty)
+    }
+
     // MARK: Ordenadores
 
     @Test func refreshRecordsWhetherTheComputerIsOnline() async {

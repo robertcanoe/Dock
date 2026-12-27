@@ -10,7 +10,7 @@ struct BatterySection: View {
         DetailSection(title: "Batería", systemImage: device.battery?.symbolName ?? "battery.0percent") {
             if let battery = device.battery {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(battery.level, format: .percent)
+                    Text(battery.percentage)
                         .font(.system(size: 44, weight: .bold, design: .rounded))
                         .monospacedDigit()
                     Spacer()
@@ -24,6 +24,11 @@ struct BatterySection: View {
                 Text("Última lectura: \(battery.readAt, format: .relative(presentation: .named))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if battery.isRounded {
+                    Text("Es aproximada: iOS se la da a las apps redondeada de 5 en 5.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             if device.type == .corosWatch {
                 let link = model.linkDescription(for: device)
