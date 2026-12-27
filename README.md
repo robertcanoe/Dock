@@ -7,21 +7,27 @@ App nativa para iPhone, hecha en SwiftUI, que reúne en un solo panel la baterí
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138)
 ![Sin dependencias](https://img.shields.io/badge/dependencias-0-38B28A)
 
+## Capturas
+
+Datos del modo demo, en un iPhone 17 Pro.
+
+| Library | Ficha del reloj | Nearby | Library, oscuro |
+| --- | --- | --- | --- |
+| ![Cuadrícula de dispositivos](docs/capturas/library-light.jpg) | ![Ficha de un reloj COROS](docs/capturas/detail.corosWatch-light.jpg) | ![Escáner de relojes y equipos](docs/capturas/nearby-light.jpg) | ![Cuadrícula en modo oscuro](docs/capturas/library-dark.jpg) |
+
 ## Qué controla
 
 | Dispositivo | Batería | Actualizaciones | Extras |
 | --- | --- | --- | --- |
 | **iPhone** (el propio) | En directo, desde el sistema | iOS instalado frente al último firmado por Apple | Modelo exacto por identificador de hardware |
 | **iPad** | — | iPadOS que indiques frente al último firmado para ese modelo | Sin instalar nada en el iPad |
-| **Reloj COROS** | Por Bluetooth, con la última lectura guardada | Firmware que indiques frente a las *Release Notes* oficiales | Vinculación desde `Nearby` |
-| **Mac, PC, Linux, Raspberry** | — | — | Estado en línea, `ssh://`, `vnc://` y prioridad Tailscale o red local |
+| **Reloj COROS** | Por Bluetooth, con la última lectura y su hora | Firmware que indiques frente a las *Release Notes* oficiales | Vinculación desde `Nearby` |
+| **Mac, PC, Linux, Raspberry Pi** | — | — | Estado en línea, latencia, `ssh://`, `vnc://`, web y prioridad Tailscale o red local |
 
-## Interfaz
-
-Diseño *Liquid Glass* en azules: degradado de cielo, hielo y lavanda en modo claro; azul noche y marino en modo oscuro. Tres secciones en una barra flotante:
+La app tiene tres secciones en una barra flotante, más la búsqueda:
 
 - **Library**: tus dispositivos en cuadrícula o lista. Al tocar uno se abre su ficha.
-- **Nearby**: relojes por Bluetooth y equipos en la red local.
+- **Nearby**: relojes por Bluetooth y equipos que se anuncian en la red local.
 - **Updates**: qué tienes pendiente de actualizar.
 
 ## Requisitos
@@ -30,9 +36,12 @@ Diseño *Liquid Glass* en azules: degradado de cielo, hielo y lavanda en modo cl
 - Un iPhone con **iOS 17** o posterior.
 - Un Apple ID. El gratuito sirve, aunque la firma caduca a los 7 días y hay que volver a instalar.
 
-| Permiso | Cuándo se pide | Para qué |
+iOS pedirá estos permisos cuando hagan falta, nunca al arrancar:
+
+| Permiso | Cuándo | Para qué |
 | --- | --- | --- |
-| Bluetooth | Al abrir `Nearby` o reconectar el reloj | Leer la batería del COROS (servicio `180F`) |
+| Bluetooth | Al buscar relojes en `Nearby` | Leer la batería del COROS |
+| Red local | Al buscar equipos en `Nearby` o comprobar uno por su dirección local | Encontrar tus ordenadores y saber si están encendidos |
 
 ## Instalación en el iPhone
 
@@ -49,20 +58,42 @@ Diseño *Liquid Glass* en azules: degradado de cielo, hielo y lavanda en modo cl
 4. Conecta el iPhone, selecciónalo como destino y pulsa **⌘R**.
 5. Con un Apple ID gratuito, la primera vez confía en el certificado en **Ajustes → General → VPN y gestión de dispositivos**.
 
+## Primeros pasos
+
+- **iPhone**: aparece solo, con su modelo, versión y batería.
+- **iPad**: abre su ficha, pulsa **Configurar** y elige el modelo y la versión de iPadOS. Cuando lo actualices, pulsa **Ya tengo la…** en la ficha.
+- **COROS**: en `Nearby`, pulsa **Buscar relojes** y **Vincular**. Después indica en su ficha el firmware instalado, que está en la app de COROS, en Perfil → tu reloj.
+- **Ordenadores**: pulsa **+** o añádelos desde `Nearby`. Para los accesos rápidos necesitas una app que abra enlaces `ssh://` o `vnc://`.
+
+### Modo demo
+
+Muestra dispositivos ficticios para recorrer toda la interfaz sin red ni Bluetooth. Viene activado en el simulador y se cambia en **Ajustes → Modo demo**. Tu biblioteca real no se toca. También se puede forzar con el argumento de lanzamiento `-demoMode YES`.
+
 ## Arquitectura
 
-Swift 6 con comprobación estricta de concurrencia, SwiftUI, `@Observable` y `async/await`. Sin dependencias externas ni iCloud: todo se guarda en el iPhone.
+Swift 6 con comprobación estricta de concurrencia, SwiftUI, `@Observable` y `async/await`. Sin dependencias externas.
 
 ```text
 Dock/
-├── App/          Punto de entrada
-├── Models/       Device, DeviceType, BatteryInfo, UpdateInfo, SemanticVersion
-├── Services/     Acceso a UIDevice, CoreBluetooth, Network y las webs oficiales
-├── ViewModels/   DevicesViewModel
-├── Views/        Pantallas y componentes
+├── App/          Punto de entrada y modo demo
+├── Models/       Device, BatteryInfo, UpdateInfo, SemanticVersion, RemoteHost…
+├── Services/     Un protocolo por fuente de datos, con versión real y de demostración
+├── ViewModels/   DevicesViewModel (biblioteca) y Navigator (pestaña y hoja abiertas)
+├── Views/        Pantallas, componentes y tema
 └── Resources/    Icono y colores
 DockTests/        Tests unitarios (Swift Testing)
 ```
+
+| Servicio | Qué hace |
+| --- | --- |
+| `LocalDeviceService` | Batería, versión de iOS y `hw.machine` del propio iPhone |
+| `AppleUpdateService` | Último firmware firmado de un modelo, según ipsw.me |
+| `CorosBLEService` | Servicio de batería `180F` / `2A19` con CoreBluetooth |
+| `CorosFirmwareService` | Descarga las *Release Notes* y extrae versión, fecha y cambios |
+| `NetworkCheckService` | Conectividad por `NWConnection`, con respaldo entre rutas |
+| `BonjourBrowser` | Equipos con acceso remoto en la red local |
+
+`DockServices` los agrupa. Las vistas y el view model solo conocen los protocolos, y por eso el modo demo y los tests pueden sustituirlos.
 
 El proyecto usa carpetas sincronizadas de Xcode: un fichero nuevo dentro de `Dock/` o `DockTests/` entra en su target sin tocar `project.pbxproj`.
 
@@ -75,15 +106,31 @@ xcodebuild test -project Dock.xcodeproj -scheme Dock \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Cada *push* compila la app y ejecuta los tests en GitHub Actions con Xcode 26 y Xcode 27.
+Cada *push* ejecuta los tests en GitHub Actions con Xcode 26 y Xcode 27, y comprueba la compilación Release para iPhone.
+
+## Datos y privacidad
+
+La biblioteca se guarda en un JSON dentro de la app. No hay cuentas, analíticas ni iCloud. Dock solo se conecta a:
+
+- `api.ipsw.me`, con el identificador del modelo de iPhone o iPad.
+- `support.coros.com`, para leer el artículo de tu reloj.
+- Los ordenadores que añadas.
+
+## Límites conocidos
+
+- Las comprobaciones se hacen con la app abierta. No hay avisos en segundo plano.
+- Desde iOS 17, el sistema redondea la batería del iPhone a múltiplos de 5 para las apps.
+- El servicio de batería Bluetooth da el porcentaje, pero no indica si el reloj está cargando.
+- El firmware de COROS se lee de su web de soporte, que tiene protección antibots y puede rechazar la consulta. Si ocurre, o si cambia el formato de la página, la ficha lo indica y enlaza las notas para verlas a mano.
+- El VERTIX 4 necesita que pegues la dirección de su artículo; el formulario enlaza el índice de COROS para encontrarla.
 
 ## Flujo de trabajo
 
-Cada fase se desarrolla en su rama y solo llega a `main` cuando compila y pasa los tests.
+Cada fase se ha desarrollado en su rama y ha llegado a `main` tras compilar y pasar los tests:
 
 - [x] `setup/repo-init`: proyecto, modelos y datos de demostración
-- [ ] `feature/ui-liquid-glass`: tema y pantallas
-- [ ] `feature/apple-devices`: iPhone e iPad
-- [ ] `feature/coros-ble-firmware`: batería y firmware COROS
-- [ ] `feature/remote-hosts`: ordenadores
-- [ ] `feature/tests-polish`: errores, tests y documentación final
+- [x] `feature/ui-liquid-glass`: tema y pantallas
+- [x] `feature/apple-devices`: iPhone e iPad
+- [x] `feature/coros-ble-firmware`: batería y firmware COROS
+- [x] `feature/remote-hosts`: ordenadores
+- [x] `feature/tests-polish`: errores, tests y documentación final
