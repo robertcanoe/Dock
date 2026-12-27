@@ -16,7 +16,7 @@ concurrency:
 jobs:
   screenshots:
     name: Capturas de la interfaz
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -29,7 +29,7 @@ jobs:
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tee build.log
 
       - name: Capturar
-        run: .github/scripts/screenshots.sh build/DerivedData/Build/Products/Debug-iphonesimulator/Dock.app screenshots "iPhone 17 Pro" "iPhone 18 Pro"
+        run: .github/scripts/screenshots.sh build/DerivedData/Build/Products/Debug-iphonesimulator/Dock.app screenshots "iPhone 17 Pro"
 
       - uses: actions/upload-artifact@v4
         if: always()
