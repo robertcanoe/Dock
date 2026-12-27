@@ -14,6 +14,16 @@ struct UpdatesView: View {
                     }
                 }
                 OfflineBanner()
+                if model.alerts.permission == .notDetermined {
+                    NoticeCard(
+                        title: "Entérate cuando salga una nueva",
+                        message: "Dock te avisa aunque esté cerrada. Lo mira unas pocas veces al día, sin gastar apenas batería.",
+                        systemImage: "bell.badge",
+                        actionTitle: "Activar avisos"
+                    ) {
+                        Task { await model.alerts.requestPermission() }
+                    }
+                }
                 section("Pendientes", devices: model.pendingUpdates)
                 section("Al día", devices: tracked.filter { $0.updateStatus == .upToDate })
                 section("Sin datos", devices: tracked.filter { $0.updateStatus == .unknown || $0.updateStatus == .notConfigured })
