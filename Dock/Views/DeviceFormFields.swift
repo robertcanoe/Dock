@@ -76,7 +76,7 @@ private struct IPadModelPicker: View {
                 Section(family.name) {
                     ForEach(family.models) { row(for: $0) }
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                .listRowBackground(GlassRowBackground())
             }
         }
         .scrollContentBackground(.hidden)
@@ -183,7 +183,7 @@ private struct ComputerFields: View {
 
     var body: some View {
         Section("Equipo") {
-            Picker("Tipo", selection: host.kind) {
+            Picker("Sistema", selection: host.kind) {
                 ForEach(RemoteHost.Kind.allCases) { Text($0.title).tag($0) }
             }
             LabeledContent("Usuario") {

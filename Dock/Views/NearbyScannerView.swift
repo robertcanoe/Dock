@@ -173,6 +173,7 @@ private struct PeripheralRow: View {
                 Text(peripheral.name)
                     .font(.headline)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)

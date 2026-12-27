@@ -8,7 +8,7 @@ struct DeviceCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 4) {
-                DeviceIcon(symbolName: device.symbolName)
+                DeviceIcon(symbolName: device.symbolName, size: 54)
                 Spacer(minLength: 0)
                 if let battery = device.battery {
                     BatteryReading(battery: battery)
@@ -28,7 +28,7 @@ struct DeviceCardView: View {
             DeviceStatusLine(status: device.status(issue: issue))
                 .frame(minHeight: 32)
         }
-        .frame(maxWidth: .infinity, minHeight: 158, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 186, alignment: .leading)
         .glassCard()
         .contentShape(RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous))
     }
