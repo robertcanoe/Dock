@@ -47,10 +47,6 @@ jobs:
               sys.exit("No hay ningún simulador de iPhone disponible")
           ' >> "$GITHUB_ENV"
 
-      # Arrancar el simulador tarda minutos: se hace en paralelo a la compilación.
-      - name: Arrancar simulador
-        run: xcrun simctl boot "$SIMULATOR_ID"
-
       - name: Compilar
         run: |
           set -o pipefail
