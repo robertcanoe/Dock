@@ -88,6 +88,14 @@ struct SmartHomeStateTests {
         #expect(bulb.setting(LightColor(hue: 0, saturation: 1, brightness: 1))?["colour_data"] == .text("000003e803e8"))
     }
 
+    @Test func theBrightnessTakesALightOutOfItsScene() {
+        let scene = whiteLight.applying(["work_mode": .text("scene")])
+        #expect(whiteLight.isWhite)
+        #expect(!scene.isWhite)
+        #expect(scene.color == nil)
+        #expect(scene.settingBrightness(1) == ["work_mode": .text("white"), "bright_value_v2": .number(1000)])
+    }
+
     @Test func aLightThatIsOffTurnsOnWithTheOrder() {
         let off = whiteLight.applying(["switch_led": .bool(false)])
         #expect(off.turnedOn(off.settingBrightness(1)) == ["switch_led": .bool(true), "bright_value_v2": .number(1000)])
