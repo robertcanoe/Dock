@@ -3,14 +3,19 @@ import Testing
 import UIKit
 @testable import Dock
 
+/// Con los tamaños de accesibilidad, las tarjetas y las filas cambian de disposición.
+private let textSizes: [DynamicTypeSize] = [.large, .accessibility3]
+
 /// Monta cada pantalla con los datos de demostración. Un objeto de entorno que falte o un estado
 /// imposible hace fallar la prueba en vez de cerrar la app en manos del usuario.
 @MainActor
 struct ScreenTests {
-    private func render(_ view: some View, style: UIUserInterfaceStyle = .light) {
+    private func render(
+        _ view: some View, style: UIUserInterfaceStyle = .light, textSize: DynamicTypeSize = .large
+    ) {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         window.overrideUserInterfaceStyle = style
-        let controller = UIHostingController(rootView: view.dockPreview())
+        let controller = UIHostingController(rootView: view.dynamicTypeSize(textSize).dockPreview())
         window.rootViewController = controller
         window.isHidden = false
         window.layoutIfNeeded()
@@ -20,21 +25,21 @@ struct ScreenTests {
         window.isHidden = true
     }
 
-    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
-    func mainScreens(style: UIUserInterfaceStyle) {
-        render(MainTabView(), style: style)
-        render(NearbyScannerView(), style: style)
-        render(UpdatesView(), style: style)
-        render(SearchResultsView(query: "iP"), style: style)
-        render(SearchResultsView(query: "nada"), style: style)
-        render(SettingsView(), style: style)
-        render(AddDeviceSheet(), style: style)
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark], textSizes)
+    func mainScreens(style: UIUserInterfaceStyle, textSize: DynamicTypeSize) {
+        render(MainTabView(), style: style, textSize: textSize)
+        render(NearbyScannerView(), style: style, textSize: textSize)
+        render(UpdatesView(), style: style, textSize: textSize)
+        render(SearchResultsView(query: "iP"), style: style, textSize: textSize)
+        render(SearchResultsView(query: "nada"), style: style, textSize: textSize)
+        render(SettingsView(), style: style, textSize: textSize)
+        render(AddDeviceSheet(), style: style, textSize: textSize)
     }
 
-    @Test(arguments: DemoData.devices())
-    func detailAndForm(device: Device) {
-        render(DeviceDetailSheet(deviceID: device.id))
-        render(EditDeviceSheet(device: device))
+    @Test(arguments: DemoData.devices(), textSizes)
+    func detailAndForm(device: Device, textSize: DynamicTypeSize) {
+        render(DeviceDetailSheet(deviceID: device.id), textSize: textSize)
+        render(EditDeviceSheet(device: device), textSize: textSize)
     }
 
     @Test(arguments: DeviceType.allCases)
