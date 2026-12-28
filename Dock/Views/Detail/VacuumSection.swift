@@ -41,8 +41,8 @@ private struct StatusSection: View {
                     }
                 }
             }
-            if let lastOnline = robot.lastOnline {
-                Text("\(robot.isOnline ? "Comprobado" : "Última vez online"): \(lastOnline, format: .relative(presentation: .named))")
+            if !robot.isOnline, let lastOnline = robot.lastOnline {
+                Text("Última vez online: \(lastOnline, format: .relative(presentation: .named))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -61,7 +61,7 @@ private struct MetricTile: View {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.tint)
-                .frame(width: 22)
+                .frame(minWidth: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(value)
                     .font(.headline)
@@ -85,15 +85,25 @@ private struct ControlsSection: View {
     @Environment(DevicesViewModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Los cuatro en una fila, para tenerlos a mano sin deslizar. Con letra grande, de dos en dos.
+    private var rows: [[VacuumCommand]] {
+        dynamicTypeSize.isAccessibilitySize ? [[.start, .pause], [.dock, .locate]] : [[.start, .pause, .dock, .locate]]
+    }
+
     var body: some View {
         DetailSection(title: "Controles", systemImage: "playpause") {
-            let width: CGFloat = dynamicTypeSize.isAccessibilitySize ? 240 : 120
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: width), spacing: 10)], spacing: 10) {
-                ForEach(VacuumCommand.allCases, id: \.self) { command in
-                    CommandButton(title: robot.title(of: command), systemImage: command.symbolName) {
-                        model.send(command, to: deviceID)
+            VStack(spacing: 8) {
+                ForEach(rows, id: \.self) { row in
+                    HStack(spacing: 8) {
+                        ForEach(row, id: \.self) { command in
+                            CommandButton(title: robot.title(of: command), systemImage: command.symbolName) {
+                                model.send(command, to: deviceID)
+                            }
+                            .disabled(!robot.allows(command))
+                        }
                     }
-                    .disabled(!robot.allows(command))
+                    // Todos los de una fila, tan altos como el que ocupa dos líneas.
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -120,14 +130,15 @@ private struct CommandButton: View {
                     .symbolEffect(.bounce, value: taps)
                     .frame(height: 24)
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .font(.caption.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundStyle(.tint)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .padding(.horizontal, 6)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(isEnabled ? 1 : 0.4)
         }
