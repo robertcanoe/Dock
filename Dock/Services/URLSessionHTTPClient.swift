@@ -17,7 +17,8 @@ struct URLSessionHTTPClient: HTTPClient {
             guard let response = response as? HTTPURLResponse else { throw ServiceError.unexpectedFormat }
             return HTTPResponse(
                 data: data, status: response.statusCode,
-                headers: Self.headers(of: response), cookies: Self.cookies(in: response)
+                headers: Self.headers(of: response),
+                cookies: Self.cookies(in: response.allHeaderFields as? [String: String] ?? [:], from: request.url)
             )
         } catch let error as URLError {
             throw ServiceError(error)
@@ -44,8 +45,8 @@ struct URLSessionHTTPClient: HTTPClient {
         }) { first, _ in first }
     }
 
-    private static func cookies(in response: HTTPURLResponse) -> [String: String?] {
-        guard let url = response.url, let headers = response.allHeaderFields as? [String: String] else { return [:] }
+    /// iOS junta en una sola cabecera todas las cookies de la respuesta y sabe volver a separarlas.
+    static func cookies(in headers: [String: String], from url: URL) -> [String: String?] {
         let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
         return Dictionary(cookies.map { cookie in
             let hasExpired = cookie.expiresDate.map { $0 <= .now } ?? false

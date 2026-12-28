@@ -118,7 +118,7 @@ struct PlatformTests {
         HTTP/1.1 200 OK\r
         Content-Length: 2\r
         Grpc-Status: 0\r
-        Set-Cookie: Pase=nuevo; Path=/; Secure; HttpOnly; Expires=Fri, 01 Jan 2100 00:00:00 GMT\r
+        Set-Cookie: Pase=nuevo; Path=/; HttpOnly; Expires=Fri, 01 Jan 2100 00:00:00 GMT\r
         Set-Cookie: Pase.C1=trozo; Path=/\r
         Set-Cookie: Vieja=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT\r
         Connection: close\r
@@ -141,6 +141,21 @@ struct PlatformTests {
             request.split(separator: "\r\n").filter { $0.lowercased().hasPrefix("cookie:") }.map(String.init)
         }
         #expect(cookies == [["Cookie: Sesion=larga; Pase=viejo"], ["Cookie: Sesion=larga; Pase=viejo"]])
+    }
+
+    /// Como las manda Starlink: seguras, para todo su dominio, partidas en trozos y juntas en una sola cabecera.
+    @Test func cookiesOfARealSiteAreUnderstood() throws {
+        let attributes = "Domain=.starlink.com; Path=/; Secure; HttpOnly; SameSite=None"
+        let header = [
+            "Starlink.Com.Access.V1=chunks-2; Expires=Fri, 01 Jan 2100 00:00:00 GMT; \(attributes)",
+            "Starlink.Com.Access.V1C1=eyJhbGciOi.uno-_~; \(attributes)", "Starlink.Com.Access.V1C2=dos%3D%3D; \(attributes)",
+            "XSRF-TOKEN=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/"
+        ].joined(separator: ", ")
+        let url = try #require(URL(string: "https://api.starlink.com/auth-rp/auth/user"))
+        #expect(URLSessionHTTPClient.cookies(in: ["Set-Cookie": header], from: url) == [
+            "Starlink.Com.Access.V1": "chunks-2", "Starlink.Com.Access.V1C1": "eyJhbGciOi.uno-_~",
+            "Starlink.Com.Access.V1C2": "dos%3D%3D", "XSRF-TOKEN": nil
+        ])
     }
 
     /// El llavero de verdad, con un servicio aparte para no tocar la clave del usuario.
