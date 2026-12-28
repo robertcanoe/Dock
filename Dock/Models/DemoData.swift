@@ -149,8 +149,8 @@ enum DemoData {
 
     /// A media limpieza, para que haya algo que ver.
     static func vacuumListing(now: Date = .now) -> VacuumListing {
-        VacuumListing(name: "Conga", modelName: "Dreame L40 Ultra", state: VacuumState(
-            dreameID: "demo-robot", model: "dreame.vacuum.r2492a", route: "10000", isOnline: true,
+        VacuumListing(name: "Conga", modelName: "Dreame D9 Max Gen 2", state: VacuumState(
+            dreameID: "demo-robot", model: "dreame.vacuum.demo", route: "10000", isOnline: true,
             values: ["2.1": 12, "2.2": 0, "3.1": 84, "3.2": 2, "4.1": 2, "4.2": 28, "4.3": 23],
             lastOnline: now
         ))
