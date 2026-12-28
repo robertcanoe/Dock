@@ -32,7 +32,7 @@ struct StarlinkSignInSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
+                    Button("Cerrar") { dismiss() }
                 }
             }
         }
@@ -53,9 +53,10 @@ struct StarlinkSignInSheet: View {
             _ = try await model.connectStarlink(with: session)
             return true
         } catch {
-            issue = error as? StarlinkError == .expiredSession ? nil : error.localizedDescription
-            // Con la sesión guardada, ya se está dentro aunque falle lo demás.
-            return model.starlinkAccount != nil && !model.isStarlinkSessionExpired
+            let isIn = model.starlinkAccount != nil && !model.isStarlinkSessionExpired
+            issue = isIn ? "Has entrado, pero no se ha podido leer tu antena. \(error.localizedDescription)"
+                : error as? StarlinkError == .expiredSession ? nil : error.localizedDescription
+            return false
         }
     }
 }

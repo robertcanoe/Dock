@@ -61,7 +61,8 @@ enum StarlinkError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notAtHome:
-            "La antena no contesta en esta red. Comprueba que el iPhone está en el wifi de Starlink."
+            "La antena no contesta en esta red. Comprueba que el iPhone está en el wifi de Starlink y que Dock puede "
+                + "usar la red local, en Ajustes → Apps → Dock."
         case .routerNotFound:
             "El router no contesta. Solo se puede preguntar a uno de Starlink, y Dock necesita permiso para usar la "
                 + "red local: está en Ajustes → Apps → Dock."
