@@ -57,9 +57,7 @@ struct SmartHomeSettings: View {
             .onSubmit(connect)
         actionButton("Conectar", .connect, action: connect)
             .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        if let guide = URL(string: "https://github.com/robertcanoe/Dock#smart-life") {
-            Link("Cómo conseguir la clave", destination: guide)
-        }
+        DocumentationLink(title: "Cómo conseguir la clave", page: "docs/smart-life.md")
     }
 
     @ViewBuilder
