@@ -61,7 +61,7 @@ def cover(source, style, fonts):
     top = round((waves.height - size[1]) * 0.45)
     canvas = waves.crop((0, top, size[0], top + size[1])).convert("RGBA")
 
-    left, center, right = (phone(source[name], 300) for name in ("home", "library", "detail.light"))
+    left, center, right = (phone(source[name], 300) for name in ("home", "library", "detail.starlink"))
     left, right = (image.resize((round(image.width * 0.88), round(image.height * 0.88)), Image.LANCZOS) for image in (left, right))
     for image, x, y in ((left, 700, 150), (right, 1240, 150), (center, 946, 90)):
         shadowed(canvas, image, (x, y))

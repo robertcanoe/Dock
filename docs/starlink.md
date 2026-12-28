@@ -15,6 +15,10 @@ Dock enseña si tu antena tiene internet, cómo va la conexión y qué hay conec
 
 ## Añadir tu antena
 
+| Antes | Después |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/first-run-settings.starlink-dark.webp"><img src="capturas/first-run-settings.starlink-light.webp" width="230" alt="Sección de Starlink en Ajustes, con los botones para buscar la antena y para iniciar sesión"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/settings.starlink-dark.webp"><img src="capturas/settings.starlink-light.webp" width="230" alt="Sección de Starlink en Ajustes con la antena añadida y la cuenta conectada"></picture> |
+
 **Para verla en casa** no hace falta cuenta:
 
 1. Conecta el iPhone al wifi de Starlink.
@@ -59,6 +63,8 @@ Con la ficha abierta, los números cambian solos: en casa, cada 2 segundos; desd
 La imagen es la de tu modelo: la Mini, la Estándar o la de mástil con motor. Si tienes una Mini con un router mesh, en la ficha salen los dos.
 
 ## Qué dice la tarjeta
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="capturas/home.99-dark.webp"><img src="capturas/home.99-light.webp" width="230" alt="Los aparatos de casa, con la tarjeta de Starlink"></picture>
 
 | Estado | Qué pasa | Punto |
 | --- | --- | :---: |

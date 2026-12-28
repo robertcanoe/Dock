@@ -52,6 +52,9 @@ struct DeviceGridView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        #if DEBUG
+        .defaultScrollAnchor(.launchScroll)
+        #endif
         .refreshable { await model.pullToRefresh() }
     }
 

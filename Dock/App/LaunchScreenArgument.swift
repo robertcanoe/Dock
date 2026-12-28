@@ -26,7 +26,16 @@ extension Navigator {
 }
 
 extension UnitPoint {
-    /// Parte de la ficha que se ve al abrirla: arriba o, en las capturas, donde diga el argumento `-scroll`, de 0 a 1.
+    /// Altura por la que se abre una pantalla: arriba o, en las capturas, la que diga el argumento `-scroll`, de 0 a 1.
     static var launchScroll: UnitPoint { UnitPoint(x: 0.5, y: UserDefaults.standard.double(forKey: "scroll")) }
+}
+
+extension ScrollViewProxy {
+    /// Baja un formulario hasta la fila que diga el argumento `-row`.
+    func openLaunchRow() async {
+        guard let row = UserDefaults.standard.string(forKey: "row") else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        scrollTo(row, anchor: .bottom)
+    }
 }
 #endif

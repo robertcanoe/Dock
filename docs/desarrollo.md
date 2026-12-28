@@ -19,7 +19,7 @@ Con un Mac y **Xcode 26** o posterior, abre `Dock.xcodeproj` y pulsa **⌘R**. E
 | --- | --- |
 | `-demoMode YES` o `NO` | Fuerza o quita el modo demo |
 | `-screen <pantalla>` | Abre una pantalla concreta, solo en *Debug*: `home`, `nearby`, `updates`, `search`, `settings`, `add` o `detail.<tipo>` |
-| `-scroll <0 a 1>` | Abre la ficha por esa altura, solo en *Debug*. Lo usan las capturas de las que no caben enteras |
+| `-scroll <0 a 1>`, `-row starlink` | Abre la biblioteca o una ficha por esa altura, o Ajustes por esa sección, solo en *Debug*. Lo usan las capturas de lo que no cabe entero |
 | `-libraryLayout list` | Abre la biblioteca en lista |
 
 ## Tests

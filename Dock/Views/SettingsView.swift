@@ -34,35 +34,40 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            DockForm {
-                Section("Apariencia") {
-                    Picker("Tema", selection: $appearance) {
-                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+            ScrollViewReader { proxy in
+                DockForm {
+                    Section("Apariencia") {
+                        Picker("Tema", selection: $appearance) {
+                            ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
+                    SmartHomeSettings()
+                    VacuumSettings()
+                    StarlinkSettings()
+                    Section {
+                        alertPermission
+                    } header: {
+                        Text("Avisos")
+                    } footer: {
+                        Text("Dock te avisa cuando sale una versión nueva de iOS, de iPadOS o del firmware de tu reloj. "
+                            + "Con la app cerrada, iOS decide cuándo puede mirarlo y puede tardar unas horas.")
+                    }
+                    Section {
+                        Toggle("Modo demo", isOn: demoMode)
+                    } footer: {
+                        Text("Muestra dispositivos ficticios para probar la interfaz sin red ni Bluetooth. "
+                            + "Tu biblioteca real se conserva.")
+                    }
+                    Section("Acerca de") {
+                        LabeledContent("Versión", value: Bundle.main.versionDescription)
+                        DocumentationLink(title: "Novedades", page: "CHANGELOG.md")
+                        DocumentationLink(title: "Guía de uso", page: "docs/guia.md")
+                    }
                 }
-                SmartHomeSettings()
-                VacuumSettings()
-                StarlinkSettings()
-                Section {
-                    alertPermission
-                } header: {
-                    Text("Avisos")
-                } footer: {
-                    Text("Dock te avisa cuando sale una versión nueva de iOS, de iPadOS o del firmware de tu reloj. "
-                        + "Con la app cerrada, iOS decide cuándo puede mirarlo y puede tardar unas horas.")
-                }
-                Section {
-                    Toggle("Modo demo", isOn: demoMode)
-                } footer: {
-                    Text("Muestra dispositivos ficticios para probar la interfaz sin red ni Bluetooth. "
-                        + "Tu biblioteca real se conserva.")
-                }
-                Section("Acerca de") {
-                    LabeledContent("Versión", value: Bundle.main.versionDescription)
-                    DocumentationLink(title: "Novedades", page: "CHANGELOG.md")
-                    DocumentationLink(title: "Guía de uso", page: "docs/guia.md")
-                }
+                #if DEBUG
+                .task { await proxy.openLaunchRow() }
+                #endif
             }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)

@@ -29,6 +29,7 @@ struct StarlinkSettings: View {
             if model.starlinkAccount != nil { signOutButton }
             SettingsActionOutcome(action: action)
             DocumentationLink(title: "Cómo funciona", page: "docs/starlink.md")
+                .id("starlink")
         } header: {
             Text("Starlink")
         } footer: {

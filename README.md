@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/portada-dark.webp">
-    <img src="docs/capturas/portada-light.webp" alt="Dock: tus dispositivos y tu casa, en una sola app. Tres iPhone con la biblioteca, los aparatos de casa y la ficha de una luz">
+    <img src="docs/capturas/portada-light.webp" alt="Dock: tus dispositivos y tu casa, en una sola app. Tres iPhone con la biblioteca, los aparatos de casa y la ficha de una antena de Starlink">
   </picture>
 </p>
 
