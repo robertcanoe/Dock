@@ -58,6 +58,8 @@ struct SettingsView: View {
                 }
                 Section("Acerca de") {
                     LabeledContent("Versión", value: Bundle.main.versionDescription)
+                    DocumentationLink(title: "Novedades", page: "CHANGELOG.md")
+                    DocumentationLink(title: "Guía de uso", page: "docs/guia.md")
                 }
             }
             .navigationTitle("Ajustes")
@@ -96,8 +98,21 @@ struct SettingsView: View {
     }
 }
 
+/// Enlace a una página de la documentación, que está en el repositorio.
+struct DocumentationLink: View {
+    let title: String
+    /// Ruta del fichero dentro del repositorio.
+    let page: String
+
+    var body: some View {
+        if let url = URL(string: "https://github.com/robertcanoe/Dock/blob/main/\(page)") {
+            Link(title, destination: url)
+        }
+    }
+}
+
 private extension Bundle {
-    /// «1.0 (1)»: versión pública y número de compilación.
+    /// «1.4.0 (52)»: versión pública y número de compilación.
     var versionDescription: String {
         let version = object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
         let build = object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"

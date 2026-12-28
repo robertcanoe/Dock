@@ -1,0 +1,84 @@
+# Historial de versiones
+
+Cada versión lleva tres números, como **1.4.0**:
+
+- El primero cambia si Dock se rehace o deja de ser compatible con lo que tenías guardado.
+- El segundo, cuando trae algo nuevo.
+- El tercero, cuando solo mejora o arregla lo que ya había.
+
+En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
+
+## 1.4.0 · 28 de diciembre de 2026
+
+Nuevo:
+
+- Documentación completa y con capturas: [guía de uso](https://github.com/robertcanoe/Dock/blob/main/docs/guia.md), [instalación](https://github.com/robertcanoe/Dock/blob/main/docs/instalacion.md), [Smart Life](https://github.com/robertcanoe/Dock/blob/main/docs/smart-life.md), [privacidad](https://github.com/robertcanoe/Dock/blob/main/docs/privacidad.md) y las páginas técnicas.
+- Versiones numeradas, con este historial.
+- En **Ajustes → Acerca de** hay enlaces a las novedades y a la guía.
+
+## 1.3.1 · 28 de diciembre de 2026
+
+Publicada como [v1.0-54](https://github.com/robertcanoe/Dock/releases/tag/v1.0-54).
+
+Mejoras:
+
+- El punto de estado sale en rojo cuando algo pierde la conexión, igual que el piloto del dibujo del timbre.
+- La batería tiene su propia línea en las tarjetas y ya no toca la imagen.
+
+Arreglos:
+
+- Al deslizar, el contenido se difumina bajo la hora en vez de montarse con ella.
+- El punto del reloj ya no indica que está desconectado mientras se está conectando.
+
+## 1.3.0 · 27 de diciembre de 2026
+
+Publicada como [v1.0-46](https://github.com/robertcanoe/Dock/releases/tag/v1.0-46).
+
+Nuevo:
+
+- **Smart Life:** luces, aires acondicionados, timbre y demás aparatos de la cuenta, desde casa o con datos móviles. Se conecta con una sola clave de Tuya, que se guarda en el llavero.
+- La biblioteca se filtra por **Todos**, **Personal** y **Casa**.
+- Cada tarjeta lleva un punto que dice si el dispositivo está conectado.
+- El reloj se pone al día solo si publica su firmware por Bluetooth. Si no, basta con pulsar **Ya tengo la…**, que ahora está junto a las versiones y en los tres puntos de la tarjeta.
+
+Arreglos:
+
+- **Nearby** ya no guarda como reloj algo que no da su batería, como unos auriculares o un iPad.
+- Un aparato que emite dos señales de Bluetooth sale una sola vez.
+
+## 1.2.0 · 27 de diciembre de 2026
+
+Publicada como [v1.0-39](https://github.com/robertcanoe/Dock/releases/tag/v1.0-39).
+
+Nuevo:
+
+- Avisos cuando sale una versión de iOS, de iPadOS o del firmware del reloj, aunque Dock esté cerrada.
+- Acción **Comprobar actualizaciones** para la app Atajos.
+
+Mejoras:
+
+- La batería del iPhone es la exacta. Si iOS solo da la redondeada, sale con «≈».
+
+## 1.1.0 · 27 de diciembre de 2026
+
+Publicada como [v1.0-30](https://github.com/robertcanoe/Dock/releases/tag/v1.0-30).
+
+Nuevo:
+
+- Rediseño alrededor de imágenes realistas de cada dispositivo, con el fondo de cintas de luz.
+- Botón de tres puntos con las acciones de cada dispositivo.
+- Primera versión que se puede descargar e instalar sin un Mac.
+
+Mejoras:
+
+- Las pantallas se adaptan a los tamaños de letra grandes y a VoiceOver.
+
+## 1.0.0 · 27 de diciembre de 2026
+
+Primera versión completa, sin descarga:
+
+- iPhone, iPad, relojes COROS y ordenadores en cuadrícula o en lista.
+- Batería del iPhone y del reloj, esta por Bluetooth.
+- Última versión de iOS y de iPadOS según lo que firma Apple, y del firmware de COROS según sus notas oficiales.
+- Ordenadores por Tailscale o por la red local, con accesos rápidos a SSH, VNC y web.
+- Búsqueda de relojes y equipos cercanos, y modo demo.

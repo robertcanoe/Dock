@@ -38,12 +38,12 @@ jobs:
       - name: Capturar
         run: .github/scripts/screenshots.sh build/DerivedData/Build/Products/Debug-iphonesimulator/Dock.app screenshots "${{ matrix.styles }}" "iPhone 17 Pro"
 
-      # Copias reducidas en el registro, para revisar el diseño sin descargar el artefacto.
+      # Copias a la mitad en el registro, para revisar el diseño sin descargar el artefacto.
       - name: Vistas previas
         if: always()
         run: |
           for image in screenshots/*.png; do
-            sips -Z 1100 -s format jpeg -s formatOptions 60 "$image" --out preview.jpg > /dev/null
+            sips -Z 1311 -s format jpeg -s formatOptions 80 "$image" --out preview.jpg > /dev/null
             echo "::group::preview $(basename "$image" .png)"
             base64 -b 4000 -i preview.jpg
             echo "::endgroup::"

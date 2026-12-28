@@ -28,6 +28,22 @@ struct PlatformTests {
         .deletingLastPathComponent()
         .appending(path: "Dock")
 
+    /// La app enlaza páginas del repositorio: si se mueve una, el enlace se rompería sin que nadie lo viera.
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: PlatformTests.sources.path())))
+    func everyLinkedPageExists() throws {
+        let files = try #require(FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil))
+        let repository = Self.sources.deletingLastPathComponent()
+        var pages: Set<String> = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let code = try String(contentsOf: file, encoding: .utf8)
+            pages.formUnion(code.matches(of: /DocumentationLink\([^)]*page: "([^"]+)"/).map { String($0.output.1) })
+        }
+        #expect(pages.count == 3)
+        for page in pages {
+            #expect(FileManager.default.fileExists(atPath: repository.appending(path: page).path()), "Falta \(page)")
+        }
+    }
+
     @Test func everyDeviceImageIsInTheCatalog() {
         for artwork in DeviceArtwork.allCases {
             #expect(UIImage(named: artwork.assetName) != nil, "Falta \(artwork.assetName)")
