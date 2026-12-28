@@ -58,6 +58,14 @@ actor StarlinkAccountService {
         return Self.report(of: dishID, in: try await json("device-data/cache/v1/telemetry", ["accountNumber": account]))
     }
 
+    /// Todos los routers que cuelgan de una antena, sin decir cuál es el principal.
+    func routers(of dishID: String) async throws -> [String] {
+        let dishes = try await contract(of: dishID)["userTerminals"]?.list ?? []
+        return dishes.filter { "ut\($0["userTerminalId"]?.text ?? "")" == dishID }
+            .flatMap { $0["routers"]?.list ?? [] }
+            .compactMap { $0["routerId"]?.text.map { "Router-\($0)" } }
+    }
+
     private func contract(of dishID: String) async throws -> JSONValue {
         let lines = try await contracts()
         let line = lines.first { line in

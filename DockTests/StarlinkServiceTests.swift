@@ -10,7 +10,8 @@ struct StarlinkServiceTests {
         {"serviceLineNumber": "SL-1", "accountReferenceId": "ACC-1", "nickname": "Casa",
          "subscription": {"productDescription": "Residencial", "active": true},
          "userTerminals": [{"userTerminalId": "01234567-89abcdef-01234567", "nickname": null,
-                            "routers": [{"routerId": "0100000000000000000000A1"}]}]}
+                            "routers": [{"routerId": "0100000000000000000000B2"},
+                                        {"routerId": "0100000000000000000000A1"}]}]}
     ]}, "errors": []}
     """#
     private static let usage = #"""
@@ -153,6 +154,34 @@ struct StarlinkServiceTests {
         #expect(session(in: secrets)?.email == "ana@ejemplo.com")
     }
 
+    /// En un wifi mesh, el router que extiende la señal no contesta o solo conoce lo suyo: hay que dar con el principal.
+    @Test(arguments: [false, true])
+    func theMainRouterIsFoundInAMesh(extenderAnswers: Bool) async throws {
+        let onlyItsOwn = ProtobufMessage.field(3002, ProtobufMessage.field(1, ProtobufMessage.field(1, "Suyo".utf8)))
+        let http = network { request, _ in
+            let body = String(decoding: request.body ?? Data(), as: UTF8.self)
+            guard request.url.path().hasSuffix("Handle"), body.contains("B2") else { return nil }
+            return extenderAnswers
+                ? HTTPResponse(data: Data([0, 0, 0, 0, UInt8(onlyItsOwn.count)] + onlyItsOwn), status: 200)
+                : HTTPResponse(data: Data(), status: 200, headers: ["grpc-status": "5"])
+        }
+        // La lista de la cuenta empieza por el que no es, y en Dock también estaba apuntado ese.
+        let dish = StarlinkState(dishID: Self.dishID, routerID: "Router-0100000000000000000000B2")
+        let wifi = try await StarlinkService(http: http, secrets: secrets()).wifi(of: dish, via: .remote)
+        #expect(wifi.clients.count == 3)
+        #expect(wifi.networks.count == 2)
+    }
+
+    @Test func aWifiWithoutStarlinkRoutersSaysSo() async {
+        let http = network { request, _ in
+            guard request.url.path().hasSuffix("Handle") else { return nil }
+            return HTTPResponse(data: Data(), status: 200, headers: ["grpc-status": "5"])
+        }
+        await #expect(throws: StarlinkError.routerNotFound) {
+            try await StarlinkService(http: http, secrets: secrets()).wifi(of: dish, via: .remote)
+        }
+    }
+
     @Test func aPassThatRunsOutEarlyIsRenewed() async throws {
         let http = network { request, count in
             request.url.path().hasSuffix("Handle") && count == 1 ? Self.json("", status: 401) : nil
@@ -256,7 +285,7 @@ struct StarlinkServiceTests {
     @Test func theAccountKnowsItsDishesAndItsPlan() async throws {
         let service = StarlinkService(http: network(), secrets: secrets())
         #expect(try await service.dishes() == [
-            StarlinkListing(dishID: Self.dishID, routerID: "Router-0100000000000000000000A1", name: "Casa")
+            StarlinkListing(dishID: Self.dishID, routerID: "Router-0100000000000000000000B2", name: "Casa")
         ])
         // Sin saber cuál es, contesta la de la cuenta.
         #expect(try await service.reading(of: nil, via: .remote).dishID == Self.dishID)

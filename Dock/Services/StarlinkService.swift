@@ -64,10 +64,39 @@ struct StarlinkService: StarlinkServing {
     }
 
     func wifi(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkWifi {
-        async let clients = ask(.clients, about: dish, via: route)
         // Sin los nombres, la lista de aparatos sigue valiendo.
-        async let config = try? ask(.wifi, about: dish, via: route)
-        return StarlinkWifi(clients: try await clients, config: await config)
+        switch route {
+        case .local:
+            async let clients = askAtHome(.clients)
+            async let config = try? askAtHome(.wifi)
+            return StarlinkWifi(clients: try await clients, config: await config)
+        case .remote:
+            let main = try await mainRouter(of: dish)
+            return StarlinkWifi(clients: main.clients, config: try? await account.ask(.wifi, to: main.id))
+        }
+    }
+
+    /// En un wifi mesh hay varios routers y solo el principal sabe lo que hay conectado a todos. En casa se le
+    /// reconoce por su dirección; desde fuera hay que ir preguntando.
+    private func mainRouter(of dish: StarlinkState) async throws -> (id: String, clients: ProtobufMessage) {
+        var partial: (id: String, clients: ProtobufMessage)?
+        var failure: any Error = StarlinkError.routerNotFound
+        var asked: Set<String> = []
+        let others = (try? await account.routers(of: dish.dishID)) ?? []
+        for id in [dish.routerID].compactMap(\.self) + others where asked.insert(id).inserted {
+            do {
+                let clients = try await account.ask(.clients, to: id)
+                // El principal sale en su propia lista, con el papel número 3.
+                if clients.messages(1).contains(where: { $0.integer(14) == 3 }) { return (id, clients) }
+                partial = partial ?? (id, clients)
+            } catch is GRPCError {
+                failure = StarlinkError.routerNotFound
+            } catch {
+                failure = error
+            }
+        }
+        guard let partial else { throw failure }
+        return partial
     }
 
     func signIn(with session: StarlinkSession) async throws { try await account.signIn(with: session) }
@@ -80,11 +109,7 @@ struct StarlinkService: StarlinkServing {
         _ question: StarlinkQuestion, about dish: StarlinkState, via route: StarlinkRoute
     ) async throws -> ProtobufMessage {
         do {
-            if route == .local { return try await askAtHome(question) }
-            guard let device = question.isForTheRouter ? dish.routerID : dish.dishID else {
-                throw StarlinkError.routerNotFound
-            }
-            return try await account.ask(question, to: device)
+            return try await route == .local ? askAtHome(question) : account.ask(question, to: dish.dishID)
         } catch let refusal as GRPCError {
             throw Self.explained(refusal)
         }
