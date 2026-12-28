@@ -58,20 +58,26 @@ struct StarlinkSkySection: View {
     }
 
     private var legend: some View {
-        HStack(spacing: 14) {
-            key("Despejado", SkyMapView.clear)
-            key("Tapado", SkyMapView.blocked)
-            key("Sin mirar", Color.primary.opacity(0.16))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { keys }
+            VStack(alignment: .leading, spacing: 4) { keys }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
     }
 
+    @ViewBuilder
+    private var keys: some View {
+        key("Despejado", SkyMapView.clear)
+        key("Tapado", SkyMapView.blocked)
+        key("Sin mirar", Color.primary.opacity(0.16))
+    }
+
     private func key(_ title: String, _ tint: Color) -> some View {
         HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 9, height: 9)
-            Text(title)
+            Text(title).lineLimit(1)
         }
     }
 }

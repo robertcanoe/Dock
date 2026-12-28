@@ -157,12 +157,11 @@ struct StarlinkChart: View {
     // MARK: - Texto
 
     private var legend: some View {
-        HStack(spacing: 14) {
-            if metric == .speed {
-                key("Bajada", DockTheme.firstSeries)
-                key("Subida", DockTheme.secondSeries)
+        HStack(alignment: .top, spacing: 14) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { keys }
+                VStack(alignment: .leading, spacing: 4) { keys }
             }
-            if !cuts.isEmpty { key("Corte", DockTheme.danger) }
             Spacer(minLength: 0)
             Text(metric.unit)
         }
@@ -171,10 +170,19 @@ struct StarlinkChart: View {
         .accessibilityHidden(true)
     }
 
+    @ViewBuilder
+    private var keys: some View {
+        if metric == .speed {
+            key("Bajada", DockTheme.firstSeries)
+            key("Subida", DockTheme.secondSeries)
+        }
+        if !cuts.isEmpty { key("Corte", DockTheme.danger) }
+    }
+
     private func key(_ title: String, _ tint: Color) -> some View {
         HStack(spacing: 5) {
             Capsule().fill(tint).frame(width: 12, height: 3)
-            Text(title)
+            Text(title).lineLimit(1)
         }
     }
 
