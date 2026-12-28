@@ -3,7 +3,7 @@
 Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de ejemplo del [modo demo](#modo-demo) y siguen el tema claro u oscuro que tengas en GitHub.
 
 - [La biblioteca](#la-biblioteca)
-- [Las fichas](#las-fichas): [iPhone](#iphone), [iPad](#ipad), [reloj COROS](#reloj-coros), [ordenadores](#ordenadores), [luces](#luces), [aires](#aires-acondicionados), [timbre y otros](#timbre-y-otros-aparatos), [robot aspirador](#robot-aspirador)
+- [Las fichas](#las-fichas): [iPhone](#iphone), [iPad](#ipad), [reloj COROS](#reloj-coros), [ordenadores](#ordenadores), [luces](#luces), [aires](#aires-acondicionados), [timbre y otros](#timbre-y-otros-aparatos), [robot aspirador](#robot-aspirador), [Starlink](#starlink)
 - [Nearby](#nearby)
 - [Updates y avisos](#updates)
 - [Buscar](#buscar)
@@ -19,7 +19,7 @@ Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de
 | :---: | :---: | :---: |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/library-dark.webp"><img src="capturas/library-light.webp" width="230" alt="Biblioteca con el iPhone, el iPad, el reloj y un ordenador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/home-dark.webp"><img src="capturas/home-light.webp" width="230" alt="Aparatos de casa: una luz, un aire, un timbre desconectado y el robot aspirador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/list-dark.webp"><img src="capturas/list-light.webp" width="230" alt="La biblioteca en forma de lista"></picture> |
 
-**Library** reúne todos tus dispositivos. Con la cápsula de arriba eliges si ver **Todos**, solo los **Personales** (iPhone, iPad, reloj y ordenadores) o los de **Casa** (Smart Life y el robot aspirador).
+**Library** reúne todos tus dispositivos. Con la cápsula de arriba eliges si ver **Todos**, solo los **Personales** (iPhone, iPad, reloj y ordenadores) o los de **Casa** (Smart Life, el robot aspirador y Starlink).
 
 Los botones de la cabecera, de izquierda a derecha: ajustes, comprobar todo, cambiar entre cuadrícula y lista, y añadir un dispositivo. Para comprobar todo también puedes deslizar hacia abajo.
 
@@ -34,12 +34,13 @@ Los botones de la cabecera, de izquierda a derecha: ajustes, comprobar todo, cam
   | Ordenador | Responde | No responde |
   | Aparatos de casa | Comunica con el wifi | Sin conexión, o avisa de una avería |
   | Robot aspirador | Comunica con el wifi | Sin conexión, o se ha parado por un error |
+  | Starlink | Da internet | No da internet, o Dock no puede preguntarle desde donde estás |
 
   Sin internet, los aparatos de casa y el robot salen en rojo, porque Dock no puede llegar a ellos. En **gris** está mientras el reloj o un ordenador se conectan por primera vez, unos segundos. No tienen punto el iPad, porque Dock no puede saber si está conectado, ni un reloj sin vincular.
 
 - **La batería**, en el iPhone y en el reloj. Si la lectura tiene más de una hora, al lado pone de cuándo es. Un «≈» quiere decir que iOS solo ha dado la redondeada. La del robot va en la línea de estado.
-- **La línea de estado** resume lo importante: «Al día · 27.3.1», «Actualización disponible», «Encendida», «22 °C · Frío», «Limpiando · 84 %», «Online · 14 ms» u «Offline».
-- **Los tres puntos** abren las acciones rápidas, sin entrar en la ficha: encender o apagar, las órdenes del robot, **Ya tengo la…**, comprobar ahora, editar y, en los ordenadores con dos direcciones, cuál se prueba primero. Es el mismo menú que sale al mantener pulsada la tarjeta.
+- **La línea de estado** resume lo importante: «Al día · 27.3.1», «Actualización disponible», «Encendida», «22 °C · Frío», «Limpiando · 84 %», «Conectada · 28 ms», «Online · 14 ms» u «Offline».
+- **Los tres puntos** abren las acciones rápidas, sin entrar en la ficha: encender o apagar, las órdenes del robot, **Ya tengo la…**, comprobar ahora, editar, cómo se conecta con Starlink y, en los ordenadores con dos direcciones, cuál se prueba primero. Es el mismo menú que sale al mantener pulsada la tarjeta.
 
 ## Las fichas
 
@@ -111,6 +112,16 @@ La batería, qué está haciendo y los metros y el tiempo de la limpieza en marc
 
 El mapa y la limpieza por habitaciones están en su app: pulsa **Abrir Dreamehome**. Para conectar tu cuenta, sigue la [guía del robot](dreame.md).
 
+### Starlink
+
+| Conexión | Cielo y wifi | Antena y plan |
+| :---: | :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.starlink-dark.webp"><img src="capturas/detail.starlink-light.webp" width="230" alt="Ficha de la antena con la velocidad, la latencia y una gráfica"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.starlink.42-dark.webp"><img src="capturas/detail.starlink.42-light.webp" width="230" alt="Mapa del cielo, redes, routers y aparatos conectados al wifi"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.starlink.99-dark.webp"><img src="capturas/detail.starlink.99-light.webp" width="230" alt="Cortes, datos de la antena y plan"></picture> |
+
+La velocidad y la latencia de ahora mismo, una gráfica de los últimos 15 minutos, un mapa de lo que le tapa el cielo, qué hay conectado a tu wifi y los cortes que ha habido. Arriba eliges cómo conecta Dock: en **Automático** pregunta primero en casa y, si la antena no contesta, desde fuera con tu cuenta.
+
+En la [guía de Starlink](starlink.md) está cómo añadirla y qué significa cada cosa.
+
 ## Nearby
 
 | Nearby |
@@ -152,9 +163,9 @@ La lupa de la barra inferior busca por nombre, modelo o tipo, sin distinguir til
 | :---: | :---: |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/add-dark.webp"><img src="capturas/add-light.webp" width="230" alt="Formulario para añadir un ordenador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/first-run-home-dark.webp"><img src="capturas/first-run-home-light.webp" width="230" alt="Invitación a conectar las cuentas de casa"></picture> |
 
-- **Añadir:** el **+** de la biblioteca, para un iPad, un reloj o un ordenador. Los aparatos de casa los trae [Smart Life](smart-life.md) y el robot, [Dreamehome](dreame.md).
+- **Añadir:** el **+** de la biblioteca, para un iPad, un reloj o un ordenador. Los aparatos de casa los trae [Smart Life](smart-life.md); el robot, [Dreamehome](dreame.md), y la antena de [Starlink](starlink.md) se busca en Ajustes.
 - **Editar:** el lápiz de la ficha o los tres puntos de la tarjeta. Nada cambia hasta que pulsas **Guardar**.
-- **Eliminar:** al final del formulario de edición. Si eliminas un aparato de casa o el robot, vuelve al pulsar **Sincronizar** en Ajustes.
+- **Eliminar:** al final del formulario de edición. Si eliminas un aparato de casa o el robot, vuelve al pulsar **Sincronizar** en Ajustes; la antena, al buscarla otra vez.
 
 ## Ajustes
 
@@ -167,6 +178,7 @@ La lupa de la barra inferior busca por nombre, modelo o tipo, sin distinguir til
 | Apariencia | Tema del sistema, claro u oscuro |
 | Smart Life | La clave de Tuya y, una vez conectada, probar la conexión, sincronizar, copiar el diagnóstico y desconectar |
 | Dreamehome | El acceso a la cuenta del robot y, una vez dentro, probar la conexión, sincronizar, copiar el diagnóstico y cerrar sesión |
+| Starlink | Buscar la antena, entrar en tu cuenta para verla desde fuera, probar las dos vías y copiar el diagnóstico |
 | Avisos | Si están activados, con un botón para activarlos |
 | Modo demo | Dispositivos ficticios, sin tocar los tuyos |
 | Acerca de | Versión, novedades y esta guía |
@@ -184,6 +196,7 @@ Enseña dispositivos inventados para recorrer toda la app sin red ni Bluetooth. 
 | Ordenadores y casa | Cada vez que abres Dock y al deslizar hacia abajo |
 | Un aparato de casa o el robot | Además, al abrir su ficha y unos segundos después de cada orden |
 | El robot, con su ficha abierta | Cada 20 segundos |
+| Starlink | Al abrir Dock y cuando el iPhone cambia de red. Con su ficha abierta, cada 2 segundos en casa y cada 15 desde fuera |
 | Versiones nuevas | Al abrir Dock, si han pasado 15 minutos, y unas pocas veces al día con la app cerrada |
 
 Sin internet se enseña lo último que se sabía, con un aviso arriba.
@@ -203,3 +216,4 @@ Dock respeta el tamaño de letra de iOS: con los más grandes, las tarjetas pasa
 - **Saber cuándo ha sonado el timbre.** Tuya no lo dice.
 - **Enterarse al instante de lo que haces con el mando** de un aire o desde otra app. Lo ve la próxima vez que lo consulta.
 - **Enseñar el mapa del robot.** Está en Dreamehome.
+- **Cambiar los ajustes de Starlink o medir su velocidad máxima.** Está en su app.

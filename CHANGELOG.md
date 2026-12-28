@@ -8,6 +8,15 @@ Cada versión lleva tres números, como **1.5.0**:
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
 
+## 1.6.0 · 29 de diciembre de 2026
+
+Nuevo:
+
+- **Starlink:** tu antena en **Casa**, con el punto en verde si da internet y en rojo si no. La ficha enseña en vivo la velocidad, la latencia y la actividad, una gráfica de los últimos 15 minutos, un mapa de lo que le tapa el cielo, los cortes con su motivo, el consumo y el estado de su software.
+- **Tu wifi por dentro:** cada red con su banda, los routers, también los mesh, y los aparatos conectados, con lo que está gastando cada uno.
+- **Automático, local o externo:** en automático, Dock pregunta primero a la antena y, si no contesta porque no estás en casa, a través de tu cuenta de Starlink. Se entera solo de que has cambiado de red.
+- Se añade en **Ajustes → Starlink**. En casa no hace falta cuenta; para verla desde fuera, se entra en la web de Starlink y Dock no ve la contraseña. En la [guía de Starlink](https://github.com/robertcanoe/Dock/blob/main/docs/starlink.md) está todo, también por qué no es un acceso oficial.
+
 ## 1.5.1 · 28 de diciembre de 2026
 
 Mejoras:

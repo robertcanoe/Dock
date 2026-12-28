@@ -8,6 +8,7 @@
 | [Instalación y actualización](instalacion.md) | Desde Linux, Windows o Mac, cómo actualizar y qué hacer si algo falla |
 | [Smart Life](smart-life.md) | Conseguir la clave, conectar la casa y controlar luces, aires y timbre |
 | [Robot aspirador Dreame](dreame.md) | Entrar con la cuenta de Dreamehome, controlar el robot y qué hacer si algo falla |
+| [Starlink](starlink.md) | Añadir la antena, verla en casa y desde fuera, y qué hacer si algo falla |
 | [Datos y privacidad](privacidad.md) | Qué guarda Dock y con quién habla |
 
 **Por dentro**

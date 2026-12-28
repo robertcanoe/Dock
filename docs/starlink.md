@@ -78,7 +78,7 @@ Pulsa **Ajustes → Starlink → Probar conexión**. Prueba las dos vías por se
 
 | Qué dice | Qué hacer |
 | --- | --- |
-| «La antena no contesta en esta red» | Comprueba que el iPhone está en el wifi de Starlink. Si usas un router que no es de Starlink, puede que no deje llegar a la dirección `192.168.100.1` |
+| «La antena no contesta en esta red» | Comprueba que el iPhone está en el wifi de Starlink y que la **red local** está activada en **Ajustes → Apps → Dock**. Si usas un router que no es de Starlink, puede que no deje llegar a la dirección `192.168.100.1` |
 | «Para verla desde fuera de casa, entra en tu cuenta» | Estás fuera y Dock no tiene con qué preguntar. Pulsa **Iniciar sesión en Starlink** |
 | «El router no contesta» | Lo de la antena se sigue viendo, pero no lo que hay conectado al wifi. Mira en **Ajustes → Apps → Dock** que la **red local** esté activada. Con un router de otra marca, o con el de Starlink en modo puente, Dock no puede saberlo |
 | «La sesión de Starlink ha caducado» | Vuelve a entrar. En casa se sigue viendo todo |

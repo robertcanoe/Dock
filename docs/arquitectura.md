@@ -12,6 +12,7 @@ Cómo está hecha Dock por dentro y por qué. Para compilarla, probarla y public
 - [Ordenadores](#ordenadores)
 - [Smart Life](#smart-life)
 - [Dreamehome](#dreamehome)
+- [Starlink](#starlink)
 - [Interfaz](#interfaz)
 - [Errores](#errores)
 - [Decisiones que conviene conocer](#decisiones-que-conviene-conocer)
@@ -30,7 +31,7 @@ flowchart TB
     S[DockServices<br/>un protocolo por fuente]
     subgraph Reales
         L[Batería, Bluetooth,<br/>red, llavero, avisos]
-        W[ipsw.me, COROS,<br/>Tuya, Dreame]
+        W[ipsw.me, COROS,<br/>Tuya, Dreame, Starlink]
     end
     D[Demostración]
     T[Dobles de los tests]
@@ -53,7 +54,7 @@ Dock/
 ├── App/          Punto de entrada, segundo plano, acción de Atajos y modo demo
 ├── Models/       Tipos por valor, sin dependencias de iOS
 ├── Services/     Un protocolo por fuente de datos, con versión real y de demostración
-├── ViewModels/   DevicesViewModel y Navigator
+├── ViewModels/   DevicesViewModel, StarlinkMonitor y Navigator
 ├── Views/        Pantallas, fichas (Detail), componentes y tema
 └── Resources/    Icono, imágenes de los dispositivos y fondo
 DockTests/        Tests con Swift Testing
@@ -71,7 +72,7 @@ Todo cuelga de `Device`, un tipo por valor que se guarda tal cual en JSON. Lo qu
 | Tipo | Qué representa |
 | --- | --- |
 | `Device` | Un dispositivo de la biblioteca: nombre, modelo, versión, batería y última versión conocida |
-| `DeviceType` | `iPhone`, `iPad`, `corosWatch`, `computer`, `smartHome` y `vacuum` |
+| `DeviceType` | `iPhone`, `iPad`, `corosWatch`, `computer`, `smartHome`, `vacuum` y `starlink` |
 | `DeviceConnection` | Lo que dice el punto: `online`, `offline` o `connecting` |
 | `BatteryInfo` | Nivel, estado de carga, cuándo se leyó y si está redondeado |
 | `UpdateInfo`, `UpdateStatus` | Última versión publicada y cómo está la instalada frente a ella |
@@ -80,6 +81,10 @@ Todo cuelga de `Device`, un tipo por valor que se guarda tal cual en JSON. Lo qu
 | `RemoteHost` | Direcciones, prioridad, servicios y resultado de la última comprobación |
 | `SmartHomeState` | Qué es un aparato de Tuya, qué admite y el valor de cada propiedad |
 | `VacuumState` | Cuál es un robot, su actividad y el valor de cada propiedad. `VacuumProblem` explica sus errores |
+| `StarlinkState` | Cuál es una antena, por dónde se le pregunta y lo último que dijo (`StarlinkStatus`) |
+| `StarlinkHistory`, `StarlinkSkyMap`, `StarlinkWifi`, `StarlinkPlan` | Lo que enseña su ficha. No se guarda |
+| `ProtobufMessage` | Un mensaje de la antena: campos con número y sin nombre |
+| `StoredSession` | Sesión de una cuenta que se guarda entera en el llavero |
 | `JSONValue` | Un dato cualquiera de un JSON, para las nubes que no tienen un formato fijo |
 
 `FileDeviceStore` escribe la biblioteca en `Application Support/Dock/devices.json`, de forma atómica. Si no se puede leer, aparta una copia con extensión `.bak` antes de empezar una nueva.
@@ -100,8 +105,10 @@ Todo cuelga de `Device`, un tipo por valor que se guarda tal cual en JSON. Lo qu
 | `UpdateAlerting` | `UpdateAlertService` | Notificaciones y comprobaciones con la app cerrada |
 | `SmartHomeServing` | `TuyaCloudService` | Aparatos de Smart Life y sus órdenes |
 | `VacuumServing` | `DreameCloudService` | Robots de Dreamehome y sus órdenes |
-| `SecretStoring` | `KeychainService` | La clave de Tuya y la sesión de Dreamehome, en el llavero |
-| `HTTPClient` | `URLSessionHTTPClient` | Peticiones HTTPS sin caché |
+| `StarlinkServing` | `StarlinkService` | La antena y su router, en casa y desde fuera |
+| `NetworkMonitoring` | `NetworkMonitor` | Avisa de que el iPhone ha cambiado de red |
+| `SecretStoring` | `KeychainService` | La clave de Tuya y las sesiones de Dreamehome y de Starlink, en el llavero |
+| `HTTPClient` | `URLSessionHTTPClient` | Peticiones sin caché. Las locales no salen por los datos móviles |
 
 ## DevicesViewModel
 
@@ -199,21 +206,58 @@ Las propiedades y las órdenes son del protocolo MIoT, con un número de servici
 - **El código 80001 no significa que el robot esté desconectado.** La nube deja de esperarlo antes de que conteste, pero la orden le suele llegar. Por eso, antes de avisar, se vuelve a leer a los 3 segundos y, si sigue igual, 9 segundos después.
 - **Una respuesta sin lista no es una cuenta vacía.** Si cambia el formato, se avisa y los robots se quedan como estaban.
 
+## Starlink
+
+La antena y el router tienen una API que usa la propia app de Starlink. Los números de cada campo salen de la descripción que dan los aparatos, recogida en [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools); el acceso desde fuera, de [starlink-client](https://github.com/Eitol/starlink-client) y [Dishylink](https://github.com/DaveyHert/Dishylink). El código es propio.
+
+```mermaid
+flowchart LR
+    M[DevicesViewModel] --> S[StarlinkService]
+    S -- local --> A["Antena<br/>192.168.100.1:9201"]
+    S -- local --> R["Router<br/>192.168.1.1:9001"]
+    S -- externo --> C[StarlinkAccountService]
+    C -- sesión --> W[starlink.com]
+    W -.-> A
+    W -.-> R
+```
+
+Las dos vías hacen las mismas preguntas y entienden las mismas respuestas. Todo va a `/SpaceX.API.Device.Device/Handle`, y el número del campo dice qué se pide:
+
+| Pregunta | Campo | Respuesta | Para qué |
+| --- | --- | --- | --- |
+| `status` | 1004 | 2004 | Cómo está la antena |
+| `history` | 1007 | 2006 | Los últimos 900 segundos y los cortes |
+| `skyMap` | 2008 | 2008 | El mapa del cielo |
+| `clients` | 3002 | 3002 | Routers y aparatos conectados |
+| `wifi` | 3009 | 3009 | Los nombres de las redes y de los routers |
+
+- **Todo es leer.** `StarlinkQuestion` no tiene ninguna orden, así que Dock no puede reiniciar ni cambiar nada, ni por error.
+- **Sin gRPC.** Los puertos 9201 y 9001 hablan gRPC-Web, que es HTTP normal con un envoltorio de cinco bytes (`GRPCWeb`). Con eso y un lector de Protocol Buffers de cien líneas (`ProtobufMessage`) no hace falta ninguna dependencia.
+- **Automático.** `reading(of:trying:)` prueba las vías por orden y se queda con la primera que contesta. La local espera como mucho 2,5 segundos y no puede salir por los datos móviles, así que fuera de casa falla al instante. Si contesta otra antena, porque se está en otra casa con Starlink, cuenta como que no está.
+- **Cambios de red.** `NetworkMonitor` avisa al llegar a casa o al salir y se vuelve a preguntar. No hace falta saber el nombre del wifi, que obligaría a pedir la ubicación.
+- **Ficha abierta.** `StarlinkMonitor` pide cada cosa a su ritmo y sigue por la vía que ya funciona. Esas lecturas no se escriben en el disco. Al cerrar la ficha, para.
+- **Sesión.** El usuario entra en starlink.com dentro de un `WKWebView` que no guarda nada, y Dock recoge las cookies al terminar. La sesión dura semanas, pero el pase de cada petición, minutos: `StarlinkAccountService` lo renueva cada cinco. No se hace pasar por un navegador ni por la app oficial.
+- **¿Apagada o sin permiso para preguntar?** Si la nube no deja hablar con la antena, se mira su último parte, que manda cada dos minutos. Si tiene menos de cinco, sigue conectada.
+- **El historial es una rueda.** Cuando se llena, los segundos nuevos pisan a los más antiguos, y `current` dice por dónde va. Los cortes cuentan el tiempo como el GPS, sin los segundos intercalares.
+- **El mapa del cielo no siempre tiene el norte arriba.** Las antenas que se pueden mover, como la Mini, lo dan visto desde ellas. `StarlinkSkyMap` lo gira.
+- **HTTP sin cifrar, solo en casa.** La antena no ofrece otra cosa. `Info.plist` lo permite para esas dos direcciones, y un test comprueba que para nada más.
+
 ## Interfaz
 
 - **Tema.** `DockTheme` tiene los colores y las medidas, y `glassCard` y `glassControl`, las superficies. Los controles flotantes usan el Liquid Glass del sistema desde iOS 26 y material translúcido en los anteriores.
 - **Navegación.** `Navigator` guarda la pestaña, la hoja abierta, el filtro y la búsqueda, para que cualquier pantalla pueda cambiarlas.
-- **Imágenes.** `DeviceArtwork` elige la de cada dispositivo según su modelo y su estado: la bombilla se enciende, el aire abre la lama y el timbre y el robot cambian el piloto. Son renders propios, hechos con lo que hay en [`Art`](../Art/README.md).
+- **Imágenes.** `DeviceArtwork` elige la de cada dispositivo según su modelo y su estado: la bombilla se enciende, el aire abre la lama el timbre y el robot cambian el piloto, y la antena pierde su haz de luz. Son renders propios, hechos con lo que hay en [`Art`](../Art/README.md).
+- **Gráficas.** Las hace Swift Charts. Los dos colores de `DockTheme` para las series están comprobados para que se distingan con daltonismo, en claro y en oscuro.
 - **Letra grande.** Las filas usan `AdaptiveRow`, que baja el texto a su propia línea con los tamaños de accesibilidad.
 
 ## Errores
 
-Cada fallo tiene un mensaje listo para enseñar, en `ServiceError`, `SmartHomeError` y `DreameError`. El view model guarda el último de cada dispositivo hasta que una comprobación sale bien, y la ficha lo muestra. Si falla una fuente, las demás siguen.
+Cada fallo tiene un mensaje listo para enseñar, en `ServiceError`, `SmartHomeError`, `DreameError` y `StarlinkError`. El view model guarda el último de cada dispositivo hasta que una comprobación sale bien, y la ficha lo muestra. Si falla una fuente, las demás siguen.
 
 ## Decisiones que conviene conocer
 
 - **Los campos nuevos de los tipos que se guardan son opcionales.** Si no, quien actualice perdería su biblioteca. Hay tests con ficheros de versiones anteriores que lo comprueban.
 - **La tarea en segundo plano se registra a mano.** Con el modificador `.backgroundTask` de SwiftUI, la app pierde su color de acento en iOS 26.
 - **La batería exacta sale de un dato que Apple no documenta.** Desde iOS 17, `UIDevice` la da redondeada de 5 en 5. `SystemBatteryLevel` lee la que publica el sistema y solo la acepta si cuadra con la redondeada. Si un día falla, vuelve la redondeada, con «≈».
-- **Ni la clave de Tuya ni la sesión de Dreamehome entran en las copias de seguridad** (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`). Al restaurar en otro iPhone hay que volver a entrar.
+- **Ni la clave de Tuya ni las sesiones de Dreamehome y Starlink entran en las copias de seguridad** (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`). Al restaurar en otro iPhone hay que volver a entrar.
 - **El punto de estado no desaparece.** `connection(of:)` solo devuelve `nil` si no hay ninguna conexión que comprobar. Un reloj fuera de alcance sigue estándolo mientras se reintenta, y un aparato de casa al que no se ha podido llegar sale en rojo aunque la última vez estuviera bien.
