@@ -1,6 +1,6 @@
 # Imágenes de Dock
 
-Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple, de COROS ni de Tuya. Los dispositivos se modelan con sus medidas reales y se renderizan con Blender; el fondo y las pantallas se generan con código.
+Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple, de COROS, de Tuya ni de Dreame. Los dispositivos se modelan con sus medidas reales y se renderizan con Blender; el fondo y las pantallas se generan con código.
 
 ```sh
 ./render.sh

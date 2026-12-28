@@ -56,7 +56,7 @@ El nombre se puede cambiar en **Editar**; solo cambia en Dock.
 
 Solo se pueden pulsar los que tienen sentido en cada momento. Limpiar, pausar y volver a la base están también en los tres puntos de la tarjeta.
 
-La ficha enseña la batería, si está cargando, y los metros y el tiempo de la limpieza en marcha o de la última. Mientras limpia, se actualiza cada 20 segundos si la tienes abierta.
+La ficha enseña la batería, si está cargando, y los metros y el tiempo de la limpieza en marcha o de la última. Mientras la tengas abierta, se actualiza cada 20 segundos.
 
 Para ver el mapa, limpiar por habitaciones o programar horarios, pulsa **Abrir Dreamehome**.
 
@@ -80,7 +80,7 @@ La ficha explica qué le pasa y qué hacer. Los avisos que no lo paran, como que
 | Qué pasa | Qué hacer |
 | --- | --- |
 | «Dreamehome no acepta esos datos» | Comprueba que entras con ellos en la app de Dreamehome. Si te equivocas de región también sale esto, porque cada cuenta existe solo en una |
-| Entras en Dreamehome con Apple, Google u otra cuenta | Esa forma de entrar no tiene contraseña. Ponle una con la opción de contraseña olvidada de Dreamehome, usando el mismo email |
+| Entras en Dreamehome con Apple, Google u otra cuenta | Con esa forma de entrar, la cuenta no tiene contraseña. Prueba a ponerle una con la opción de contraseña olvidada de Dreamehome, usando el mismo email |
 | «Dreamehome pide esperar un poco» | Dreame limita los intentos seguidos. Espera unos minutos |
 | «La cuenta no tiene ningún robot aspirador» | Has entrado, pero el robot está en otra cuenta o en otra región. Si es de otra persona, pídele que lo comparta contigo desde Dreamehome |
 | «La sesión ha caducado» | Vuelve a escribir la contraseña en **Ajustes → Dreamehome**. Los robots se quedan como estaban |

@@ -1,12 +1,25 @@
 # Historial de versiones
 
-Cada versión lleva tres números, como **1.4.0**:
+Cada versión lleva tres números, como **1.5.0**:
 
 - El primero cambia si Dock se rehace o deja de ser compatible con lo que tenías guardado.
 - El segundo, cuando trae algo nuevo.
 - El tercero, cuando solo mejora o arregla lo que ya había.
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
+
+## 1.5.0 · 28 de diciembre de 2026
+
+Nuevo:
+
+- **Robot aspirador Dreame:** su batería, qué está haciendo y los metros y el tiempo de limpieza, con botones para limpiar, pausar, volver a la base y localizarlo. Se conecta en **Ajustes → Dreamehome** con tu cuenta, desde casa o con datos móviles. Dock no guarda la contraseña. En la [guía del robot](https://github.com/robertcanoe/Dock/blob/main/docs/dreame.md) está todo, también por qué no es un acceso oficial.
+
+Mejoras:
+
+- **El punto de estado ya no desaparece.** Se pone en rojo siempre que algo pierde la conexión: el reloj lejos o con el Bluetooth apagado, un ordenador que no responde, un aparato de casa sin wifi o cuando no hay internet. También si un aparato o el robot avisan de una avería.
+- El punto brilla más y se distingue mejor, en claro y en oscuro.
+- Dock tarda la mitad en darse cuenta de que el reloj no está cerca.
+- La ficha del reloj y las de casa dicen también si están conectados.
 
 ## 1.4.0 · 28 de diciembre de 2026
 
