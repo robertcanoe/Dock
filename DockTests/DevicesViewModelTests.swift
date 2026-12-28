@@ -12,12 +12,13 @@ struct DevicesViewModelTests {
     }
 
     @Test(arguments: [
-        ("", 7),
+        ("", 8),
         ("mi ip", 2),
         ("PACE", 1),
         ("ordenador", 1),
         ("iPad16,1", 1),
         ("aire", 1),
+        ("aspirador", 1),
         ("nevera", 0)
     ])
     func searchMatchesNameModelAndType(query: String, count: Int) {
@@ -140,6 +141,26 @@ struct DevicesViewModelTests {
         await model.refresh(pc.id)
         #expect(model.device(pc.id)?.host?.status == online)
         #expect(model.issues.isEmpty)
+    }
+
+    /// El punto pasa a verde o a rojo, pero no desaparece.
+    @Test(arguments: [(HostStatus(route: .local), DeviceConnection.online), (HostStatus(), .offline)])
+    func aComputerAlwaysHasADotOnceItHasAnAddress(status: HostStatus, dot: DeviceConnection) async {
+        let pc = Device(type: .computer, name: "PC", host: RemoteHost(localAddress: "pc.local"))
+        let model = DevicesViewModel(services: .stub(
+            store: MemoryDeviceStore([pc]), hosts: StubHostChecker(status: status)
+        ))
+        #expect(model.connection(of: pc) == .connecting)
+        await model.refresh(pc.id)
+        #expect(model.connection(of: model.devices[0]) == dot)
+    }
+
+    @Test func onlyDevicesWithoutAConnectionToCheckHaveNoDot() {
+        let model = DevicesViewModel(services: .stub())
+        #expect(model.connection(of: Device(type: .iPhone, name: "iPhone")) == .online)
+        #expect(model.connection(of: Device(type: .iPad, name: "iPad")) == nil)
+        #expect(model.connection(of: .draft(.corosWatch)) == nil)
+        #expect(model.connection(of: .draft(.computer)) == nil)
     }
 
     @Test func missingLocalNetworkPermissionIsExplained() async {

@@ -1,14 +1,14 @@
 import Foundation
 
-/// Dato cualquiera de la API de Tuya. Cada aparato define sus propias propiedades, así que no se puede
-/// fijar un tipo de antemano.
-enum TuyaValue: Hashable, Sendable {
+/// Dato cualquiera de un JSON, para las nubes que no tienen un formato fijo: en la de Tuya cada aparato
+/// define sus propiedades, y la de Dreame manda los números unas veces como tales y otras como texto.
+enum JSONValue: Hashable, Sendable {
     case null
     case bool(Bool)
     case number(Double)
     case text(String)
-    case list([TuyaValue])
-    case object([String: TuyaValue])
+    case list([JSONValue])
+    case object([String: JSONValue])
 
     var bool: Bool? {
         switch self {
@@ -27,35 +27,37 @@ enum TuyaValue: Hashable, Sendable {
         }
     }
 
+    var integer: Int? { number.flatMap { Int(exactly: $0) } }
+
     var text: String? {
         if case .text(let value) = self { value } else { nil }
     }
 
-    var list: [TuyaValue]? {
+    var list: [JSONValue]? {
         if case .list(let value) = self { value } else { nil }
     }
 
     /// Objeto, aunque venga metido en un texto: Tuya manda así los colores y el modelo de los aparatos.
-    var object: [String: TuyaValue]? {
+    var object: [String: JSONValue]? {
         switch self {
         case .object(let value): value
-        case .text(let value): (try? JSONDecoder().decode(TuyaValue.self, from: Data(value.utf8)))?.plainObject
+        case .text(let value): (try? JSONDecoder().decode(JSONValue.self, from: Data(value.utf8)))?.plainObject
         default: nil
         }
     }
 
-    private var plainObject: [String: TuyaValue]? {
+    private var plainObject: [String: JSONValue]? {
         if case .object(let value) = self { value } else { nil }
     }
 
     /// Campo de un objeto, o `nil` si falta o viene vacío.
-    subscript(key: String) -> TuyaValue? {
+    subscript(key: String) -> JSONValue? {
         guard let value = object?[key], value != .null else { return nil }
         return value
     }
 }
 
-extension TuyaValue: Codable {
+extension JSONValue: Codable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {
@@ -66,10 +68,10 @@ extension TuyaValue: Codable {
             self = .number(value)
         } else if let value = try? container.decode(String.self) {
             self = .text(value)
-        } else if let value = try? container.decode([TuyaValue].self) {
+        } else if let value = try? container.decode([JSONValue].self) {
             self = .list(value)
         } else {
-            self = .object(try container.decode([String: TuyaValue].self))
+            self = .object(try container.decode([String: JSONValue].self))
         }
     }
 

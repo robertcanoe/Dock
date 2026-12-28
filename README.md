@@ -7,7 +7,7 @@
 
 # Dock
 
-Una app para iPhone que reúne en un solo sitio la batería y las actualizaciones de tus dispositivos, y el control de las luces, los aires y el timbre de casa. Está hecha en SwiftUI, sin cuentas, sin anuncios y sin dependencias.
+Una app para iPhone que reúne en un solo sitio la batería y las actualizaciones de tus dispositivos, y el control de las luces, los aires, el timbre y el robot aspirador de casa. Está hecha en SwiftUI, sin cuentas, sin anuncios y sin dependencias.
 
 [![CI](https://github.com/robertcanoe/Dock/actions/workflows/ci.yml/badge.svg)](https://github.com/robertcanoe/Dock/actions/workflows/ci.yml)
 [![Versión](https://img.shields.io/github/v/release/robertcanoe/Dock?label=versi%C3%B3n&color=2A6BE5)](https://github.com/robertcanoe/Dock/releases/latest)
@@ -15,7 +15,7 @@ Una app para iPhone que reúne en un solo sitio la batería y las actualizacione
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138)
 ![Sin dependencias](https://img.shields.io/badge/dependencias-0-38B28A)
 
-Versión actual: **1.4.0** · [Descargar](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa) · [Novedades](CHANGELOG.md) · [Documentación](docs/README.md)
+Versión actual: **1.5.0** · [Descargar](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa) · [Novedades](CHANGELOG.md) · [Documentación](docs/README.md)
 
 ## Qué hace
 
@@ -28,6 +28,7 @@ Versión actual: **1.4.0** · [Descargar](https://github.com/robertcanoe/Dock/re
 | **Luces** | Encendidas o apagadas, con su color | Encender, brillo y color |
 | **Aires acondicionados** | Temperatura y modo | Encender, temperatura y modo |
 | **Timbre y otros de Smart Life** | Si comunican con el wifi | Encender los que tengan interruptor |
+| **Robot aspirador Dreame** | Batería, qué está haciendo, área y tiempo | Limpiar, pausar, volver a la base y localizarlo |
 
 Además, te avisa cuando sale una versión nueva y marca en rojo lo que pierde la conexión.
 
@@ -37,11 +38,15 @@ Además, te avisa cuando sale una versión nueva y marca en rojo lo que pierde l
 
 1. <a name="instalación-sin-mac"></a>**Instálala.** Necesitas un iPhone con iOS 17, un Apple ID gratuito y un ordenador con Linux, Windows o macOS. La [guía de instalación](docs/instalacion.md) va paso a paso.
 2. **Ábrela.** El iPhone sale solo. En el iPad, pulsa **Configurar**; el reloj se vincula en **Nearby**.
-3. **Conecta la casa**, si usas [Smart Life](docs/smart-life.md).
+3. **Conecta la casa**, si usas [Smart Life](docs/smart-life.md) o tienes un [robot Dreame](docs/dreame.md).
 
 ## Smart Life
 
 Para controlar las luces, los aires y el timbre hace falta una clave personal de Tuya, que es gratuita. En [Smart Life](docs/smart-life.md) está cómo conseguirla y conectarla.
+
+## Robot aspirador
+
+Se conecta con tu cuenta de Dreamehome. Dreame no ofrece un acceso oficial para otras apps, así que un cambio suyo puede dejarlo sin funcionar. En [Robot aspirador Dreame](docs/dreame.md) está todo explicado.
 
 ## Documentación
 
@@ -50,8 +55,9 @@ Para controlar las luces, los aires y el timbre hace falta una clave personal de
 | [Guía de uso](docs/guia.md), con todas las pantallas | [Arquitectura](docs/arquitectura.md) |
 | [Instalación y actualización](docs/instalacion.md) | [Desarrollo, tests y publicación](docs/desarrollo.md) |
 | [Smart Life](docs/smart-life.md) | [Imágenes 3D](Art/README.md) |
-| [Datos y privacidad](docs/privacidad.md) | [Historial de versiones](CHANGELOG.md) |
+| [Robot aspirador Dreame](docs/dreame.md) | [Historial de versiones](CHANGELOG.md) |
+| [Datos y privacidad](docs/privacidad.md) | [Índice completo](docs/README.md) |
 
-Los nombres y las marcas de los productos son de sus fabricantes. Dock no tiene relación con Apple, COROS ni Tuya, y las imágenes de los dispositivos son modelos 3D propios.
+Los nombres y las marcas de los productos son de sus fabricantes. Dock no tiene relación con Apple, COROS, Tuya ni Dreame, y las imágenes de los dispositivos son modelos 3D propios.
 
 **Sin licencia:** todos los derechos reservados. Puedes instalar Dock y leer su código, pero no reutilizarlo.

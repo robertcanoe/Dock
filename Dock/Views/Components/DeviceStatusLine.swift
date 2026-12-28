@@ -15,6 +15,7 @@ extension Device {
     /// última comprobación.
     func status(issue: String?) -> DeviceStatus {
         if let home { return home.status }
+        if let vacuum { return vacuum.status }
         guard let updateStatus else { return connectivityStatus(issue: issue) }
         let detail: String? = switch updateStatus {
         case .unknown: issue
@@ -79,6 +80,40 @@ extension SmartHomeState {
         return kind == .light
             ? DeviceStatus(title: powerTitle(isOn: true), symbolName: "lightbulb.fill", tint: DockTheme.lamp)
             : DeviceStatus(title: powerTitle(isOn: true), symbolName: "power", tint: DockTheme.success)
+    }
+}
+
+extension VacuumState {
+    /// «Limpiando · 84 %», «En base · 100 %»…
+    var status: DeviceStatus {
+        guard isOnline else { return DeviceStatus(title: "Offline", symbolName: "wifi.slash", tint: .secondary) }
+        return DeviceStatus(
+            title: activity.title, detail: battery?.percentage, symbolName: activity.symbolName, tint: activity.tint
+        )
+    }
+}
+
+private extension VacuumState.Activity {
+    var symbolName: String {
+        switch self {
+        case .docked: "house.fill"
+        case .charging: "bolt.fill"
+        case .cleaning: "wind"
+        case .paused: "pause.circle.fill"
+        case .returning: "arrow.uturn.backward.circle.fill"
+        case .idle: "zzz"
+        case .error: "exclamationmark.triangle.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .docked, .charging: DockTheme.success
+        case .cleaning, .returning: .accentColor
+        case .paused: DockTheme.warning
+        case .idle: .secondary
+        case .error: DockTheme.danger
+        }
     }
 }
 

@@ -45,17 +45,17 @@ struct TuyaCloudService: SmartHomeServing {
 
     func send(_ command: SmartHomeCommand, to device: SmartHomeState) async throws {
         // Tuya espera las propiedades como un texto con el JSON dentro, no como un objeto.
-        let body = TuyaValue.object(["properties": .text(TuyaValue.object(command).json)])
+        let body = JSONValue.object(["properties": .text(JSONValue.object(command).json)])
         _ = try await request("devices/\(device.tuyaID)/shadow/properties/issue", method: "POST", body: body)
     }
 
     // MARK: - Peticiones
 
-    private func get(_ path: String) async throws -> TuyaValue {
+    private func get(_ path: String) async throws -> JSONValue {
         try await request(path, method: "GET", body: nil)
     }
 
-    private func request(_ path: String, method: String, body: TuyaValue?) async throws -> TuyaValue {
+    private func request(_ path: String, method: String, body: JSONValue?) async throws -> JSONValue {
         guard let key = key(), !key.isEmpty else { throw SmartHomeError.missingKey }
         guard let server = Self.server(for: key) else { throw SmartHomeError.malformedKey }
         var request = HTTPRequest(url: server.appending(path: "v1.0/end-user").appending(path: path), method: method)
@@ -85,8 +85,8 @@ struct TuyaCloudService: SmartHomeServing {
     // MARK: - Respuestas
 
     /// Contenido de una respuesta correcta. Tuya suele contestar 200 también cuando algo falla.
-    static func result(in data: Data, status: Int) throws -> TuyaValue {
-        guard let response = try? JSONDecoder().decode(TuyaValue.self, from: data), response.object != nil else {
+    static func result(in data: Data, status: Int) throws -> JSONValue {
+        guard let response = try? JSONDecoder().decode(JSONValue.self, from: data), response.object != nil else {
             throw switch status {
             case 200..<300: ServiceError.unexpectedFormat
             case 401, 403: SmartHomeError.rejectedKey
@@ -96,7 +96,7 @@ struct TuyaCloudService: SmartHomeServing {
         }
         if response["success"]?.bool == true { return response["result"] ?? .null }
 
-        let code = response["code"]?.number.flatMap { Int(exactly: $0) } ?? status
+        let code = response["code"]?.integer ?? status
         let message = response["msg"]?.text ?? "sin explicación"
         throw switch code {
         case 1010, 10010, 401, 403: SmartHomeError.rejectedKey
@@ -106,7 +106,7 @@ struct TuyaCloudService: SmartHomeServing {
         }
     }
 
-    static func summaries(in result: TuyaValue) -> [SmartHomeListing] {
+    static func summaries(in result: JSONValue) -> [SmartHomeListing] {
         (result["devices"]?.list ?? []).compactMap { item in
             guard let id = item["device_id"]?.text, let name = item["name"]?.text else { return nil }
             let category = item["category"]?.text ?? ""
@@ -122,7 +122,7 @@ struct TuyaCloudService: SmartHomeServing {
 
     /// Añade a un aparato lo que diga una respuesta: si está conectado, si tiene un firmware nuevo y el
     /// valor de sus propiedades.
-    static func merge(_ detail: TuyaValue, into device: SmartHomeState) -> SmartHomeState {
+    static func merge(_ detail: JSONValue, into device: SmartHomeState) -> SmartHomeState {
         var device = device
         if let isOnline = detail["online"]?.bool { device.isOnline = isOnline }
         if let hasUpdate = detail["firmware_update_available"]?.bool { device.hasFirmwareUpdate = hasUpdate }
@@ -131,8 +131,8 @@ struct TuyaCloudService: SmartHomeServing {
     }
 
     /// Qué sabe hacer un aparato. El modelo llega como un texto con otro JSON dentro.
-    static func properties(inModel result: TuyaValue) -> [TuyaProperty] {
-        let model = result["model"]?.object.map(TuyaValue.object) ?? result
+    static func properties(inModel result: JSONValue) -> [TuyaProperty] {
+        let model = result["model"]?.object.map(JSONValue.object) ?? result
         return (model["services"]?.list ?? []).flatMap { $0["properties"]?.list ?? [] }.compactMap { property in
             guard let code = property["code"]?.text else { return nil }
             let specification = property["typeSpec"] ?? .null
@@ -143,7 +143,7 @@ struct TuyaCloudService: SmartHomeServing {
                 minimum: specification["min"]?.number,
                 maximum: specification["max"]?.number,
                 step: specification["step"]?.number,
-                scale: specification["scale"]?.number.flatMap { Int(exactly: $0) } ?? 0,
+                scale: specification["scale"]?.integer ?? 0,
                 options: specification["range"]?.list?.compactMap(\.text) ?? []
             )
         }

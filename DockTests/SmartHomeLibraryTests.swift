@@ -174,7 +174,7 @@ struct SmartHomeLibraryTests {
         #expect(!report.contains("sk-EU123"))
     }
 
-    @Test(arguments: [(LibraryFilter.all, 7), (.personal, 4), (.home, 3)])
+    @Test(arguments: [(LibraryFilter.all, 8), (.personal, 4), (.home, 4)])
     func filterSeparatesPersonalDevicesFromTheHome(filter: LibraryFilter, count: Int) {
         #expect(DemoData.devices().count(where: filter.includes) == count)
     }
@@ -192,11 +192,11 @@ struct SmartHomeLibraryTests {
         let home = StubSmartHome([light()])
         let model = library(home)
         _ = try await model.connectSmartHome(key: "sk-EU123")
-        #expect(model.isOnline(model.devices[0]) == true)
+        #expect(model.connection(of: model.devices[0]) == .online)
 
         home.answer([])
         await model.refreshAll()
-        #expect(model.isOnline(model.devices[0]) == false)
+        #expect(model.connection(of: model.devices[0]) == .offline)
         #expect(model.issues[model.devices[0].id] == SmartHomeError.deviceNotFound.localizedDescription)
     }
 
@@ -209,11 +209,41 @@ struct SmartHomeLibraryTests {
         await model.refreshAll()
         #expect(model.smartHomeIssue == SmartHomeError.rejectedKey.localizedDescription)
         #expect(model.devices[0].home?.isOn == true)
+        #expect(model.connection(of: model.devices[0]) == .offline)
 
         home.answer([light(on: false)])
         await model.refreshAll()
         #expect(model.smartHomeIssue == nil)
         #expect(model.devices[0].home?.isOn == false)
+        #expect(model.connection(of: model.devices[0]) == .online)
+    }
+
+    @Test func aCommandThatWorksTurnsTheDotGreenAgain() async throws {
+        let home = StubSmartHome([light()])
+        let model = library(home)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        home.fail(with: .tooManyRequests)
+        await model.refreshAll()
+        #expect(model.connection(of: model.devices[0]) == .offline)
+
+        home.answer([light(on: true)])
+        await model.control(model.devices[0].id) { $0.turning(on: true) }?.value
+        #expect(model.connection(of: model.devices[0]) == .online)
+    }
+
+    /// Conectado, pero con un problema: también se tiene que ver de un vistazo.
+    @Test func aFaultTurnsTheDotRed() async throws {
+        var climate = SmartHomeState(tuyaID: "aire", category: "kt", kind: .airConditioner, isOnline: true)
+        climate.values = ["switch": .bool(true), "fault": .number(0)]
+        let home = StubSmartHome([SmartHomeListing(name: "aire", state: climate)])
+        let model = library(home)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        #expect(model.connection(of: model.devices[0]) == .online)
+
+        climate.values["fault"] = .number(4)
+        home.answer([SmartHomeListing(name: "aire", state: climate)])
+        await model.refreshAll()
+        #expect(model.connection(of: model.devices[0]) == .offline)
     }
 
     @Test func disconnectingForgetsTheKeyAndTheDevices() async throws {

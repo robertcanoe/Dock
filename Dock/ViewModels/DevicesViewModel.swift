@@ -17,6 +17,14 @@ final class DevicesViewModel {
     private(set) var isSmartHomeConnected = false
     /// Por qué ha fallado la última lectura de los aparatos de casa: lo que se ve puede estar anticuado.
     private(set) var smartHomeIssue: String?
+    /// Email de la cuenta de Dreamehome en la que se ha entrado.
+    private(set) var dreameAccount: String?
+    /// Lo mismo que `smartHomeIssue`, con los robots.
+    private(set) var vacuumIssue: String?
+    /// La sesión guardada ya no sirve: hay que volver a poner la contraseña.
+    var isDreameSessionExpired: Bool { vacuumIssue == DreameError.expiredSession.localizedDescription }
+    /// Aparatos de casa a los que no se ha podido llegar en la última lectura.
+    private var unreachable: Set<Device.ID> = []
     /// Fallo al leer o guardar la biblioteca; la vista lo muestra y lo descarta.
     var storageIssue: String?
 
@@ -30,8 +38,12 @@ final class DevicesViewModel {
     /// la orden está en camino, no vale ninguna.
     @ObservationIgnored private var lastCommands: [Device.ID: Date] = [:]
     @ObservationIgnored private var pendingCommands: [Device.ID: PendingCommand] = [:]
+    /// Última orden de cada robot: si llega otra, la anterior ya no tiene nada que decir.
+    @ObservationIgnored private var vacuumCommands: [Device.ID: UUID] = [:]
     /// Lo que se espera tras una orden para volver a leer el aparato, que tarda un poco en contarlo.
     @ObservationIgnored var confirmationDelay: Duration = .seconds(3)
+    /// Lo que se espera para volver a intentar una lectura que se ha cortado.
+    @ObservationIgnored var retryDelay: Duration = .seconds(1)
 
     init(isDemo: Bool, makeServices: @escaping @MainActor (_ isDemo: Bool) -> DockServices) {
         self.isDemo = isDemo
@@ -57,23 +69,37 @@ final class DevicesViewModel {
         devices.first { $0.id == id }
     }
 
-    /// Si el dispositivo está conectado, o `nil` si Dock no lo sabe.
-    func isOnline(_ device: Device) -> Bool? {
+    /// Lo que dice el punto de un dispositivo, o `nil` si no tiene ninguna conexión que comprobar: un iPad,
+    /// un reloj sin vincular o un ordenador sin dirección.
+    func connection(of device: Device) -> DeviceConnection? {
+        if unreachable.contains(device.id) { return .offline }
         switch device.type {
-        case .iPhone: true
-        case .iPad: nil
-        case .corosWatch: device.coros?.watch.flatMap { isConnected($0) }
-        case .computer: device.host?.status?.isOnline
-        case .smartHome: device.home?.isOnline
+        case .iPhone:
+            return .online
+        case .iPad:
+            return nil
+        case .corosWatch:
+            return device.coros?.watch.map(connection)
+        case .computer:
+            guard let host = device.host, !host.endpoints.isEmpty else { return nil }
+            return host.status.map { $0.isOnline ? .online : .offline } ?? .connecting
+        case .smartHome:
+            return device.home.map { $0.isOnline && !$0.hasFault ? .online : .offline }
+        case .vacuum:
+            return device.vacuum.map { $0.isOnline && $0.activity != .error ? .online : .offline }
         }
     }
 
-    /// Mientras el reloj se está conectando, o con el Bluetooth apagado, todavía no se sabe.
-    private func isConnected(_ watch: CorosConfiguration.LinkedWatch) -> Bool? {
-        switch services.watch.connection(to: watch.id) {
-        case .connected: true
-        case .outOfRange, .failed: false
-        case .connecting, .disconnected: nil
+    private func connection(with linked: CorosConfiguration.LinkedWatch) -> DeviceConnection {
+        switch watch.connection(to: linked.id) {
+        case .connected:
+            return .online
+        case .outOfRange, .failed:
+            return .offline
+        case .connecting, .disconnected:
+            // Con el Bluetooth apagado o sin permiso para usarlo, no hay nada que esperar.
+            let canConnect = [.idle, .starting, .ready].contains(watch.status) && !watch.wouldAskForPermission
+            return canConnect ? .connecting : .offline
         }
     }
 
@@ -105,11 +131,12 @@ final class DevicesViewModel {
             device.coros?.reportedVersion = keepsWatch ? current.coros?.reportedVersion : nil
             device.installedVersion = device.coros?.reportedVersion ?? device.installedVersion
             device.update = device.updateSource == current.updateSource ? current.update : nil
-            // De un aparato de casa solo se edita qué es.
+            // De un aparato de casa solo se edita qué es, y de un robot, nada más que el nombre.
             if let kind = device.home?.kind {
                 device.home = current.home
                 device.home?.kind = kind
             }
+            device.vacuum = current.vacuum
             if let host = device.host {
                 device.host?.status = current.host?.hasSameTargets(as: host) == true ? current.host?.status : nil
             }
@@ -131,6 +158,7 @@ final class DevicesViewModel {
         if let watch = device(id)?.coros?.watch { services.watch.disconnect(from: watch.id) }
         devices.removeAll { $0.id == id }
         issues[id] = nil
+        unreachable.remove(id)
         persist()
     }
 
@@ -191,7 +219,7 @@ final class DevicesViewModel {
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
             syncLocalDevice()
             for device in devices { readWatchBattery(of: device) }
-            await refresh(devices.filter { $0.type == .computer || $0.type == .smartHome })
+            await refresh(devices.filter { $0.type == .computer || $0.type.isFromAccount })
         } else {
             await refreshAll()
         }
@@ -224,18 +252,24 @@ final class DevicesViewModel {
 
     private func refresh(_ devices: [Device]) async {
         await withTaskGroup(of: Void.self) { group in
-            for device in devices where device.type != .smartHome {
+            for device in devices where !device.type.isFromAccount {
                 group.addTask { await self.refresh(device.id) }
             }
-            // Los de casa van todos en una consulta.
+            // Los de casa van todos los de cada cuenta en una consulta.
             if devices.contains(where: { $0.type == .smartHome }) {
                 group.addTask { await self.refreshSmartHome() }
+            }
+            if devices.contains(where: { $0.type == .vacuum }) {
+                group.addTask { await self.refreshVacuums() }
             }
         }
     }
 
     func refresh(_ id: Device.ID) async {
-        guard let device = device(id), busy.insert(id).inserted else { return }
+        guard let device = device(id) else { return }
+        // La nube de Dreame da todos los robots a la vez, aunque solo interese uno.
+        if device.type == .vacuum { return await refreshVacuums() }
+        guard busy.insert(id).inserted else { return }
         defer { busy.remove(id) }
 
         switch device.type {
@@ -251,6 +285,8 @@ final class DevicesViewModel {
             await checkHost(id)
         case .smartHome:
             await checkSmartHome(id)
+        case .vacuum:
+            break
         }
     }
 
@@ -447,32 +483,57 @@ final class DevicesViewModel {
         guard lastCommands[id] == sent, let home = device(id)?.home,
               let state = try? await services.smartHome.refreshed(home), lastCommands[id] == sent
         else { return }
+        record(nil, for: id)
         edit(id) { $0.home = state }
     }
 
     private func refreshSmartHome() async {
-        let ids = devices.filter { $0.type == .smartHome }.map(\.id).filter { busy.insert($0).inserted }
-        defer { busy.subtract(ids) }
-        let started = Date.now
-        do {
+        smartHomeIssue = await readAll(.smartHome) { started in
             apply(try await services.smartHome.devices(known: devices.compactMap(\.home)), readSince: started)
-            smartHomeIssue = nil
-        } catch {
-            smartHomeIssue = error.localizedDescription
-            for id in ids { issues[id] = error.localizedDescription }
         }
+    }
+
+    /// Lee de una vez todos los dispositivos de una cuenta. Devuelve por qué ha fallado, si ha fallado.
+    private func readAll(_ type: DeviceType, _ read: (_ started: Date) async throws -> Void) async -> String? {
+        let ids = devices.filter { $0.type == type }.map(\.id).filter { busy.insert($0).inserted }
+        defer { busy.subtract(ids) }
+        do {
+            try await retrying { try await read(.now) }
+            return nil
+        } catch {
+            for id in ids { record(error, for: id) }
+            return error.localizedDescription
+        }
+    }
+
+    /// Al volver a la app, iOS corta las conexiones que se quedaron a medias. Eso no es estar sin internet:
+    /// se prueba otra vez antes de poner nada en rojo.
+    private func retrying<Value>(_ read: () async throws -> Value) async throws -> Value {
+        do {
+            return try await read()
+        } catch let error as ServiceError where error == .offline || error == .connectionFailed {
+            try? await Task.sleep(for: retryDelay)
+            return try await read()
+        }
+    }
+
+    /// Apunta cómo ha ido la lectura de un aparato de casa. Si ha fallado, se sigue viendo lo último que se
+    /// supo, pero con el punto en rojo.
+    private func record(_ error: (any Error)?, for id: Device.ID) {
+        issues[id] = error?.localizedDescription
+        if error == nil { unreachable.remove(id) } else { unreachable.insert(id) }
     }
 
     private func checkSmartHome(_ id: Device.ID) async {
         guard let home = device(id)?.home else { return }
         let started = Date.now
         do {
-            let state = try await services.smartHome.refreshed(home)
+            let state = try await retrying { try await services.smartHome.refreshed(home) }
             guard lastCommands[id] ?? .distantPast < started else { return }
-            issues[id] = nil
+            record(nil, for: id)
             edit(id) { $0.home = state }
         } catch {
-            issues[id] = error.localizedDescription
+            record(error, for: id)
         }
     }
 
@@ -482,13 +543,131 @@ final class DevicesViewModel {
         for device in devices {
             guard let home = device.home, lastCommands[device.id] ?? .distantPast < started else { continue }
             if let state = states[home.tuyaID] {
-                issues[device.id] = nil
+                record(nil, for: device.id)
                 edit(device.id) { $0.home = state }
             } else {
-                issues[device.id] = SmartHomeError.deviceNotFound.localizedDescription
+                record(SmartHomeError.deviceNotFound, for: device.id)
                 edit(device.id) { $0.home?.isOnline = false }
             }
         }
+    }
+
+    // MARK: - Dreamehome
+
+    /// Entra en la cuenta y añade sus robots. Devuelve cuántos hay.
+    func connectDreame(with credentials: DreameCredentials) async throws -> Int {
+        try await services.vacuums.signIn(with: credentials)
+        dreameAccount = savedDreameAccount
+        return try await syncVacuums()
+    }
+
+    /// Añade los robots nuevos de la cuenta y actualiza los demás. Devuelve cuántos hay.
+    func syncVacuums() async throws -> Int {
+        let started = Date.now
+        let listings = try await services.vacuums.robots()
+        vacuumIssue = nil
+        apply(listings, readSince: started)
+        let known = Set(devices.compactMap(\.vacuum?.dreameID))
+        for listing in listings where !known.contains(listing.state.dreameID) {
+            save(Device(type: .vacuum, name: listing.name, modelName: listing.modelName, vacuum: listing.state))
+        }
+        return listings.count
+    }
+
+    /// Comprueba que la sesión sigue funcionando. Devuelve cuántos robots hay en la cuenta.
+    func testDreame() async throws -> Int {
+        try await services.vacuums.robots().count
+    }
+
+    /// Cierra la sesión y quita los robots de la cuenta.
+    func disconnectDreame() throws {
+        try services.secrets.save(nil, as: DreameSession.secretName)
+        dreameAccount = nil
+        vacuumIssue = nil
+        for device in devices where device.type == .vacuum { remove(device.id) }
+    }
+
+    private var savedDreameAccount: String? {
+        DreameSession(secret: services.secrets.read(DreameSession.secretName))?.email
+    }
+
+    private func refreshVacuums() async {
+        vacuumIssue = await readAll(.vacuum) { started in
+            apply(try await services.vacuums.robots(), readSince: started)
+        }
+    }
+
+    /// Actualiza los robots que ya están en la biblioteca con lo que ha contestado la nube.
+    private func apply(_ listings: [VacuumListing], readSince started: Date) {
+        for device in devices {
+            guard let robot = device.vacuum, lastCommands[device.id] ?? .distantPast < started else { continue }
+            if let listing = listings.first(where: { $0.state.dreameID == robot.dreameID }) {
+                record(nil, for: device.id)
+                update(device.id, with: listing.state)
+            } else {
+                record(DreameError.robotNotFound, for: device.id)
+                edit(device.id) { $0.vacuum?.isOnline = false }
+            }
+        }
+    }
+
+    /// Lo que la nube no haya dicho esta vez se queda como estaba.
+    private func update(_ id: Device.ID, with state: VacuumState) {
+        edit(id) { device in
+            let known = device.vacuum
+            device.vacuum = state
+            device.vacuum?.values.merge(known?.values ?? [:]) { new, _ in new }
+            device.vacuum?.lastOnline = state.lastOnline ?? known?.lastOnline
+        }
+    }
+
+    /// Da una orden a un robot. Se ve hecha al momento y, si falla, vuelve lo que había.
+    @discardableResult
+    func send(_ command: VacuumCommand, to id: Device.ID) -> Task<Void, Never>? {
+        guard let robot = device(id)?.vacuum, robot.allows(command) else { return nil }
+        let order = UUID()
+        vacuumCommands[id] = order
+        issues[id] = nil
+        lastCommands[id] = .distantFuture
+        edit(id) { $0.vacuum = robot.applying(command) }
+        return Task { await deliver(command, to: id, robot: robot, order: order) }
+    }
+
+    private func deliver(_ command: VacuumCommand, to id: Device.ID, robot: VacuumState, order: UUID) async {
+        var isConfirmed = true
+        do {
+            try await services.vacuums.send(command, to: robot)
+        } catch DreameError.unconfirmed {
+            // Suele hacer caso igualmente, así que antes de quejarse se mira si ha cambiado.
+            isConfirmed = false
+        } catch {
+            guard vacuumCommands[id] == order else { return }
+            lastCommands[id] = .now
+            edit(id) { $0.vacuum = robot }
+            issues[id] = error.localizedDescription
+            return
+        }
+        guard vacuumCommands[id] == order else { return }
+        lastCommands[id] = .now
+        if command != .locate, await hasChanged(id, from: robot, order: order) { isConfirmed = true }
+        if !isConfirmed, vacuumCommands[id] == order { issues[id] = DreameError.unconfirmed.localizedDescription }
+    }
+
+    /// Vuelve a leer un robot tras una orden y dice si ha cambiado de actividad. Tarda unos segundos en
+    /// ponerse en marcha, así que si la primera vez sigue igual se le da otra oportunidad.
+    private func hasChanged(_ id: Device.ID, from robot: VacuumState, order: UUID) async -> Bool {
+        for isLastChance in [false, true] {
+            try? await Task.sleep(for: isLastChance ? confirmationDelay * 3 : confirmationDelay)
+            guard vacuumCommands[id] == order else { return true }
+            let listings = try? await services.vacuums.robots()
+            guard vacuumCommands[id] == order else { return true }
+            guard let state = listings?.first(where: { $0.state.dreameID == robot.dreameID })?.state else { continue }
+            record(nil, for: id)
+            let hasChanged = state.activity != robot.activity
+            if hasChanged || isLastChance { update(id, with: state) }
+            if hasChanged { return true }
+        }
+        return false
     }
 
     // MARK: - Persistencia
@@ -505,14 +684,18 @@ final class DevicesViewModel {
     private func load() {
         busy = []
         issues = [:]
+        unreachable = []
         isOffline = false
         lastRefresh = nil
         unprovenWatches = [:]
         lastCommands = [:]
         pendingCommands.values.forEach { $0.task?.cancel() }
         pendingCommands = [:]
+        vacuumCommands = [:]
         isSmartHomeConnected = services.secrets.read(Self.smartHomeKey) != nil
         smartHomeIssue = nil
+        dreameAccount = savedDreameAccount
+        vacuumIssue = nil
         do {
             devices = try services.store.load() ?? Self.starterDevices
         } catch {

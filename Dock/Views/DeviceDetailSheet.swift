@@ -14,7 +14,7 @@ struct DeviceDetailSheet: View {
             ScrollView {
                 if let device = model.device(deviceID) {
                     VStack(spacing: 16) {
-                        DetailHeader(device: device)
+                        DetailHeader(device: device, connection: model.connection(of: device))
                         if let issue = model.issues[deviceID] {
                             IssueBanner(message: issue)
                         }
@@ -32,6 +32,9 @@ struct DeviceDetailSheet: View {
                         }
                         if let home = device.home {
                             SmartHomeSection(deviceID: deviceID, home: home)
+                        }
+                        if let robot = device.vacuum {
+                            VacuumSection(deviceID: deviceID, robot: robot)
                         }
                         QuickActionsSection(device: device)
                     }
@@ -53,12 +56,30 @@ struct DeviceDetailSheet: View {
         .presentationDragIndicator(.visible)
         .sheet(item: $editedDevice) { EditDeviceSheet(device: $0) }
         .task {
-            // Tuya no avisa de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha.
-            if model.device(deviceID)?.type == .smartHome { await model.refresh(deviceID) }
+            // Las nubes no avisan de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha
+            // y, con el robot, cada 20 segundos, porque va cambiando mientras limpia.
+            guard let type = model.device(deviceID)?.type, type.isFromAccount else { return }
+            repeat {
+                // En su propia tarea: al cerrar la ficha, la consulta termina en vez de contar como un fallo.
+                await Task { await model.refresh(deviceID) }.value
+                try? await Task.sleep(for: .seconds(20))
+            } while type == .vacuum && !Task.isCancelled
         }
         .onChange(of: model.device(deviceID) == nil) { _, isGone in
             if isGone { dismiss() }
         }
+    }
+}
+
+private extension View {
+    /// Cápsula de color para un dato breve.
+    func badge(tint: Color) -> some View {
+        font(.footnote.weight(.semibold))
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(tint.opacity(0.14), in: Capsule())
     }
 }
 
@@ -78,6 +99,7 @@ private struct PendingSetupSection: View {
 
 private struct DetailHeader: View {
     let device: Device
+    let connection: DeviceConnection?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -96,15 +118,22 @@ private struct DetailHeader: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            Label(device.status.title, systemImage: device.status.symbolName)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(device.status.tint)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(device.status.tint.opacity(0.14), in: Capsule())
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { badges }
+                VStack(spacing: 8) { badges }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        // En un ordenador, el estado ya es si está conectado. Y el iPhone es este mismo.
+        if let connection, connection.title != device.status.title, device.type != .iPhone {
+            ConnectionLabel(connection: connection).badge(tint: connection.textTint)
+        }
+        Label(device.status.title, systemImage: device.status.symbolName).badge(tint: device.status.tint)
     }
 
     /// Modelo e identificador, salvo lo que ya diga el nombre.

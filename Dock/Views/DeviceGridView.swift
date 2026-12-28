@@ -23,7 +23,7 @@ struct DeviceGridView: View {
                 header
                 LibraryFilterPicker(selection: $navigator.filter)
                 OfflineBanner()
-                if let issue = model.smartHomeIssue, !model.isOffline, navigator.filter != .personal {
+                if let issue = model.smartHomeIssue ?? model.vacuumIssue, !model.isOffline, navigator.filter != .personal {
                     IssueBanner(message: "Casa puede no estar al día. \(issue)")
                 }
                 if navigator.filter == .home, devices.isEmpty {
@@ -32,11 +32,19 @@ struct DeviceGridView: View {
                 switch layout {
                 case .grid:
                     LazyVGrid(columns: columns, spacing: DockTheme.spacing) {
-                        items { DeviceCardView(device: $0, issue: model.issues[$0.id], isOnline: model.isOnline($0)) }
+                        items {
+                            DeviceCardView(
+                                device: $0, issue: model.issues[$0.id], connection: model.connection(of: $0)
+                            )
+                        }
                     }
                 case .list:
                     LazyVStack(spacing: 10) {
-                        items { DeviceRowView(device: $0, issue: model.issues[$0.id], isOnline: model.isOnline($0)) }
+                        items {
+                            DeviceRowView(
+                                device: $0, issue: model.issues[$0.id], connection: model.connection(of: $0)
+                            )
+                        }
                     }
                 }
             }
@@ -64,15 +72,16 @@ struct DeviceGridView: View {
 
     private var devices: [Device] { model.devices.filter(navigator.filter.includes) }
 
-    /// Invita a conectar Smart Life o, si ya lo está, a traer sus aparatos.
+    /// Invita a conectar las cuentas de casa o, si ya lo están, a traer sus aparatos.
     private var homeNotice: some View {
-        NoticeCard(
-            title: model.isSmartHomeConnected ? "Aún no hay aparatos" : "Conecta tu casa",
-            message: model.isSmartHomeConnected
-                ? "Sincroniza en Ajustes los que tienes en Smart Life."
-                : "Enciende las luces, ajusta el aire y mira si el timbre está conectado, con tu cuenta de Smart Life.",
+        let isConnected = model.isSmartHomeConnected || model.dreameAccount != nil
+        return NoticeCard(
+            title: isConnected ? "Aún no hay aparatos" : "Conecta tu casa",
+            message: isConnected
+                ? "Sincroniza en Ajustes los que tienes en Smart Life o en Dreamehome."
+                : "Las luces, los aires y el timbre, con tu cuenta de Smart Life. El robot aspirador, con la de Dreamehome.",
             artwork: .bulbOn,
-            actionTitle: model.isSmartHomeConnected ? "Abrir Ajustes" : "Conectar Smart Life"
+            actionTitle: "Abrir Ajustes"
         ) {
             navigator.sheet = .settings
         }

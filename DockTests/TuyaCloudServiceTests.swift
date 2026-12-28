@@ -83,7 +83,7 @@ struct TuyaCloudServiceTests {
         let json = #"""
         {"model": "{\"services\":[{\"properties\":[{\"code\":\"switch_led\",\"accessMode\":\"rw\",\"typeSpec\":{\"type\":\"bool\"}},{\"code\":\"bright_value\",\"accessMode\":\"rw\",\"typeSpec\":{\"type\":\"value\",\"min\":10,\"max\":1000,\"step\":1}}]}]}"}
         """#
-        let model = try JSONDecoder().decode(TuyaValue.self, from: Data(json.utf8))
+        let model = try JSONDecoder().decode(JSONValue.self, from: Data(json.utf8))
         var light = SmartHomeState(tuyaID: "1", category: "dj", kind: .light, isOnline: true)
         light.values = ["switch_led": .bool(true), "bright_value": .number(100)]
         light.properties = TuyaCloudService.properties(inModel: model)

@@ -18,6 +18,8 @@ struct PlatformTests {
                 symbols.formUnion(line.matches(of: /"([a-z0-9]+(?:\.[a-z0-9]+)*)"/).map { String($0.output.1) })
             }
         }
+        // «2.1» no es un símbolo, sino una propiedad del robot.
+        symbols = symbols.filter { $0.contains(where: \.isLetter) }
         let missing = symbols.filter { UIImage(systemName: $0) == nil }
         #expect(symbols.count > 30)
         #expect(missing.isEmpty, "No existen: \(missing.sorted().joined(separator: ", "))")
@@ -38,7 +40,7 @@ struct PlatformTests {
             let code = try String(contentsOf: file, encoding: .utf8)
             pages.formUnion(code.matches(of: /DocumentationLink\([^)]*page: "([^"]+)"/).map { String($0.output.1) })
         }
-        #expect(pages.count == 3)
+        #expect(pages.count == 4)
         for page in pages {
             #expect(FileManager.default.fileExists(atPath: repository.appending(path: page).path()), "Falta \(page)")
         }

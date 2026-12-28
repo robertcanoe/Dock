@@ -13,5 +13,6 @@ struct DockServices {
     var localNetwork: any LocalNetworkBrowsing
     var alerts: any UpdateAlerting
     var smartHome: any SmartHomeServing
+    var vacuums: any VacuumServing
     var secrets: any SecretStoring
 }

@@ -69,7 +69,7 @@ Hace falta **Xcode 26** o posterior.
 | Qué | ¿Se conserva? |
 | --- | --- |
 | Tus dispositivos y ajustes | Sí, mientras no borres la app |
-| La clave de Tuya | Sí. Está en el llavero del iPhone, ligada al Apple ID con el que firmas |
+| La clave de Tuya y la sesión de Dreamehome | Sí. Están en el llavero del iPhone, ligadas al Apple ID con el que firmas |
 | Los permisos y los avisos | Sí |
 
 Si firmas con otro Apple ID, iOS la trata como una app distinta: tendrás que configurarla de nuevo y volver a poner la clave.

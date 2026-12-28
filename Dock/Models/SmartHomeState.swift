@@ -39,13 +39,16 @@ struct SmartHomeState: Codable, Hashable, Sendable {
     var isOnline: Bool {
         didSet { if isOnline { lastOnline = .now } }
     }
-    var values: [String: TuyaValue] = [:]
+    var values: [String: JSONValue] = [:]
     /// Lo que admite cada propiedad. Vacío si todavía no se ha podido leer su modelo.
     var properties: [TuyaProperty] = []
     /// Hay un firmware nuevo, que se instala desde la app de Smart Life.
     var hasFirmwareUpdate = false
     /// Última vez que Dock lo ha visto conectado. Tuya no dice cuándo se desconectó.
     var lastOnline: Date?
+
+    /// Avisa de una avería. Cada fabricante numera las suyas, así que no se sabe cuál es.
+    var hasFault: Bool { values["fault"]?.number ?? 0 != 0 }
 
     func property(_ codes: [String]) -> TuyaProperty? {
         for code in codes {

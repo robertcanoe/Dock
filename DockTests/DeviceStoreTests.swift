@@ -55,6 +55,22 @@ struct DeviceStoreTests {
         #expect(devices[1].coros?.reportedVersion == "3.2208.0")
     }
 
+    /// Biblioteca guardada por la primera versión con robots. Vale lo mismo que en la anterior.
+    @Test func librariesFromTheFirstVersionWithRobotsStillOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let json = """
+        [{"id": "D00C0000-0000-0000-0000-000000000005", "type": "vacuum", "name": "Conga", "modelName": "Dreame L40 Ultra",
+          "vacuum": {"dreameID": "1", "model": "dreame.vacuum.r2492a", "route": "10000", "isOnline": true,
+                     "lastOnline": 820092000, "values": {"2.1": 13, "3.1": 100, "4.3": 42}}}]
+        """
+        try FileManager.default.createDirectory(at: store.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.url)
+
+        let robot = try #require(try store.load()?.first?.vacuum)
+        #expect(robot.activity == .docked)
+        #expect(robot[.cleanedArea] == 42)
+    }
+
     @Test func unreadableFileIsKeptAsBackup() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.save([])

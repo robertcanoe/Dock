@@ -20,7 +20,7 @@ struct LightColor: Hashable, Sendable {
 }
 
 extension LightColor {
-    init?(_ value: TuyaValue, format: Format) {
+    init?(_ value: JSONValue, format: Format) {
         switch format {
         case .object(let maximum), .text(let maximum):
             guard let hue = value["h"]?.number, let saturation = value["s"]?.number, let brightness = value["v"]?.number
@@ -35,10 +35,10 @@ extension LightColor {
         }
     }
 
-    func value(in format: Format) -> TuyaValue {
+    func value(in format: Format) -> JSONValue {
         // Con el brillo a cero algunas bombillas se apagan y otras rechazan la orden.
         let brightness = max(brightness, 0.01)
-        func components(_ maximum: Double) -> TuyaValue {
+        func components(_ maximum: Double) -> JSONValue {
             .object([
                 "h": .number(hue.rounded()),
                 "s": .number((saturation * maximum).rounded()),

@@ -54,6 +54,8 @@ Dock decide qué es cada uno por la categoría que le da Tuya. Si se equivoca, c
 
 Su punto se pone **rojo** y la tarjeta dice `Offline`. Comprueba que tiene corriente y que le llega el wifi. Una bombilla también sale así si la apagas con el interruptor de la pared.
 
+Si el punto está rojo pero la tarjeta no dice `Offline`, puede ser que el iPhone no tenga internet o que el aparato avise de una avería. La ficha dice cuál de las dos cosas es.
+
 Dock no manda una notificación, porque con la app cerrada podría tardar horas. Para eso, activa en la app de Smart Life la opción de avisar sin conexión (*Offline Notification*), en los ajustes de cada aparato que la tenga.
 
 ## Límites

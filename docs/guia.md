@@ -3,7 +3,7 @@
 Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de ejemplo del [modo demo](#modo-demo) y siguen el tema claro u oscuro que tengas en GitHub.
 
 - [La biblioteca](#la-biblioteca)
-- [Las fichas](#las-fichas): [iPhone](#iphone), [iPad](#ipad), [reloj COROS](#reloj-coros), [ordenadores](#ordenadores), [luces](#luces), [aires](#aires-acondicionados), [timbre y otros](#timbre-y-otros-aparatos)
+- [Las fichas](#las-fichas): [iPhone](#iphone), [iPad](#ipad), [reloj COROS](#reloj-coros), [ordenadores](#ordenadores), [luces](#luces), [aires](#aires-acondicionados), [timbre y otros](#timbre-y-otros-aparatos), [robot aspirador](#robot-aspirador)
 - [Nearby](#nearby)
 - [Updates y avisos](#updates)
 - [Buscar](#buscar)
@@ -17,27 +17,29 @@ Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de
 
 | Todos | Casa | En lista |
 | :---: | :---: | :---: |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/library-dark.webp"><img src="capturas/library-light.webp" width="230" alt="Biblioteca con el iPhone, el iPad, el reloj y un ordenador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/home-dark.webp"><img src="capturas/home-light.webp" width="230" alt="Aparatos de Smart Life: una luz, un aire y un timbre desconectado"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/list-dark.webp"><img src="capturas/list-light.webp" width="230" alt="La biblioteca en forma de lista"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/library-dark.webp"><img src="capturas/library-light.webp" width="230" alt="Biblioteca con el iPhone, el iPad, el reloj y un ordenador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/home-dark.webp"><img src="capturas/home-light.webp" width="230" alt="Aparatos de casa: una luz, un aire, un timbre desconectado y el robot aspirador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/list-dark.webp"><img src="capturas/list-light.webp" width="230" alt="La biblioteca en forma de lista"></picture> |
 
-**Library** reúne todos tus dispositivos. Con la cápsula de arriba eliges si ver **Todos**, solo los **Personales** (iPhone, iPad, reloj y ordenadores) o los de **Casa** (Smart Life).
+**Library** reúne todos tus dispositivos. Con la cápsula de arriba eliges si ver **Todos**, solo los **Personales** (iPhone, iPad, reloj y ordenadores) o los de **Casa** (Smart Life y el robot aspirador).
 
 Los botones de la cabecera, de izquierda a derecha: ajustes, comprobar todo, cambiar entre cuadrícula y lista, y añadir un dispositivo. Para comprobar todo también puedes deslizar hacia abajo.
 
 ### Qué dice cada tarjeta
 
-- **El punto** indica si el dispositivo está conectado:
+- **El punto** indica si el dispositivo está conectado. Verde es que sí y rojo, que ha perdido la conexión o que tiene un problema:
 
-  | Dispositivo | Verde | Rojo | Sin punto |
-  | --- | --- | --- | --- |
-  | iPhone | Siempre: es este | — | — |
-  | iPad | — | — | Siempre: Dock no puede saberlo |
-  | Reloj | Conectado por Bluetooth | Fuera de alcance | Sin vincular, conectándose o con el Bluetooth apagado |
-  | Ordenador | Responde | No responde | Todavía sin comprobar |
-  | Casa | Comunica con el wifi | Ha perdido la conexión | — |
+  | Dispositivo | Verde | Rojo |
+  | --- | --- | --- |
+  | iPhone | Siempre: es este | — |
+  | Reloj | Conectado por Bluetooth | Fuera de alcance, o con el Bluetooth del iPhone apagado |
+  | Ordenador | Responde | No responde |
+  | Aparatos de casa | Comunica con el wifi | Sin conexión, o avisa de una avería |
+  | Robot aspirador | Comunica con el wifi | Sin conexión, o se ha parado por un error |
 
-- **La batería**, en el iPhone y en el reloj. Si la lectura tiene más de una hora, al lado pone de cuándo es. Un «≈» quiere decir que iOS solo ha dado la redondeada.
-- **La línea de estado** resume lo importante: «Al día · 27.3.1», «Actualización disponible», «Encendida», «22 °C · Frío», «Online · 14 ms» u «Offline».
-- **Los tres puntos** abren las acciones rápidas, sin entrar en la ficha: encender o apagar, **Ya tengo la…**, comprobar ahora, editar y, en los ordenadores con dos direcciones, cuál se prueba primero. Es el mismo menú que sale al mantener pulsada la tarjeta.
+  Sin internet, los aparatos de casa y el robot salen en rojo, porque Dock no puede llegar a ellos. En **gris** está mientras el reloj o un ordenador se conectan por primera vez, unos segundos. No tienen punto el iPad, porque Dock no puede saber si está conectado, ni un reloj sin vincular.
+
+- **La batería**, en el iPhone y en el reloj. Si la lectura tiene más de una hora, al lado pone de cuándo es. Un «≈» quiere decir que iOS solo ha dado la redondeada. La del robot va en la línea de estado.
+- **La línea de estado** resume lo importante: «Al día · 27.3.1», «Actualización disponible», «Encendida», «22 °C · Frío», «Limpiando · 84 %», «Online · 14 ms» u «Offline».
+- **Los tres puntos** abren las acciones rápidas, sin entrar en la ficha: encender o apagar, las órdenes del robot, **Ya tengo la…**, comprobar ahora, editar y, en los ordenadores con dos direcciones, cuál se prueba primero. Es el mismo menú que sale al mantener pulsada la tarjeta.
 
 ## Las fichas
 
@@ -95,13 +97,19 @@ Interruptor, temperatura y los modos que admita el aparato: **Frío**, **Calor**
 
 ### Timbre y otros aparatos
 
-| Desconectado |
-| :---: |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.doorbell-dark.webp"><img src="capturas/detail.doorbell-light.webp" width="230" alt="Ficha de un timbre que ha perdido la conexión"></picture> |
+| Timbre desconectado | Robot aspirador |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.doorbell-dark.webp"><img src="capturas/detail.doorbell-light.webp" width="230" alt="Ficha de un timbre que ha perdido la conexión"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.vacuum-dark.webp"><img src="capturas/detail.vacuum-light.webp" width="230" alt="Ficha del robot aspirador con su batería y sus controles"></picture> |
 
 Si está conectado y cuándo se comprobó o, si ha perdido la conexión, la última vez que Dock lo vio en línea. Si el aparato tiene interruptor, como un enchufe, también sale aquí.
 
-En todas las fichas de Casa hay un botón para **Abrir Smart Life**, donde están los horarios, las escenas y lo demás. Para conectar tu cuenta, sigue la [guía de Smart Life](smart-life.md).
+En las fichas de estos aparatos hay un botón para **Abrir Smart Life**, donde están los horarios, las escenas y lo demás. Para conectar tu cuenta, sigue la [guía de Smart Life](smart-life.md).
+
+### Robot aspirador
+
+La batería, qué está haciendo y los metros y el tiempo de la limpieza en marcha o de la última. Con los botones puedes ponerlo a **limpiar**, **pausarlo**, mandarlo **a la base** o **localizarlo**, que lo hace sonar. Si se atasca o le falta algo, la ficha explica qué le pasa.
+
+El mapa y la limpieza por habitaciones están en su app: pulsa **Abrir Dreamehome**. Para conectar tu cuenta, sigue la [guía del robot](dreame.md).
 
 ## Nearby
 
@@ -132,7 +140,7 @@ Pulsa **Activar avisos** en **Updates** o en **Ajustes** y llegará una notifica
 - Si cierras Dock deslizándola hacia arriba, deja de comprobarlo hasta que vuelvas a abrirla.
 - Para enterarte cuanto antes, crea en **Atajos → Automatización** una de **Hora del día** a las 19:05, con **Ejecutar inmediatamente** y la acción **Comprobar actualizaciones** de Dock. Apple suele publicar a las 19:00, hora peninsular española.
 
-Los aparatos de casa que pierden la conexión no mandan notificación desde Dock. [Actívala en Smart Life](smart-life.md#si-un-aparato-pierde-la-conexión).
+Los aparatos de casa que pierden la conexión no mandan notificación desde Dock. [Actívala en Smart Life](smart-life.md#si-un-aparato-pierde-la-conexión). Las del robot están en Dreamehome.
 
 ## Buscar
 
@@ -142,22 +150,23 @@ La lupa de la barra inferior busca por nombre, modelo o tipo, sin distinguir til
 
 | Añadir | Casa, sin conectar |
 | :---: | :---: |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/add-dark.webp"><img src="capturas/add-light.webp" width="230" alt="Formulario para añadir un ordenador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/first-run-home-dark.webp"><img src="capturas/first-run-home-light.webp" width="230" alt="Invitación a conectar Smart Life"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/add-dark.webp"><img src="capturas/add-light.webp" width="230" alt="Formulario para añadir un ordenador"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/first-run-home-dark.webp"><img src="capturas/first-run-home-light.webp" width="230" alt="Invitación a conectar las cuentas de casa"></picture> |
 
-- **Añadir:** el **+** de la biblioteca, para un iPad, un reloj o un ordenador. Los aparatos de casa los trae [Smart Life](smart-life.md).
+- **Añadir:** el **+** de la biblioteca, para un iPad, un reloj o un ordenador. Los aparatos de casa los trae [Smart Life](smart-life.md) y el robot, [Dreamehome](dreame.md).
 - **Editar:** el lápiz de la ficha o los tres puntos de la tarjeta. Nada cambia hasta que pulsas **Guardar**.
-- **Eliminar:** al final del formulario de edición. Si eliminas un aparato de casa, vuelve al pulsar **Sincronizar dispositivos**.
+- **Eliminar:** al final del formulario de edición. Si eliminas un aparato de casa o el robot, vuelve al pulsar **Sincronizar** en Ajustes.
 
 ## Ajustes
 
-| Ajustes | Sin conectar Smart Life |
+| Ajustes | Sin conectar la casa |
 | :---: | :---: |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/settings-dark.webp"><img src="capturas/settings-light.webp" width="230" alt="Ajustes con la cuenta de Smart Life conectada"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/first-run-settings-dark.webp"><img src="capturas/first-run-settings-light.webp" width="230" alt="Campo para pegar la clave de Tuya"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/settings-dark.webp"><img src="capturas/settings-light.webp" width="230" alt="Ajustes con Smart Life y Dreamehome conectados"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/first-run-settings-dark.webp"><img src="capturas/first-run-settings-light.webp" width="230" alt="Campo para pegar la clave de Tuya y formulario para entrar en Dreamehome"></picture> |
 
 | Sección | Qué hay |
 | --- | --- |
 | Apariencia | Tema del sistema, claro u oscuro |
 | Smart Life | La clave de Tuya y, una vez conectada, probar la conexión, sincronizar, copiar el diagnóstico y desconectar |
+| Dreamehome | El acceso a la cuenta del robot y, una vez dentro, probar la conexión, sincronizar, copiar el diagnóstico y cerrar sesión |
 | Avisos | Si están activados, con un botón para activarlos |
 | Modo demo | Dispositivos ficticios, sin tocar los tuyos |
 | Acerca de | Versión, novedades y esta guía |
@@ -173,7 +182,8 @@ Enseña dispositivos inventados para recorrer toda la app sin red ni Bluetooth. 
 | Batería del iPhone | Al momento |
 | Batería del reloj | Al abrir Dock y en directo mientras está conectado |
 | Ordenadores y casa | Cada vez que abres Dock y al deslizar hacia abajo |
-| Un aparato de casa | Además, al abrir su ficha y unos segundos después de cada orden |
+| Un aparato de casa o el robot | Además, al abrir su ficha y unos segundos después de cada orden |
+| El robot, con su ficha abierta | Cada 20 segundos |
 | Versiones nuevas | Al abrir Dock, si han pasado 15 minutos, y unas pocas veces al día con la app cerrada |
 
 Sin internet se enseña lo último que se sabía, con un aviso arriba.
@@ -192,3 +202,4 @@ Dock respeta el tamaño de letra de iOS: con los más grandes, las tarjetas pasa
 - **Leer la batería de unos auriculares** que no la publican por el servicio estándar de Bluetooth. iOS la enseña en su widget, pero no se la da a las apps.
 - **Saber cuándo ha sonado el timbre.** Tuya no lo dice.
 - **Enterarse al instante de lo que haces con el mando** de un aire o desde otra app. Lo ve la próxima vez que lo consulta.
+- **Enseñar el mapa del robot.** Está en Dreamehome.

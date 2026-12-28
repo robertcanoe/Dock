@@ -4,7 +4,7 @@ import Foundation
 /// previews, sin red, sin Bluetooth y sin dispositivos reales.
 enum DemoData {
     static func devices(now: Date = .now) -> [Device] {
-        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)] + smartHome(now: now)
+        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)] + smartHome(now: now) + [vacuum(now: now)]
     }
 
     static func iPhone(now: Date = .now) -> Device {
@@ -138,6 +138,22 @@ enum DemoData {
                     id: id(5 + UInt8(index)), type: .smartHome, name: item.0, modelName: item.1.kind.title, home: item.1
                 )
             }
+    }
+
+    static func vacuum(now: Date = .now) -> Device {
+        let listing = vacuumListing(now: now)
+        return Device(
+            id: id(8), type: .vacuum, name: listing.name, modelName: listing.modelName, vacuum: listing.state
+        )
+    }
+
+    /// A media limpieza, para que haya algo que ver.
+    static func vacuumListing(now: Date = .now) -> VacuumListing {
+        VacuumListing(name: "Conga", modelName: "Dreame L40 Ultra", state: VacuumState(
+            dreameID: "demo-robot", model: "dreame.vacuum.r2492a", route: "10000", isOnline: true,
+            values: ["2.1": 12, "2.2": 0, "3.1": 84, "3.2": 2, "4.1": 2, "4.2": 28, "4.3": 23],
+            lastOnline: now
+        ))
     }
 
     /// Lo que encuentra la búsqueda en la red local en el modo demo.

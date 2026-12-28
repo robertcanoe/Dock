@@ -34,7 +34,7 @@ Usan Swift Testing y ninguno sale a internet.
 
 | Grupo | Qué comprueba |
 | --- | --- |
-| Servicios y *parsers* | Respuestas reales de ipsw.me, de COROS y de Tuya, y sus errores |
+| Servicios y *parsers* | Respuestas de ipsw.me, de COROS, de Tuya y de Dreame, y sus errores |
 | Biblioteca | Comprobaciones, edición, órdenes que fallan y respuestas que llegan tarde |
 | Datos guardados | Que las bibliotecas de versiones anteriores se siguen abriendo |
 | Pantallas | Cada una con los datos de ejemplo, en claro y en oscuro, y con letra grande |
@@ -51,7 +51,7 @@ Usan Swift Testing y ninguno sale a internet.
 
 ## Versiones
 
-Dock usa tres números, como **1.4.0**: principal, novedades y arreglos. El [historial](../CHANGELOG.md) explica cuándo sube cada uno. El número de compilación, entre paréntesis en Ajustes, es el de la ejecución de GitHub Actions.
+Dock usa tres números, como **1.5.0**: principal, novedades y arreglos. El [historial](../CHANGELOG.md) explica cuándo sube cada uno. El número de compilación, entre paréntesis en Ajustes, es el de la ejecución de GitHub Actions.
 
 Para publicar una:
 
@@ -64,7 +64,7 @@ Para publicar una:
    .github/scripts/version.py check
    ```
 
-5. Fusiona a `main`. Si pasan los tests, se crea la versión `v1.4.0` con su `Dock.ipa` y sus novedades.
+5. Fusiona a `main`. Si pasan los tests, se crea la versión `v1.5.0` con su `Dock.ipa` y sus novedades.
 
 Cada número se publica una sola vez. Un cambio que solo toca la documentación no crea una versión. Si cambia la app y te olvidas de subir el número, GitHub Actions deja un aviso.
 
@@ -107,6 +107,11 @@ Son modelos 3D propios hechos con Blender. En [`Art`](../Art/README.md) está c�
 
 1. Conéctalo y usa **Copiar diagnóstico** para ver su categoría y sus propiedades.
 2. Añade la categoría a `SmartHomeState.Kind` y, si hace falta, sus nombres de propiedades en `SmartHomeControls`.
+
+**Un estado o un error del robot**
+
+1. Usa **Copiar diagnóstico**: los números están en `2.1` (estado) y `2.2` (error).
+2. Añade el estado a `VacuumState` o el mensaje a `VacuumProblem`, con su caso en `VacuumStateTests`.
 
 ## Normas
 

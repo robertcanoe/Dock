@@ -4,15 +4,15 @@ import SwiftUI
 struct DeviceCardView: View {
     let device: Device
     var issue: String?
-    /// `nil` si Dock no tiene forma de saberlo.
-    var isOnline: Bool?
+    /// `nil` si no tiene ninguna conexión que comprobar.
+    var connection: DeviceConnection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 6) {
                 // El punto y la batería van en su propia línea para que nada toque la imagen.
                 HStack {
-                    if let isOnline { StatusDot(isOnline: isOnline) }
+                    if let connection { StatusDot(connection: connection) }
                     Spacer(minLength: 0)
                     if let battery = device.battery { BatteryLabel(battery: battery) }
                 }
@@ -45,13 +45,13 @@ struct DeviceCardView: View {
 struct DeviceRowView: View {
     let device: Device
     var issue: String?
-    var isOnline: Bool?
+    var connection: DeviceConnection?
 
     var body: some View {
         AdaptiveRow {
             DeviceThumbnail(device)
                 .overlay(alignment: .topLeading) {
-                    if let isOnline { StatusDot(isOnline: isOnline).offset(x: -3, y: -3) }
+                    if let connection { StatusDot(connection: connection).offset(x: -3, y: -3) }
                 }
         } content: {
             VStack(alignment: .leading, spacing: 4) {
@@ -133,6 +133,13 @@ struct DeviceMenuItems: View {
                 model.control(device.id) { $0.turning(on: !isOn) }
             }
         }
+        if let robot = device.vacuum {
+            ForEach([VacuumCommand.start, .pause, .dock].filter(robot.allows), id: \.self) { command in
+                Button(robot.title(of: command), systemImage: command.symbolName) {
+                    model.send(command, to: device.id)
+                }
+            }
+        }
         if let version = device.confirmableVersion {
             Button("Ya tengo la \(version)", systemImage: "checkmark") { model.markAsUpdated(device.id) }
         }
@@ -155,7 +162,7 @@ struct DeviceMenuItems: View {
 #Preview("Tarjetas") {
     ScrollView {
         LazyVGrid(columns: [GridItem(), GridItem()]) {
-            ForEach(DemoData.devices()) { DeviceCardView(device: $0) }
+            ForEach(DemoData.devices()) { DeviceCardView(device: $0, connection: .online) }
         }
         .padding()
     }
@@ -164,7 +171,7 @@ struct DeviceMenuItems: View {
 
 #Preview("Filas") {
     VStack {
-        ForEach(DemoData.devices()) { DeviceRowView(device: $0) }
+        ForEach(DemoData.devices()) { DeviceRowView(device: $0, connection: .offline) }
     }
     .padding()
     .background { DockBackground() }

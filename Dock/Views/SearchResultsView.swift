@@ -19,7 +19,7 @@ struct SearchResultsView: View {
                         navigator.sheet = .detail(device.id)
                     } label: {
                         DeviceRowView(
-                            device: device, issue: model.issues[device.id], isOnline: model.isOnline(device)
+                            device: device, issue: model.issues[device.id], connection: model.connection(of: device)
                         )
                     }
                     .buttonStyle(PressableStyle())

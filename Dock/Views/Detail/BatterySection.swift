@@ -9,18 +9,7 @@ struct BatterySection: View {
     var body: some View {
         DetailSection(title: "Batería", systemImage: device.battery?.symbolName ?? "battery.0percent") {
             if let battery = device.battery {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(battery.percentage)
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                    Spacer()
-                    if let state = battery.state.title {
-                        Text(state)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(battery.tint)
-                    }
-                }
-                BatteryBar(battery: battery)
+                BatteryGauge(battery: battery)
                 Text("Última lectura: \(battery.readAt, format: .relative(presentation: .named))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -37,6 +26,26 @@ struct BatterySection: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// Porcentaje en grande, estado de carga y barra.
+struct BatteryGauge: View {
+    let battery: BatteryInfo
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(battery.percentage)
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .monospacedDigit()
+            Spacer()
+            if let state = battery.state.title {
+                Text(state)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(battery.tint)
+            }
+        }
+        BatteryBar(battery: battery)
     }
 }
 

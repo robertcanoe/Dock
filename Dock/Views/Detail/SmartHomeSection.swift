@@ -9,6 +9,9 @@ struct SmartHomeSection: View {
         if !home.isOnline {
             IssueBanner(message: "No responde. Comprueba que tiene corriente y que le llega el wifi.")
         }
+        if home.hasFault {
+            IssueBanner(message: "Avisa de una avería. En la app de Smart Life verás cuál es.")
+        }
         if home.hasFirmwareUpdate {
             IssueBanner(message: "Hay un firmware nuevo para este aparato. Se instala desde la app de Smart Life.")
         }
@@ -269,14 +272,13 @@ private struct ConnectionSection: View {
     let deviceID: Device.ID
     let home: SmartHomeState
 
+    @Environment(DevicesViewModel.self) private var model
+
     var body: some View {
         DetailSection(title: "Conexión", systemImage: "wifi") {
             PowerToggle(deviceID: deviceID, home: home)
-            LabeledContent("Estado") {
-                HStack(spacing: 7) {
-                    StatusDot(isOnline: home.isOnline).accessibilityHidden(true)
-                    Text(home.isOnline ? "Online" : "Offline")
-                }
+            if let connection = model.device(deviceID).flatMap(model.connection) {
+                LabeledContent("Estado") { ConnectionLabel(connection: connection) }
             }
             LabeledContent(home.isOnline ? "Comprobado" : "Última vez online") {
                 if let lastOnline = home.lastOnline {

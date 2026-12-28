@@ -42,6 +42,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
                 SmartHomeSettings()
+                VacuumSettings()
                 Section {
                     alertPermission
                 } header: {

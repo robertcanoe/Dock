@@ -1,7 +1,7 @@
 import Foundation
 
 /// Orden para un aparato: los valores nuevos de una o varias propiedades.
-typealias SmartHomeCommand = [String: TuyaValue]
+typealias SmartHomeCommand = [String: JSONValue]
 
 extension SmartHomeState {
     /// Aplica una orden sin esperar a que la nube la confirme.
