@@ -182,9 +182,18 @@ struct DreameCloudServiceTests {
         await #expect(throws: DreameError.expiredSession) { try await service.robots() }
     }
 
-    /// Dreame puede dar por terminada una sesión que aún no había caducado.
-    @Test func aRejectedSessionIsRenewedAndTheRequestRepeated() async throws {
-        let http = StubHTTPClient(#"{"code": 401}"#, status: 401)
+    /// El rechazo también puede venir dentro de una respuesta correcta.
+    @Test func afterRenewingTheRequestIsRepeatedOnlyOnce() async {
+        let http = StubHTTPClient(.success(Data(#"{"code": 401}"#.utf8)), answers: [("oauth/token", Self.token)])
+        let service = DreameCloudService(http: http, secrets: secrets())
+        await #expect(throws: DreameError.expiredSession) { try await service.robots() }
+        #expect(http.requestedURLs.map { $0.lastPathComponent } == ["listV2", "token", "listV2"])
+    }
+
+    /// Dreame puede dar por terminada una sesión que aún no había caducado, y no siempre lo dice igual.
+    @Test(arguments: [#"{"code": 401}"#, #"{"code": 10007}"#, ""])
+    func aRejectedSessionIsRenewed(json: String) async throws {
+        let http = StubHTTPClient(json, status: 401)
         let service = DreameCloudService(http: http, secrets: secrets())
         await #expect(throws: DreameError.expiredSession) { try await service.robots() }
         #expect(http.requestedURLs.map { $0.lastPathComponent } == ["listV2", "token"])

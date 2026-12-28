@@ -151,7 +151,8 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
     private let secrets: MemorySecrets
     /// Lo que contesta en cada lectura; la última respuesta se repite.
     private var answers: [[VacuumListing]]
-    private var readFailure: DreameError?
+    private var readFailures: [any Error] = []
+    private var alwaysFails = false
     private var sendFailure: DreameError?
     private var received: [VacuumCommand] = []
 
@@ -161,8 +162,11 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
     }
 
     var commands: [VacuumCommand] { lock.withLock { received } }
-    func answer(_ answers: [VacuumListing]...) { lock.withLock { self.answers = answers; readFailure = nil } }
-    func failReading(with error: DreameError) { lock.withLock { readFailure = error } }
+    func answer(_ answers: [VacuumListing]...) { lock.withLock { self.answers = answers; readFailures = [] } }
+    /// Falla siempre o solo la próxima vez.
+    func failReading(with error: any Error, once: Bool = false) {
+        lock.withLock { readFailures = [error]; alwaysFails = !once }
+    }
     func failSending(with error: DreameError?) { lock.withLock { sendFailure = error } }
 
     func signIn(with credentials: DreameCredentials) async throws {
@@ -175,7 +179,10 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
 
     func robots() async throws -> [VacuumListing] {
         try lock.withLock {
-            if let readFailure { throw readFailure }
+            if let failure = readFailures.first {
+                if !alwaysFails { readFailures = [] }
+                throw failure
+            }
             return answers.count > 1 ? answers.removeFirst() : answers[0]
         }
     }

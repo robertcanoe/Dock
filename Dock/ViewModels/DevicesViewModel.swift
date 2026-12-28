@@ -42,6 +42,8 @@ final class DevicesViewModel {
     @ObservationIgnored private var vacuumCommands: [Device.ID: UUID] = [:]
     /// Lo que se espera tras una orden para volver a leer el aparato, que tarda un poco en contarlo.
     @ObservationIgnored var confirmationDelay: Duration = .seconds(3)
+    /// Lo que se espera para volver a intentar una lectura que se ha cortado.
+    @ObservationIgnored var retryDelay: Duration = .seconds(1)
 
     init(isDemo: Bool, makeServices: @escaping @MainActor (_ isDemo: Bool) -> DockServices) {
         self.isDemo = isDemo
@@ -495,11 +497,22 @@ final class DevicesViewModel {
         let ids = devices.filter { $0.type == type }.map(\.id).filter { busy.insert($0).inserted }
         defer { busy.subtract(ids) }
         do {
-            try await read(.now)
+            try await retrying { try await read(.now) }
             return nil
         } catch {
             for id in ids { record(error, for: id) }
             return error.localizedDescription
+        }
+    }
+
+    /// Al volver a la app, iOS corta las conexiones que se quedaron a medias. Eso no es estar sin internet:
+    /// se prueba otra vez antes de poner nada en rojo.
+    private func retrying<Value>(_ read: () async throws -> Value) async throws -> Value {
+        do {
+            return try await read()
+        } catch let error as ServiceError where error == .offline || error == .connectionFailed {
+            try? await Task.sleep(for: retryDelay)
+            return try await read()
         }
     }
 
@@ -514,7 +527,7 @@ final class DevicesViewModel {
         guard let home = device(id)?.home else { return }
         let started = Date.now
         do {
-            let state = try await services.smartHome.refreshed(home)
+            let state = try await retrying { try await services.smartHome.refreshed(home) }
             guard lastCommands[id] ?? .distantPast < started else { return }
             record(nil, for: id)
             edit(id) { $0.home = state }

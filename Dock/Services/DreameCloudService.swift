@@ -136,13 +136,13 @@ actor DreameCloudService: VacuumServing {
         guard var session = stored else { throw DreameError.signedOut }
         if session.expiresAt < .now.addingTimeInterval(120) { session = try await renewed(session) }
         let body = Data(JSONValue.object(parameters).json.utf8)
-        var (data, status) = try await post(body, as: "application/json", to: path, in: session)
-        if status == 401 {
+        do {
+            return try Self.content(of: await post(body, as: "application/json", to: path, in: session))
+        } catch DreameError.expiredSession {
             // Dreame la ha dado por terminada antes de tiempo.
             session = try await renewed(session)
-            (data, status) = try await post(body, as: "application/json", to: path, in: session)
+            return try Self.content(of: await post(body, as: "application/json", to: path, in: session))
         }
-        return try Self.content(of: data, status: status)
     }
 
     private func post(
@@ -190,8 +190,9 @@ actor DreameCloudService: VacuumServing {
     // MARK: - Respuestas
 
     /// Contenido de una respuesta correcta.
-    static func content(of data: Data, status: Int) throws -> JSONValue {
-        guard let answer = try? JSONDecoder().decode(JSONValue.self, from: data), answer.object != nil else {
+    static func content(of response: (data: Data, status: Int)) throws -> JSONValue {
+        let status = response.status
+        guard let answer = try? JSONDecoder().decode(JSONValue.self, from: response.data), answer.object != nil else {
             throw switch status {
             case 401, 403: DreameError.expiredSession
             case 429: DreameError.tooManyRequests
@@ -199,7 +200,7 @@ actor DreameCloudService: VacuumServing {
             default: DreameError.unknownAnswer(status: status)
             }
         }
-        switch answer["code"]?.integer ?? status {
+        switch status == 401 ? status : answer["code"]?.integer ?? status {
         case 0, 200..<300:
             return answer["data"] ?? .null
         // El robot no ha contestado a tiempo. No quiere decir que esté desconectado: suele hacer caso igual.

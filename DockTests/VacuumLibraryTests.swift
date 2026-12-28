@@ -17,6 +17,7 @@ struct VacuumLibraryTests {
     private func library(_ vacuums: StubVacuums, secrets: MemorySecrets = MemorySecrets()) -> DevicesViewModel {
         let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([]), vacuums: vacuums, secrets: secrets))
         model.confirmationDelay = .zero
+        model.retryDelay = .zero
         return model
     }
 
@@ -94,7 +95,7 @@ struct VacuumLibraryTests {
     @Test func aFailedReadingTurnsTheDotRedAndKeepsWhatWasKnown() async throws {
         let vacuums = StubVacuums([robot(1)])
         let (model, id) = try await connected(vacuums)
-        vacuums.failReading(with: .expiredSession)
+        vacuums.failReading(with: DreameError.expiredSession)
         await model.refresh(id)
         #expect(model.connection(of: model.devices[0]) == .offline)
         #expect(model.devices[0].vacuum?.activity == .cleaning)
@@ -107,6 +108,21 @@ struct VacuumLibraryTests {
         #expect(model.connection(of: model.devices[0]) == .online)
         #expect(model.vacuumIssue == nil)
         #expect(model.issues.isEmpty)
+    }
+
+    /// Al volver a la app, la primera consulta puede fallar aunque haya internet.
+    @Test func anInterruptedReadingIsRepeatedBeforeTurningRed() async throws {
+        let vacuums = StubVacuums([robot(1)])
+        let (model, id) = try await connected(vacuums)
+        vacuums.failReading(with: ServiceError.offline, once: true)
+        await model.refresh(id)
+        #expect(model.connection(of: model.devices[0]) == .online)
+        #expect(model.vacuumIssue == nil)
+
+        vacuums.failReading(with: ServiceError.offline)
+        await model.refresh(id)
+        #expect(model.connection(of: model.devices[0]) == .offline)
+        #expect(model.vacuumIssue == ServiceError.offline.localizedDescription)
     }
 
     @Test func aRobotThatLeavesTheAccountIsOffline() async throws {

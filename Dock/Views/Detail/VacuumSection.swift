@@ -137,8 +137,6 @@ private struct CommandButton: View {
 }
 
 extension VacuumState {
-    var isMoving: Bool { activity == .cleaning || activity == .returning }
-
     /// Hay una limpieza a medias, aunque esté en pausa.
     var isCleaningUnderway: Bool { activity == .cleaning || activity == .paused }
 

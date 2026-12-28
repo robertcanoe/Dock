@@ -56,14 +56,14 @@ struct DeviceDetailSheet: View {
         .presentationDragIndicator(.visible)
         .sheet(item: $editedDevice) { EditDeviceSheet(device: $0) }
         .task {
-            // Las nubes no avisan de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha.
-            guard model.device(deviceID)?.type.isFromAccount == true else { return }
-            await model.refresh(deviceID)
-            // Y mientras el robot limpia, cada poco, porque el área y el tiempo van subiendo.
-            while model.device(deviceID)?.type == .vacuum {
-                do { try await Task.sleep(for: .seconds(20)) } catch { return }
-                if model.device(deviceID)?.vacuum?.isMoving == true { await model.refresh(deviceID) }
-            }
+            // Las nubes no avisan de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha
+            // y, con el robot, cada 20 segundos, porque va cambiando mientras limpia.
+            guard let type = model.device(deviceID)?.type, type.isFromAccount else { return }
+            repeat {
+                // En su propia tarea: al cerrar la ficha, la consulta termina en vez de contar como un fallo.
+                await Task { await model.refresh(deviceID) }.value
+                try? await Task.sleep(for: .seconds(20))
+            } while type == .vacuum && !Task.isCancelled
         }
         .onChange(of: model.device(deviceID) == nil) { _, isGone in
             if isGone { dismiss() }
