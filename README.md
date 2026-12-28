@@ -53,3 +53,5 @@ Para controlar las luces, los aires y el timbre hace falta una clave personal de
 | [Datos y privacidad](docs/privacidad.md) | [Historial de versiones](CHANGELOG.md) |
 
 Los nombres y las marcas de los productos son de sus fabricantes. Dock no tiene relación con Apple, COROS ni Tuya, y las imágenes de los dispositivos son modelos 3D propios.
+
+**Sin licencia:** todos los derechos reservados. Puedes instalar Dock y leer su código, pero no reutilizarlo.
