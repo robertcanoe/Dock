@@ -16,13 +16,15 @@ struct StarlinkSkyMap: Hashable, Sendable {
         front = heading.map { SIMD2(sin($0 * .pi / 180), cos($0 * .pi / 180)) }
     }
 
-    /// `nil` si no viene un mapa cuadrado y completo.
-    init?(_ answer: ProtobufMessage, heading: Double?) {
+    /// `nil` si no viene un mapa cuadrado y completo. `heading` es hacia dónde mira la antena.
+    init?(_ answer: ProtobufMessage, heading: Double?, isPortable: Bool = false) {
         let cells = answer.decimals(3)
         guard let size = answer.integer(1), size > 1, answer.integer(2) == size, cells.count == size * size
         else { return nil }
-        // El 2 es «visto desde la antena»: es lo que mandan las que se pueden mover, como la Mini.
-        self.init(size: size, cells: cells, heading: answer.integer(6) == 2 ? heading ?? 0 : nil)
+        // El 1 es «con el norte arriba» y el 2, «visto desde la antena». Las que se pueden mover, como la Mini, lo
+        // mandan así aunque no lo digan.
+        let isFromTheDish = answer.integer(6).map { $0 == 2 } ?? isPortable
+        self.init(size: size, cells: cells, heading: isFromTheDish ? heading ?? 0 : nil)
     }
 
     /// Cómo se ve el cielo en una dirección, o `nil` si no se sabe. El centro es justo encima y el borde, cerca del

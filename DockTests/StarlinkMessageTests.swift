@@ -185,6 +185,17 @@ struct StarlinkMessageTests {
         #expect(map.clarity(east: -1, north: 0) == sky.west)
     }
 
+    /// La Mini lo manda visto desde ella aunque no lo diga; las fijas, con el norte arriba.
+    @Test func aMapThatDoesNotSayHowItIsSeen() throws {
+        let cells = [Float](arrayLiteral: -1, 1, -1, 0, 1, 0.5, -1, 0.25, -1)
+        let packed = cells.flatMap { withUnsafeBytes(of: $0.bitPattern.littleEndian, Array.init) }
+        let answer = try ProtobufMessage([0x08, 3, 0x10, 3] + ProtobufMessage.field(3, packed))
+        #expect(StarlinkSkyMap(answer, heading: 0, isPortable: true)?.clarity(east: 0, north: 1) == 0.25)
+        #expect(StarlinkSkyMap(answer, heading: 0)?.clarity(east: 0, north: 1) == 1)
+        // Y uno a medias no se enseña.
+        #expect(StarlinkSkyMap(try ProtobufMessage([0x08, 4, 0x10, 4] + ProtobufMessage.field(3, packed)), heading: 0) == nil)
+    }
+
     // MARK: Wifi
 
     @Test func wifiHasItsRoutersAndItsDevices() throws {

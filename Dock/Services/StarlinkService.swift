@@ -56,7 +56,8 @@ struct StarlinkService: StarlinkServing {
 
     func skyMap(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkSkyMap {
         let answer = try await ask(.skyMap, about: dish, via: route)
-        guard let map = StarlinkSkyMap(answer, heading: dish.status.heading) else {
+        let isPortable = dish.model == .mini
+        guard let map = StarlinkSkyMap(answer, heading: dish.status.heading, isPortable: isPortable) else {
             throw ServiceError.unexpectedFormat
         }
         return map
