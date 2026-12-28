@@ -76,7 +76,7 @@ struct StarlinkChart: View {
                 let minute = mark.as(Double.self) ?? 0
                 AxisGridLine().foregroundStyle(.primary.opacity(0.1))
                 AxisValueLabel(anchor: minute == 0 ? .topTrailing : minute == -15 ? .topLeading : .top) {
-                    Text(minute == 0 ? "Ahora" : "\(Int(minute)) min")
+                    Text(minute == 0 ? "Ahora" : "−\(Int(-minute)) min")
                 }
             }
         }

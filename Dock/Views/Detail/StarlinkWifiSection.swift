@@ -64,9 +64,11 @@ private struct NetworkTile: View {
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Text("\(bands) · \(clients)")
+            Text("\(bands) · \(clients) \(clients == 1 ? "aparato" : "aparatos")")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
