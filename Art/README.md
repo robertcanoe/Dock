@@ -14,6 +14,7 @@ Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple,
 | `wallpapers.py`, `screens.js` | Fondos y contenido de las pantallas |
 | `waves.py` | Fondo de la app, en claro y en oscuro |
 | `assets.py` | Recorte y catálogo de recursos |
+| `screenshots.py` | Marco de iPhone para las capturas y portada de la [documentación](../docs/desarrollo.md#capturas-de-la-documentación) |
 
 Los colores del iPhone están en `FINISHES`, dentro de `iphone.py`: hay uno azul, que es el que usa la app, y otro de titanio natural. En los demás dispositivos basta con editar su `material(…)`; el nylon de la correa, por ejemplo, está en `watch.py`.
 

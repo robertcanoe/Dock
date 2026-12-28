@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 mkdir -p build/tex build/final
 [ -d build/venv ] || uv venv -q --python 3.13 build/venv
-uv pip install -q --python build/venv/bin/python bpy==5.3.1 pillow
+uv pip install -q --python build/venv/bin/python bpy==5.3.1 pillow fonttools brotli
 python=build/venv/bin/python
 
 font() { # paquete, fichero, nombre

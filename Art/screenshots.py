@@ -4,10 +4,13 @@ iPhone y compone la portada.
 Uso: screenshots.py <carpeta con las capturas> [carpeta de salida]
 
 Las capturas se llaman <pantalla>-<light|dark|large-text>, en PNG o JPEG, como las del artefacto «capturas-…».
+Solo se preparan las que usa alguna página de la documentación.
 """
 
+import re
 import sys
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -77,8 +80,16 @@ def cover(source, style, fonts):
     return canvas
 
 
-def load_font(path, size, weight):
-    font = ImageFont.truetype(str(path), size)
+def outfit(size, weight):
+    """Tipografía de la portada. `render.sh` la descarga en WOFF2 y Pillow solo entiende TrueType."""
+    from fontTools.ttLib import TTFont
+
+    source = TTFont(ROOT / "Art/build/outfit.woff2")
+    source.flavor = None
+    data = BytesIO()
+    source.save(data)
+    data.seek(0)
+    font = ImageFont.truetype(data, size)
     font.set_variation_by_axes([weight])
     return font
 
@@ -88,13 +99,16 @@ def main():
     output = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs/capturas"
     output.mkdir(parents=True, exist_ok=True)
     shots = sorted(path for path in source.iterdir() if path.suffix.lower() in (".png", ".jpg", ".jpeg"))
+    pages = "".join(page.read_text(encoding="utf-8") for page in (ROOT / "docs").glob("*.md"))
+    needed = set(re.findall(r"capturas/([\w.-]+)\.webp", pages))
     for path in shots:
-        phone(path, WIDTH).save(output / f"{path.stem}.webp", quality=84, method=4)
-    print(len(shots), "capturas")
+        if path.stem in needed:
+            phone(path, WIDTH).save(output / f"{path.stem}.webp", quality=84, method=4)
+    missing = needed - {path.stem for path in shots} - {"portada-light", "portada-dark"}
+    print(len(needed) - len(missing), "capturas" + (f"; faltan {sorted(missing)}" if missing else ""))
 
-    outfit = ROOT / "Art/build/outfit.ttf"
-    if outfit.exists():
-        fonts = {"title": load_font(outfit, 128, 700), "body": load_font(outfit, 38, 400)}
+    if (ROOT / "Art/build/outfit.woff2").exists():
+        fonts = {"title": outfit(128, 700), "body": outfit(38, 400)}
         for style in ("light", "dark"):
             named = {path.stem.removesuffix(f"-{style}"): path for path in shots if path.stem.endswith(f"-{style}")}
             if named:
