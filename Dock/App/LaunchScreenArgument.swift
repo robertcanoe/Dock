@@ -32,6 +32,7 @@ extension UnitPoint {
 
 extension ScrollViewProxy {
     /// Baja un formulario hasta la fila que diga el argumento `-row`.
+    @MainActor
     func openLaunchRow() async {
         guard let row = UserDefaults.standard.string(forKey: "row") else { return }
         try? await Task.sleep(for: .seconds(0.6))
