@@ -64,6 +64,20 @@ struct StarlinkLibraryTests {
         let model = library(starlink)
         await #expect(throws: StarlinkError.notAtHome) { try await model.findStarlink() }
         #expect(model.devices.isEmpty)
+        // Insiste un poco, por si iOS está preguntando si Dock puede usar la red local.
+        #expect(starlink.asked == [.local, .local, .local])
+    }
+
+    @Test func theSearchWaitsForThePermissionToUseTheLocalNetwork() async throws {
+        let starlink = StubStarlink()
+        starlink.fail(.local, with: StarlinkError.notAtHome)
+        let model = library(starlink)
+        model.retryDelay = .milliseconds(50)
+        let search = Task { try await model.findStarlink() }
+        while starlink.asked.isEmpty { await Task.yield() }
+        starlink.fail(.local, with: nil)
+        try await search.value
+        #expect(model.devices.map(\.type) == [.starlink])
     }
 
     @Test func signingInAddsTheDishesOfTheAccount() async throws {
@@ -91,11 +105,64 @@ struct StarlinkLibraryTests {
 
     @Test func aSessionThatDoesNotWorkChangesNothing() async {
         let model = library(StubStarlink())
-        await #expect(throws: StarlinkError.expiredSession) {
+        await #expect(throws: ServiceError.http(403)) {
             try await model.connectStarlink(with: StarlinkSession(cookies: [:]))
         }
         #expect(model.starlinkAccount == nil)
         #expect(model.devices.isEmpty)
+    }
+
+    /// Starlink completa la sesión en varios saltos: la primera que se ve en la página puede no valer todavía.
+    @Test func signingInInsistsUntilTheSessionWorks() async {
+        let secrets = MemorySecrets()
+        let starlink = StubStarlink(secrets: secrets)
+        starlink.list(StarlinkListing(dishID: "ut01"))
+        starlink.refuseSignIn(times: 2)
+        let model = library(starlink, secrets: secrets)
+        let signIn = StarlinkSignIn()
+        // Las dos primeras veces todavía se está escribiendo la contraseña.
+        var reads = 0
+        await signIn.run(in: model, pause: .zero) {
+            reads += 1
+            return reads > 2 ? StarlinkSession(cookies: ["Starlink.Com.Sso": "larga", "Pase": "\(reads)"]) : nil
+        }
+        #expect(reads == 5)
+        #expect(signIn.issue == nil)
+        #expect(model.starlinkAccount == "Conectada")
+        #expect(model.devices.map(\.starlink?.dishID) == ["ut01"])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aSessionThatIsNeverAcceptedIsExplained() async throws {
+        let secrets = MemorySecrets()
+        let starlink = StubStarlink(secrets: secrets)
+        starlink.list(StarlinkListing(dishID: "ut01"))
+        starlink.refuseSignIn(times: .max)
+        let model = library(starlink, secrets: secrets)
+        let signIn = StarlinkSignIn()
+        let running = Task { await signIn.run(in: model, pause: .milliseconds(1)) { Self.session } }
+        while signIn.issue == nil { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(signIn.issue == "Dock no ha podido usar tu cuenta. El servidor ha respondido con un error (403).")
+        #expect(!signIn.isChecking)
+
+        // No se rinde: puede que en la página falte algún paso.
+        starlink.refuseSignIn(times: 0)
+        await running.value
+        #expect(model.starlinkAccount == "ana@ejemplo.com")
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func anAccountWithoutDishesIsExplained() async throws {
+        let secrets = MemorySecrets()
+        let model = library(StubStarlink(secrets: secrets), secrets: secrets)
+        let signIn = StarlinkSignIn()
+        let running = Task { await signIn.run(in: model, pause: .milliseconds(1)) { Self.session } }
+        while signIn.issue == nil { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(signIn.issue == "Has entrado, pero no se ha podido leer tu antena. "
+            + "En tu cuenta de Starlink no hay ninguna antena.")
+        // Al cerrar la hoja se deja de mirar.
+        running.cancel()
+        await running.value
     }
 
     // MARK: Automático, local y externo

@@ -226,6 +226,7 @@ final class StubStarlink: StarlinkServing, @unchecked Sendable {
     private var status = StarlinkStatus()
     private var failures: [StarlinkRoute: any Error] = [:]
     private var listings: [StarlinkListing] = []
+    private var refusals = 0
     private var received: [StarlinkRoute] = []
 
     static let dishID = "ut01"
@@ -267,8 +268,15 @@ final class StubStarlink: StarlinkServing, @unchecked Sendable {
         return StarlinkWifi(clients: [StarlinkClient(id: "1", name: "Tele")])
     }
 
+    /// Las primeras veces que se entre, la sesión no valdrá todavía.
+    func refuseSignIn(times: Int) { lock.withLock { refusals = times } }
+
     func signIn(with session: StarlinkSession) async throws {
-        guard session.isComplete else { throw StarlinkError.expiredSession }
+        let isRefused = lock.withLock {
+            refusals -= 1
+            return refusals >= 0
+        }
+        guard session.isComplete, !isRefused else { throw ServiceError.http(403) }
         secrets.save(session.secret, as: StarlinkSession.secretName)
     }
 
