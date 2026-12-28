@@ -40,9 +40,17 @@ struct PlatformTests {
             let code = try String(contentsOf: file, encoding: .utf8)
             pages.formUnion(code.matches(of: /DocumentationLink\([^)]*page: "([^"]+)"/).map { String($0.output.1) })
         }
-        #expect(pages.count == 4)
+        #expect(pages.count == 5)
         for page in pages {
             #expect(FileManager.default.fileExists(atPath: repository.appending(path: page).path()), "Falta \(page)")
+        }
+    }
+
+    /// Estos salen de una tabla, así que la prueba de arriba no los ve.
+    @Test func everyIconOfTheWifiExists() {
+        let others = [StarlinkLink.cable, .band2].map { StarlinkClient(id: "", name: "", link: $0).icon }
+        for icon in StarlinkClient.icons.map(\.icon) + others + ["wifi.router"] {
+            #expect(UIImage(systemName: icon) != nil, "No existe \(icon)")
         }
     }
 
@@ -90,6 +98,49 @@ struct PlatformTests {
     ] as [(UInt64, Int, Int?)])
     func exactBatteryLevelHasToMatchTheRoundedOne(state: UInt64, rounded: Int, level: Int?) {
         #expect(SystemBatteryLevel.level(state: state, near: rounded) == level)
+    }
+
+    /// La antena y su router solo hablan sin cifrar. iOS lo permite dentro de casa y en ningún sitio más.
+    @Test(arguments: [
+        ("http://192.168.100.1:9201", true), ("http://192.168.1.1:9001", true), ("http://example.com", false)
+    ])
+    func plainHTTPIsOnlyForTheDish(address: String, isAllowed: Bool) async throws {
+        let request = URLRequest(url: try #require(URL(string: address)), timeoutInterval: 1)
+        var code: URLError.Code?
+        do { _ = try await URLSession.shared.data(for: request) } catch { code = (error as? URLError)?.code }
+        #expect((code != .appTransportSecurityRequiresSecureConnection) == isAllowed)
+    }
+
+    /// La sesión de Starlink viaja como Dock la manda, sin que iOS le añada ni le quite cookies.
+    @Test(.timeLimit(.minutes(1)))
+    func cookiesAreInTheHandsOfTheService() async throws {
+        let server = try await CannedServer(answer: """
+        HTTP/1.1 200 OK\r
+        Content-Length: 2\r
+        Grpc-Status: 0\r
+        Set-Cookie: Pase=nuevo; Path=/; Secure; HttpOnly; Expires=Fri, 01 Jan 2100 00:00:00 GMT\r
+        Set-Cookie: Pase.C1=trozo; Path=/\r
+        Set-Cookie: Vieja=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT\r
+        Connection: close\r
+        \r
+        ok
+        """)
+        let client = URLSessionHTTPClient()
+        let url = try #require(URL(string: "http://127.0.0.1:\(server.port)/"))
+        for _ in 0..<2 {
+            let request = HTTPRequest(
+                url: url, method: "POST", headers: ["Cookie": "Sesion=larga; Pase=viejo"], body: Data("hola".utf8), isLocal: true
+            )
+            let response = try await client.response(to: request)
+            #expect(response.status == 200)
+            #expect(response.data == Data("ok".utf8))
+            #expect(response.headers["grpc-status"] == "0")
+            #expect(response.cookies == ["Pase": "nuevo", "Pase.C1": "trozo", "Vieja": nil])
+        }
+        let cookies = server.requests.map { request in
+            request.split(separator: "\r\n").filter { $0.lowercased().hasPrefix("cookie:") }.map(String.init)
+        }
+        #expect(cookies == [["Cookie: Sesion=larga; Pase=viejo"], ["Cookie: Sesion=larga; Pase=viejo"]])
     }
 
     /// El llavero de verdad, con un servicio aparte para no tocar la clave del usuario.
@@ -151,4 +202,33 @@ struct PlatformTests {
         #expect(service.nearby.isEmpty)
     }
     #endif
+}
+
+/// Servidor HTTP que contesta siempre lo mismo y apunta lo que le piden.
+private final class CannedServer: @unchecked Sendable {
+    private let listener: NWListener
+    private let lock = NSLock()
+    private var received: [String] = []
+
+    init(answer: String) async throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        listener.newConnectionHandler = { [weak self] connection in
+            connection.start(queue: .global())
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, _, _ in
+                self?.note(String(decoding: data ?? Data(), as: UTF8.self))
+                connection.send(content: Data(answer.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            listener.stateUpdateHandler = { if case .ready = $0 { continuation.resume() } }
+            listener.start(queue: .global())
+        }
+    }
+
+    deinit { listener.cancel() }
+
+    var port: UInt16 { listener.port?.rawValue ?? 0 }
+    var requests: [String] { lock.withLock { received } }
+
+    private func note(_ request: String) { lock.withLock { received.append(request) } }
 }

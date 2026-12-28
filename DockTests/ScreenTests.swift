@@ -112,6 +112,58 @@ struct ScreenTests {
         render(VacuumSection(deviceID: device.id, robot: robot))
     }
 
+    /// Conectada, tapada, sin servicio, perdida y sin haberla visto nunca, por las dos vías.
+    @Test(arguments: [StarlinkRoute.local, .remote], textSizes)
+    func dishesInAnyState(route: StarlinkRoute, textSize: DynamicTypeSize) throws {
+        var covered = DemoData.starlinkStatus()
+        covered.outage = StarlinkOutage(cause: .obstructed, start: .now, duration: 4)
+        covered.obstruction = 0.12
+        covered.signal = .weak
+        covered.misalignment = 14
+        covered.alerts = StarlinkAlert.allCases
+        var suspended = StarlinkStatus()
+        suspended.suspension = 12
+        suspended.signal = .missing
+        suspended.isThrottled = true
+
+        for status in [DemoData.starlinkStatus(), covered, suspended, StarlinkStatus()] {
+            for isLost in [false, true] {
+                var device = DemoData.starlink()
+                device.starlink?.status = status
+                device.starlink?.route = route
+                device.starlink?.isLost = isLost
+                if status == StarlinkStatus() { device.starlink?.lastSeen = nil }
+                let dish = try #require(device.starlink)
+                render(DeviceCardView(device: device, connection: dish.isOnline ? .online : .offline), textSize: textSize)
+                render(DeviceRowView(device: device, issue: "No contesta."), textSize: textSize)
+                render(StarlinkSection(deviceID: device.id, dish: dish), textSize: textSize)
+            }
+        }
+    }
+
+    @Test(arguments: textSizes)
+    func dishDetailsWithAndWithoutData(textSize: DynamicTypeSize) {
+        var wifi = DemoData.starlinkWifi()
+        render(StarlinkWifiSection(wifi: wifi, issue: nil), textSize: textSize)
+        wifi.routers[1].isMissing = true
+        wifi.clients[0].isPaused = true
+        render(StarlinkWifiSection(wifi: wifi, issue: nil), textSize: textSize)
+        render(StarlinkWifiSection(wifi: StarlinkWifi(), issue: nil), textSize: textSize)
+        render(StarlinkWifiSection(wifi: nil, issue: "El router no contesta."), textSize: textSize)
+        render(StarlinkWifiSection(wifi: nil, issue: nil), textSize: textSize)
+        render(StarlinkChart(history: DemoData.starlinkHistory()), textSize: textSize)
+        // Recién encendida: dos segundos de historia, y uno sin respuesta.
+        let samples = [StarlinkHistory.Sample(age: 1, latency: 20), StarlinkHistory.Sample(loss: 1)]
+        render(StarlinkChart(history: StarlinkHistory(samples: samples)), textSize: textSize)
+        for map in [DemoData.starlinkSkyMap(), StarlinkSkyMap(size: 2, cells: [1, 0, -1, 1], heading: 40), nil] {
+            render(StarlinkSkySection(status: DemoData.starlinkStatus(), map: map), textSize: textSize)
+        }
+    }
+
+    @Test func theSignInPageOpens() {
+        render(StarlinkSignInSheet())
+    }
+
     @Test(arguments: DeviceType.allCases)
     func emptyDevicesHaveSomethingToShow(type: DeviceType) {
         let device = Device.draft(type)

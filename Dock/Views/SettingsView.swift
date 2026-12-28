@@ -43,6 +43,7 @@ struct SettingsView: View {
                 }
                 SmartHomeSettings()
                 VacuumSettings()
+                StarlinkSettings()
                 Section {
                     alertPermission
                 } header: {

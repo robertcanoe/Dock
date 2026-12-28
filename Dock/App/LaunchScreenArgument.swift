@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import SwiftUI
 
 extension Navigator {
     /// Abre una pantalla concreta con el argumento de lanzamiento `-screen`, para generar capturas:
@@ -23,5 +23,10 @@ extension Navigator {
             if let device { sheet = .detail(device.id) }
         }
     }
+}
+
+extension UnitPoint {
+    /// Parte de la ficha que se ve al abrirla: arriba o, en las capturas, donde diga el argumento `-scroll`, de 0 a 1.
+    static var launchScroll: UnitPoint { UnitPoint(x: 0.5, y: UserDefaults.standard.double(forKey: "scroll")) }
 }
 #endif

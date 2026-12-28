@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Aviso de que la última comprobación ha fallado.
+/// Aviso de que la última comprobación ha fallado o de que algo necesita atención.
 struct IssueBanner: View {
     let message: String
     var tint = DockTheme.warning
+    var systemImage = "exclamationmark.triangle.fill"
 
     var body: some View {
-        Label(message, systemImage: "exclamationmark.triangle.fill")
+        Label(message, systemImage: systemImage)
             .font(.footnote.weight(.medium))
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity, alignment: .leading)

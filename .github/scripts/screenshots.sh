@@ -59,6 +59,8 @@ capture() {
     list) arguments=(-screen library -libraryLayout list) ;;
     first-run) arguments=(-screen library -demoMode NO) ;;
     first-run-*) arguments=(-screen "${1#first-run-}" -demoMode NO) ;;
+    # Una ficha larga, desde más abajo: «detail.starlink.45» empieza en el 45 %.
+    detail.*.*) arguments=(-screen "${1%.*}" -scroll "0.${1##*.}") ;;
     *) arguments=(-screen "$1") ;;
   esac
   xcrun simctl launch --terminate-running-process "$device" "$bundle_id" \
@@ -79,11 +81,13 @@ for style in $styles; do
   screens="library list home nearby updates search settings add
     detail.iPhone detail.iPad detail.corosWatch detail.computer
     detail.light detail.airConditioner detail.doorbell detail.vacuum
+    detail.starlink detail.starlink.42 detail.starlink.99
     first-run first-run-home first-run-nearby first-run-settings"
   if [ "$style" = large-text ]; then
     xcrun simctl ui "$device" appearance light
     xcrun simctl ui "$device" content_size accessibility-large
-    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner detail.vacuum"
+    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner detail.vacuum
+      detail.starlink detail.starlink.42"
   else
     xcrun simctl ui "$device" appearance "$style"
   fi

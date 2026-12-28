@@ -14,7 +14,7 @@
 	  dirección local. NSBonjourServices enumera lo que se busca; coincide con BonjourBrowser.
 	-->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Dock busca tus ordenadores en la red local y comprueba si están encendidos.</string>
+	<string>Dock busca tus ordenadores en la red local y comprueba si están encendidos. Si tienes Starlink, también pregunta a la antena y a su router cómo va la conexión.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ssh._tcp</string>
@@ -22,6 +22,28 @@
 		<string>_smb._tcp</string>
 		<string>_workstation._tcp</string>
 	</array>
+	<!--
+	  La antena y el router de Starlink contestan por HTTP, sin cifrar, y solo dentro de casa. Es la única
+	  excepción: todo lo que sale a internet va por HTTPS.
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>192.168.100.1</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>192.168.1.1</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 	<!--
 	  Avisos de versiones nuevas. iOS despierta la app unas pocas veces al día, cuando le parece, para
 	  que las compruebe. El identificador coincide con UpdateSchedule.taskIdentifier.
@@ -34,7 +56,7 @@
 	<array>
 		<string>com.robertcanoe.Dock.updates</string>
 	</array>
-	<!-- La app solo usa HTTPS del sistema: no hay cifrado propio que declarar a Apple. -->
+	<!-- La app solo usa el cifrado del sistema: no hay ninguno propio que declarar a Apple. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

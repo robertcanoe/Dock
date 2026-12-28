@@ -16,6 +16,10 @@ enum DockTheme {
     /// Luz encendida.
     static let lamp = Color(light: 0xC98500, dark: 0xFFD166)
 
+    /// Líneas de una gráfica. Se distinguen entre sí también con daltonismo.
+    static let firstSeries = Color(light: 0x256BE5, dark: 0x4F97F0)
+    static let secondSeries = Color(light: 0xC2571A, dark: 0xDB7A38)
+
     /// Velo sobre el material: blanco en claro, azul marino en oscuro.
     static let cardTint = Color(light: 0xFFFFFF, dark: 0x0B1540, lightAlpha: 0.45, darkAlpha: 0.55)
     /// Velo que suaviza el fondo detrás de los formularios.
