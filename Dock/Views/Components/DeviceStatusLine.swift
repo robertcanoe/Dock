@@ -16,6 +16,7 @@ extension Device {
     func status(issue: String?) -> DeviceStatus {
         if let home { return home.status }
         if let vacuum { return vacuum.status }
+        if let starlink { return starlink.status(issue: issue) }
         guard let updateStatus else { return connectivityStatus(issue: issue) }
         let detail: String? = switch updateStatus {
         case .unknown: issue
@@ -89,6 +90,32 @@ extension VacuumState {
         guard isOnline else { return DeviceStatus(title: "Offline", symbolName: "wifi.slash", tint: .secondary) }
         return DeviceStatus(
             title: activity.title, detail: battery?.percentage, symbolName: activity.symbolName, tint: activity.tint
+        )
+    }
+}
+
+extension StarlinkState {
+    /// «Conectada · 28 ms», «Buscando satélites»…
+    func status(issue: String?) -> DeviceStatus {
+        // No es que esté desconectada: es que ahora no se le puede preguntar.
+        if issue != nil {
+            return DeviceStatus(title: "Sin acceso", symbolName: "questionmark.circle", tint: .secondary)
+        }
+        if isLost { return DeviceStatus(title: "Offline", symbolName: "wifi.slash", tint: .secondary) }
+        if let outage = status.outage {
+            return DeviceStatus(
+                title: outage.cause.title, symbolName: "exclamationmark.triangle.fill", tint: DockTheme.danger
+            )
+        }
+        if status.suspension != nil {
+            return DeviceStatus(title: "Sin servicio", symbolName: "exclamationmark.triangle.fill", tint: DockTheme.danger)
+        }
+        guard lastSeen != nil else {
+            return DeviceStatus(title: "Buscándola", symbolName: "magnifyingglass", tint: .secondary)
+        }
+        return DeviceStatus(
+            title: "Conectada", detail: status.latency.map { "\(Int($0.rounded())) ms" },
+            symbolName: "checkmark.circle.fill", tint: DockTheme.success
         )
     }
 }

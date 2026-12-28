@@ -7,6 +7,8 @@ struct DeviceImage: View {
     private var light: LightColor?
     /// La luz es de color y no blanca.
     private var isTinted = false
+    /// Cuánto sube el haz de una antena conectada, si lo es.
+    private var beamReach: Double?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -14,18 +16,21 @@ struct DeviceImage: View {
         self.artwork = artwork
     }
 
-    init(_ device: Device) {
-        artwork = device.artwork
+    /// `isScene` es para la ficha, donde hay sitio para más.
+    init(_ device: Device, isConnected: Bool = false, isScene: Bool = false) {
+        artwork = isScene ? device.scene : device.artwork
         light = device.home?.light
         isTinted = device.home?.color != nil
+        if isConnected, device.type == .starlink { beamReach = isScene ? 0.8 : 0.3 }
     }
 
     var body: some View {
         image
             .overlay { if let light, isTinted { TintedGlobe(light: light) { image } } }
             .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.22), radius: 7, y: 6)
-            // Después de la sombra, para que no lo oscurezca.
+            // Después de la sombra, para que no los oscurezca.
             .background { if let light { Glow(light: light) } }
+            .overlay { if let beamReach { StarlinkBeams(artwork: artwork, reach: beamReach) } }
             .accessibilityHidden(true)
     }
 

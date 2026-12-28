@@ -14,7 +14,10 @@ struct DeviceDetailSheet: View {
             ScrollView {
                 if let device = model.device(deviceID) {
                     VStack(spacing: 16) {
-                        DetailHeader(device: device, connection: model.connection(of: device))
+                        DetailHeader(
+                            device: device, status: device.status(issue: model.issues[deviceID]),
+                            connection: model.connection(of: device)
+                        )
                         if let issue = model.issues[deviceID] {
                             IssueBanner(message: issue)
                         }
@@ -36,6 +39,9 @@ struct DeviceDetailSheet: View {
                         if let robot = device.vacuum {
                             VacuumSection(deviceID: deviceID, robot: robot)
                         }
+                        if let dish = device.starlink {
+                            StarlinkSection(deviceID: deviceID, dish: dish)
+                        }
                         QuickActionsSection(device: device)
                     }
                     .padding(.horizontal, DockTheme.margin)
@@ -43,6 +49,9 @@ struct DeviceDetailSheet: View {
                 }
             }
             .scrollIndicators(.hidden)
+            #if DEBUG
+            .defaultScrollAnchor(.launchScroll)
+            #endif
             .background { DockBackground() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -57,8 +66,8 @@ struct DeviceDetailSheet: View {
         .sheet(item: $editedDevice) { EditDeviceSheet(device: $0) }
         .task {
             // Las nubes no avisan de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha
-            // y, con el robot, cada 20 segundos, porque va cambiando mientras limpia.
-            guard let type = model.device(deviceID)?.type, type.isFromAccount else { return }
+            // y, con el robot, cada 20 segundos, porque va cambiando mientras limpia. La antena lleva su propio ritmo.
+            guard let type = model.device(deviceID)?.type, type.isAtHome else { return }
             repeat {
                 // En su propia tarea: al cerrar la ficha, la consulta termina en vez de contar como un fallo.
                 await Task { await model.refresh(deviceID) }.value
@@ -99,11 +108,12 @@ private struct PendingSetupSection: View {
 
 private struct DetailHeader: View {
     let device: Device
+    let status: DeviceStatus
     let connection: DeviceConnection?
 
     var body: some View {
         VStack(spacing: 10) {
-            DeviceImage(device)
+            DeviceImage(device, isConnected: connection == .online, isScene: true)
                 .frame(height: 190)
                 .padding(.bottom, 6)
             VStack(spacing: 3) {
@@ -130,10 +140,14 @@ private struct DetailHeader: View {
     @ViewBuilder
     private var badges: some View {
         // En un ordenador, el estado ya es si está conectado. Y el iPhone es este mismo.
-        if let connection, connection.title != device.status.title, device.type != .iPhone {
+        if let connection, connection.title != status.title, device.type != .iPhone {
             ConnectionLabel(connection: connection).badge(tint: connection.textTint)
         }
-        Label(device.status.title, systemImage: device.status.symbolName).badge(tint: device.status.tint)
+        if let route = device.starlink?.route, connection == .online {
+            Label(route.title, systemImage: route.symbolName).badge(tint: .accentColor)
+        } else {
+            Label(status.title, systemImage: status.symbolName).badge(tint: status.tint)
+        }
     }
 
     /// Modelo e identificador, salvo lo que ya diga el nombre.

@@ -31,6 +31,16 @@ struct QuickActionsSection: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        } else if device.type == .starlink {
+            section {
+                checkButton("Actualizar estado")
+                QuickActionButton(title: "Abrir Starlink", systemImage: "arrow.up.forward.app") {
+                    open(app: "starlink://", storeID: "id1537177988")
+                }
+                Text("En la app de Starlink puedes cambiar los ajustes, reiniciarla y medir la velocidad.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         } else if device.type == .corosWatch || device.updateSource != nil {
             section {
                 if device.updateSource != nil { checkButton("Comprobar actualizaciones") }
@@ -49,8 +59,8 @@ struct QuickActionsSection: View {
         }
     }
 
-    /// Ni Tuya ni Dreame documentan la dirección de su app. Si no responde, su ficha de la App Store tiene el
-    /// botón «Abrir».
+    /// Ninguna de estas empresas documenta la dirección de su app. Si no responde, su ficha de la App Store tiene
+    /// el botón «Abrir».
     private func open(app: String, storeID: String) {
         guard let app = URL(string: app), let store = URL(string: "https://apps.apple.com/app/\(storeID)")
         else { return }

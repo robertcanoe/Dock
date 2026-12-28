@@ -61,8 +61,8 @@ struct TuyaCloudService: SmartHomeServing {
         var request = HTTPRequest(url: server.appending(path: "v1.0/end-user").appending(path: path), method: method)
         request.headers = ["Authorization": "Bearer \(key)", "Content-Type": "application/json"]
         request.body = body.map { Data($0.json.utf8) }
-        let (data, status) = try await http.response(to: request)
-        return try Self.result(in: data, status: status)
+        let response = try await http.response(to: request)
+        return try Self.result(in: response.data, status: response.status)
     }
 
     /// Las dos letras que siguen a `sk-` dicen en qué centro de datos está la cuenta.

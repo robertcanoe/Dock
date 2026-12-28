@@ -24,8 +24,21 @@ extension [Device] {
         })
     }
 
+    /// Antenas de Starlink: por dónde se llega a ellas y lo que dicen.
+    var starlinkReport: String {
+        Self.report(compactMap { device in
+            device.starlink.map { dish in
+                StarlinkEntry(
+                    access: dish.access, route: dish.route, isLost: dish.isLost, lastSeen: dish.lastSeen,
+                    hasRouter: dish.routerID != nil, status: dish.status
+                )
+            }
+        })
+    }
+
     private static func report(_ entries: some Encodable) -> String {
         let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return (try? encoder.encode(entries)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
@@ -38,6 +51,15 @@ private struct SmartHomeEntry: Encodable {
     let isOnline: Bool
     let values: [String: JSONValue]
     let properties: [TuyaProperty]
+}
+
+private struct StarlinkEntry: Encodable {
+    let access: StarlinkAccess
+    let route: StarlinkRoute?
+    let isLost: Bool
+    let lastSeen: Date?
+    let hasRouter: Bool
+    let status: StarlinkStatus
 }
 
 private struct VacuumEntry: Encodable {

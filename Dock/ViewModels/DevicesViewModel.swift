@@ -23,6 +23,10 @@ final class DevicesViewModel {
     private(set) var vacuumIssue: String?
     /// La sesión guardada ya no sirve: hay que volver a poner la contraseña.
     var isDreameSessionExpired: Bool { vacuumIssue == DreameError.expiredSession.localizedDescription }
+    /// Cuenta de Starlink en la que se ha entrado: su email, si lo ha dicho.
+    private(set) var starlinkAccount: String?
+    /// La sesión de Starlink ya no sirve: desde fuera de casa no se ve nada hasta volver a entrar.
+    private(set) var isStarlinkSessionExpired = false
     /// Aparatos de casa a los que no se ha podido llegar en la última lectura.
     private var unreachable: Set<Device.ID> = []
     /// Fallo al leer o guardar la biblioteca; la vista lo muestra y lo descarta.
@@ -44,6 +48,9 @@ final class DevicesViewModel {
     @ObservationIgnored var confirmationDelay: Duration = .seconds(3)
     /// Lo que se espera para volver a intentar una lectura que se ha cortado.
     @ObservationIgnored var retryDelay: Duration = .seconds(1)
+    /// Lo que se espera tras un cambio de red, que suele llegar a trompicones.
+    @ObservationIgnored var networkSettling: Duration = .seconds(1)
+    @ObservationIgnored private var networkCheck: Task<Void, Never>?
 
     init(isDemo: Bool, makeServices: @escaping @MainActor (_ isDemo: Bool) -> DockServices) {
         self.isDemo = isDemo
@@ -58,6 +65,8 @@ final class DevicesViewModel {
     var localNetwork: any LocalNetworkBrowsing { services.localNetwork }
     /// Notificaciones de versiones nuevas.
     var alerts: any UpdateAlerting { services.alerts }
+    /// Antenas de Starlink.
+    var starlink: any StarlinkServing { services.starlink }
 
     // MARK: - Consulta
 
@@ -87,6 +96,8 @@ final class DevicesViewModel {
             return device.home.map { $0.isOnline && !$0.hasFault ? .online : .offline }
         case .vacuum:
             return device.vacuum.map { $0.isOnline && $0.activity != .error ? .online : .offline }
+        case .starlink:
+            return device.starlink.map { $0.lastSeen == nil ? .connecting : $0.isOnline ? .online : .offline }
         }
     }
 
@@ -131,12 +142,13 @@ final class DevicesViewModel {
             device.coros?.reportedVersion = keepsWatch ? current.coros?.reportedVersion : nil
             device.installedVersion = device.coros?.reportedVersion ?? device.installedVersion
             device.update = device.updateSource == current.updateSource ? current.update : nil
-            // De un aparato de casa solo se edita qué es, y de un robot, nada más que el nombre.
+            // De un aparato de casa solo se edita qué es, y de un robot o una antena, nada más que el nombre.
             if let kind = device.home?.kind {
                 device.home = current.home
                 device.home?.kind = kind
             }
             device.vacuum = current.vacuum
+            device.starlink = current.starlink
             if let host = device.host {
                 device.host?.status = current.host?.hasSameTargets(as: host) == true ? current.host?.status : nil
             }
@@ -219,7 +231,7 @@ final class DevicesViewModel {
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < 15 * 60 {
             syncLocalDevice()
             for device in devices { readWatchBattery(of: device) }
-            await refresh(devices.filter { $0.type == .computer || $0.type.isFromAccount })
+            await refresh(devices.filter { $0.type == .computer || $0.type.isAtHome })
         } else {
             await refreshAll()
         }
@@ -252,10 +264,10 @@ final class DevicesViewModel {
 
     private func refresh(_ devices: [Device]) async {
         await withTaskGroup(of: Void.self) { group in
-            for device in devices where !device.type.isFromAccount {
+            for device in devices where device.type != .smartHome && device.type != .vacuum {
                 group.addTask { await self.refresh(device.id) }
             }
-            // Los de casa van todos los de cada cuenta en una consulta.
+            // Estos van todos los de cada cuenta en una consulta.
             if devices.contains(where: { $0.type == .smartHome }) {
                 group.addTask { await self.refreshSmartHome() }
             }
@@ -287,6 +299,8 @@ final class DevicesViewModel {
             await checkSmartHome(id)
         case .vacuum:
             break
+        case .starlink:
+            await checkStarlink(id)
         }
     }
 
@@ -674,6 +688,133 @@ final class DevicesViewModel {
         return false
     }
 
+    // MARK: - Starlink
+
+    /// Busca la antena en la red de casa y la añade. No hace falta cuenta.
+    func findStarlink() async throws {
+        let reading = try await services.starlink.reading(of: nil, via: .local)
+        apply(reading, to: addDish(StarlinkListing(dishID: reading.dishID, routerID: reading.routerID)))
+    }
+
+    /// Guarda la sesión si funciona y añade las antenas de la cuenta. Devuelve cuántas hay.
+    func connectStarlink(with session: StarlinkSession) async throws -> Int {
+        try await services.starlink.signIn(with: session)
+        starlinkAccount = savedStarlinkAccount
+        isStarlinkSessionExpired = false
+        let listings = try await services.starlink.dishes()
+        for listing in listings { addDish(listing) }
+        await refresh(devices.filter { $0.type == .starlink })
+        return listings.count
+    }
+
+    /// Cierra la sesión. Las antenas se quedan, porque en casa se siguen viendo sin ella.
+    func disconnectStarlink() throws {
+        try services.secrets.save(nil, as: StarlinkSession.secretName)
+        starlinkAccount = nil
+        isStarlinkSessionExpired = false
+    }
+
+    private var savedStarlinkAccount: String? {
+        StarlinkSession(secret: services.secrets.read(StarlinkSession.secretName)).map { $0.email ?? "Conectada" }
+    }
+
+    /// Prueba las dos vías, aunque una esté descartada, y dice por qué falla cada una.
+    func testStarlink() async -> [(route: StarlinkRoute, error: (any Error)?)] {
+        let dish = devices.compactMap(\.starlink).first
+        var results: [(route: StarlinkRoute, error: (any Error)?)] = []
+        for route in StarlinkAccess.automatic.routes {
+            do {
+                _ = try await services.starlink.reading(of: dish, via: route)
+                results.append((route, nil))
+            } catch {
+                results.append((route, error))
+            }
+        }
+        return results
+    }
+
+    /// Cambia por dónde se pregunta a una antena y lo prueba.
+    func setAccess(_ access: StarlinkAccess, for id: Device.ID) async {
+        edit(id) { $0.starlink?.access = access }
+        await refresh(id)
+    }
+
+    /// Antena de la biblioteca con ese identificador; si no está, la añade.
+    @discardableResult
+    private func addDish(_ listing: StarlinkListing) -> Device.ID {
+        if let known = devices.first(where: { $0.starlink?.dishID == listing.dishID }) {
+            if known.starlink?.routerID == nil { edit(known.id) { $0.starlink?.routerID = listing.routerID } }
+            return known.id
+        }
+        let dish = StarlinkState(dishID: listing.dishID, routerID: listing.routerID)
+        let name = listing.name ?? DeviceType.starlink.title
+        let device = Device(type: .starlink, name: name, modelName: dish.model.title, starlink: dish)
+        save(device)
+        return device.id
+    }
+
+    private func checkStarlink(_ id: Device.ID) async {
+        guard let dish = device(id)?.starlink else { return }
+        do {
+            let reading = try await retrying {
+                try await services.starlink.reading(of: dish, trying: dish.access.routes)
+            }
+            // Si han cambiado la vía mientras tanto, la respuesta es de la anterior.
+            guard device(id)?.starlink?.access == dish.access else { return await checkStarlink(id) }
+            apply(reading, to: id)
+        } catch {
+            guard device(id)?.starlink?.access == dish.access else { return await checkStarlink(id) }
+            starlinkFailed(id, with: error)
+        }
+    }
+
+    /// Lectura rápida para la ficha abierta. Sigue por la vía que ya funciona y, si deja de hacerlo, prueba todas.
+    func pollStarlink(_ id: Device.ID) async {
+        guard let dish = device(id)?.starlink, !busy.contains(id) else { return }
+        guard let route = dish.route, dish.access.routes.contains(route), !dish.isLost, !unreachable.contains(id),
+              let reading = try? await services.starlink.reading(of: dish, via: route)
+        else { return await checkStarlink(id) }
+        // Pasa cada pocos segundos: no se guarda en el disco.
+        if device(id)?.starlink?.access == dish.access { apply(reading, to: id, isSaved: false) }
+    }
+
+    /// Apunta si hay más de un router, que cambia la imagen de la ficha.
+    func recordWifi(_ wifi: StarlinkWifi, of id: Device.ID) {
+        edit(id) { $0.starlink?.hasMesh = wifi.routers.count > 1 }
+    }
+
+    private func apply(_ reading: StarlinkReading, to id: Device.ID, isSaved: Bool = true) {
+        record(nil, for: id)
+        if reading.route == .remote { isStarlinkSessionExpired = false }
+        edit(id, isSaved: isSaved) { device in
+            device.starlink?.update(with: reading)
+            device.modelName = device.starlink?.model.title
+        }
+    }
+
+    private func starlinkFailed(_ id: Device.ID, with error: any Error) {
+        switch error as? StarlinkError {
+        case .disconnected(let lastSeen):
+            // No es que no se pueda preguntar: Starlink contesta que no la encuentra.
+            record(nil, for: id)
+            edit(id) { $0.starlink?.lose(lastSeen: lastSeen) }
+        case .expiredSession:
+            isStarlinkSessionExpired = true
+            record(error, for: id)
+        default:
+            record(error, for: id)
+        }
+    }
+
+    /// Al llegar a casa o al salir, la antena deja de contestar por donde lo hacía.
+    private func networkChanged() {
+        networkCheck?.cancel()
+        networkCheck = Task {
+            try? await Task.sleep(for: networkSettling)
+            if !Task.isCancelled { await refresh(devices.filter { $0.type == .starlink }) }
+        }
+    }
+
     // MARK: - Persistencia
 
     /// Dispositivos de la primera ejecución: el iPhone se rellena solo y los demás se configuran.
@@ -700,6 +841,9 @@ final class DevicesViewModel {
         smartHomeIssue = nil
         dreameAccount = savedDreameAccount
         vacuumIssue = nil
+        starlinkAccount = savedStarlinkAccount
+        isStarlinkSessionExpired = false
+        networkCheck?.cancel()
         do {
             devices = try services.store.load() ?? Self.starterDevices
         } catch {
@@ -712,16 +856,17 @@ final class DevicesViewModel {
         services.watch.onFirmwareVersion = { [weak self] peripheral, version in
             self?.recordFirmware(version, from: peripheral)
         }
+        services.network.onChange = { [weak self] in self?.networkChanged() }
         syncLocalDevice()
     }
 
-    private func edit(_ id: Device.ID, _ change: (inout Device) -> Void) {
+    private func edit(_ id: Device.ID, isSaved: Bool = true, _ change: (inout Device) -> Void) {
         guard let index = devices.firstIndex(where: { $0.id == id }) else { return }
         var device = devices[index]
         change(&device)
         guard device != devices[index] else { return }
         devices[index] = device
-        persist()
+        if isSaved { persist() }
     }
 
     private func persist() {

@@ -12,13 +12,14 @@ struct DevicesViewModelTests {
     }
 
     @Test(arguments: [
-        ("", 8),
+        ("", 9),
         ("mi ip", 2),
         ("PACE", 1),
         ("ordenador", 1),
         ("iPad16,1", 1),
         ("aire", 1),
         ("aspirador", 1),
+        ("starlink", 1),
         ("nevera", 0)
     ])
     func searchMatchesNameModelAndType(query: String, count: Int) {

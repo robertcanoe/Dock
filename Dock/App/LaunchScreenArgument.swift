@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import SwiftUI
 
 extension Navigator {
     /// Abre una pantalla concreta con el argumento de lanzamiento `-screen`, para generar capturas:
@@ -22,6 +22,21 @@ extension Navigator {
             let device = devices.first { $0.type.rawValue == type || $0.home?.kind.rawValue ?? "" == type }
             if let device { sheet = .detail(device.id) }
         }
+    }
+}
+
+extension UnitPoint {
+    /// Altura por la que se abre una pantalla: arriba o, en las capturas, la que diga el argumento `-scroll`, de 0 a 1.
+    static var launchScroll: UnitPoint { UnitPoint(x: 0.5, y: UserDefaults.standard.double(forKey: "scroll")) }
+}
+
+extension ScrollViewProxy {
+    /// Baja un formulario hasta la fila que diga el argumento `-row`.
+    @MainActor
+    func openLaunchRow() async {
+        guard let row = UserDefaults.standard.string(forKey: "row") else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        scrollTo(row, anchor: .bottom)
     }
 }
 #endif

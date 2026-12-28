@@ -19,6 +19,11 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case chimeOff = "Artwork/ChimeOff"
     case robotOn = "Artwork/RobotOn"
     case robotOff = "Artwork/RobotOff"
+    case starlink = "Artwork/Starlink"
+    case starlinkMini = "Artwork/StarlinkMini"
+    /// La Mini con un router mesh al lado.
+    case starlinkMesh = "Artwork/StarlinkMesh"
+    case starlinkMotorized = "Artwork/StarlinkMotorized"
 
     /// Nombre en el catálogo de recursos.
     var assetName: String { rawValue }
@@ -33,8 +38,12 @@ extension Device {
         case .computer: host?.kind.artwork ?? .laptop
         case .smartHome: home?.artwork ?? .chimeOff
         case .vacuum: vacuum?.isOnline == true ? .robotOn : .robotOff
+        case .starlink: starlink?.model.artwork ?? .starlink
         }
     }
+
+    /// En su ficha hay sitio para que una antena salga con su router.
+    var scene: DeviceArtwork { artwork == .starlinkMini && starlink?.hasMesh == true ? .starlinkMesh : artwork }
 
     /// Sin modelo configurado se mira el nombre: «Mi iPad mini» ya dice cuál es.
     private var isMini: Bool {
@@ -49,6 +58,16 @@ extension SmartHomeState {
         case .light: isWorking ? .bulbOn : .bulbOff
         case .airConditioner: isWorking ? .airConditionerOn : .airConditionerOff
         case .doorbell, .other: isOnline ? .chimeOn : .chimeOff
+        }
+    }
+}
+
+extension StarlinkModel {
+    var artwork: DeviceArtwork {
+        switch self {
+        case .standard, .performance, .unknown: .starlink
+        case .mini: .starlinkMini
+        case .motorized: .starlinkMotorized
         }
     }
 }

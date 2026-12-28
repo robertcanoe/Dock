@@ -17,7 +17,7 @@ struct DeviceCardView: View {
                     if let battery = device.battery { BatteryLabel(battery: battery) }
                 }
                 .frame(minHeight: 15)
-                DeviceImage(device)
+                DeviceImage(device, isConnected: connection == .online)
                     .frame(maxWidth: .infinity)
                     .frame(height: 104)
             }
@@ -140,6 +140,11 @@ struct DeviceMenuItems: View {
                 }
             }
         }
+        if let dish = device.starlink {
+            Picker("Conectar", selection: access(to: dish)) {
+                ForEach(StarlinkAccess.allCases) { Text($0.title).tag($0) }
+            }
+        }
         if let version = device.confirmableVersion {
             Button("Ya tengo la \(version)", systemImage: "checkmark") { model.markAsUpdated(device.id) }
         }
@@ -152,6 +157,10 @@ struct DeviceMenuItems: View {
                 ForEach(RemoteHost.Priority.allCases) { Text($0.title).tag($0) }
             }
         }
+    }
+
+    private func access(to dish: StarlinkState) -> Binding<StarlinkAccess> {
+        Binding(get: { dish.access }, set: { access in Task { await model.setAccess(access, for: device.id) } })
     }
 
     private func priority(of host: RemoteHost) -> Binding<RemoteHost.Priority> {

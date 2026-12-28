@@ -14,7 +14,7 @@ struct DeviceFormFields: View {
         case .corosWatch: CorosFields(device: $device)
         case .computer: ComputerFields(device: $device)
         case .smartHome: SmartHomeFields(device: $device)
-        case .vacuum: Section { LabeledContent("Modelo", value: device.modelName ?? "—") }
+        case .vacuum, .starlink: Section { LabeledContent("Modelo", value: device.modelName ?? "—") }
         }
     }
 }

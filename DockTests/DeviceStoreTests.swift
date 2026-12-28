@@ -71,6 +71,27 @@ struct DeviceStoreTests {
         #expect(robot[.cleanedArea] == 42)
     }
 
+    @Test func librariesFromTheFirstVersionWithStarlinkStillOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let json = """
+        [{"id": "D00C0000-0000-0000-0000-000000000009", "type": "starlink", "name": "Starlink", "modelName": "Starlink Mini",
+          "starlink": {"dishID": "ut01", "routerID": "Router-01", "access": "automatic", "route": "remote", "isLost": false,
+                       "lastSeen": 820092000, "hasMesh": true,
+                       "status": {"hardware": "mini1_panda_prod1", "latency": 25, "signal": "good", "alerts": [17],
+                                  "outage": {"cause": 6, "start": 820092000, "duration": 3},
+                                  "update": {"phase": 1, "rebootHour": 3}, "snowMelt": 0}}}]
+        """
+        try FileManager.default.createDirectory(at: store.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.url)
+
+        let dish = try #require(try store.load()?.first?.starlink)
+        #expect(dish.model == .mini)
+        #expect(dish.route == .remote)
+        #expect(dish.status.alerts == [.weakSignal])
+        #expect(dish.status.outage?.cause == .obstructed)
+        #expect(!dish.isOnline)
+    }
+
     @Test func unreadableFileIsKeptAsBackup() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.save([])

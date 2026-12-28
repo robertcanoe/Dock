@@ -15,6 +15,8 @@ extension DockServices {
             alerts: UpdateAlertService(),
             smartHome: TuyaCloudService(http: http) { secrets.read(DevicesViewModel.smartHomeKey) },
             vacuums: DreameCloudService(http: http, secrets: secrets),
+            starlink: StarlinkService(http: http, secrets: secrets),
+            network: NetworkMonitor(),
             secrets: secrets
         )
     }

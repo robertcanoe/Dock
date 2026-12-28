@@ -10,6 +10,8 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
     case smartHome
     /// Robots aspiradores de la cuenta de Dreamehome.
     case vacuum
+    /// Antenas de Starlink.
+    case starlink
 
     var id: Self { self }
 
@@ -21,6 +23,7 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
         case .computer: "Ordenador"
         case .smartHome: "Smart Life"
         case .vacuum: "Robot aspirador"
+        case .starlink: "Starlink"
         }
     }
 
@@ -33,11 +36,17 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
         case .smartHome: "house"
         // El símbolo del robot es de iOS 18.4.
         case .vacuum: if #available(iOS 18.4, *) { "robotic.vacuum" } else { "house" }
+        case .starlink: "antenna.radiowaves.left.and.right"
         }
     }
 
-    /// Está en casa y llega con una cuenta: no se añade a mano.
-    var isFromAccount: Bool { self == .smartHome || self == .vacuum }
+    /// Es de la casa: se ve en «Casa» y se añade desde Ajustes, no a mano.
+    var isAtHome: Bool {
+        switch self {
+        case .smartHome, .vacuum, .starlink: true
+        case .iPhone, .iPad, .corosWatch, .computer: false
+        }
+    }
 
     /// Software cuya versión se compara con la última publicada. `nil` si Dock no lo controla.
     var softwareName: String? {
@@ -45,7 +54,7 @@ enum DeviceType: String, Codable, CaseIterable, Identifiable, Sendable {
         case .iPhone: "iOS"
         case .iPad: "iPadOS"
         case .corosWatch: "Firmware"
-        case .computer, .smartHome, .vacuum: nil
+        case .computer, .smartHome, .vacuum, .starlink: nil
         }
     }
 }

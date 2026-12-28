@@ -31,6 +31,10 @@ for src, name in (
     ("chime-off", "ChimeOff"),
     ("robot-on", "RobotOn"),
     ("robot-off", "RobotOff"),
+    ("starlink-standard", "Starlink"),
+    ("starlink-mini", "StarlinkMini"),
+    ("starlink-mini-mesh", "StarlinkMesh"),
+    ("starlink-motorized", "StarlinkMotorized"),
 ):
     im = Image.open(f"{SRC}/final/{src}.png").convert("RGBA")
     im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 6 else 0).getbbox())

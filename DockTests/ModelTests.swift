@@ -61,13 +61,20 @@ struct ModelTests {
 
     @Test func everyDeviceGetsItsOwnImage() {
         #expect(DemoData.devices().map(\.artwork) == [
-            .iPhone, .iPadMini, .corosWatch, .linuxPC, .bulbOn, .airConditionerOn, .chimeOff, .robotOn
+            .iPhone, .iPadMini, .corosWatch, .linuxPC, .bulbOn, .airConditionerOn, .chimeOff, .robotOn,
+            .starlinkMini
         ])
         #expect(Device(type: .iPad, name: "Mi iPad").artwork == .iPad)
         #expect(Device(type: .iPad, name: "Mi iPad mini").artwork == .iPadMini)
         // Con un modelo elegido, el nombre ya no cuenta.
         #expect(Device(type: .iPad, name: "Mini", modelName: "iPad Air 11\" (M3)").artwork == .iPad)
         #expect(Set(RemoteHost.Kind.allCases.map(\.artwork)).count == RemoteHost.Kind.allCases.count)
+        // En la ficha, la antena sale con su router, si tiene más de uno.
+        var starlink = DemoData.starlink()
+        #expect(starlink.scene == .starlinkMesh)
+        starlink.starlink?.hasMesh = false
+        #expect(starlink.scene == .starlinkMini)
+        #expect(DemoData.vacuum().scene == .robotOn)
     }
 
     @Test func demoDataCoversEveryDeviceType() {

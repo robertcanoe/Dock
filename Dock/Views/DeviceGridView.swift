@@ -52,6 +52,9 @@ struct DeviceGridView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        #if DEBUG
+        .defaultScrollAnchor(.launchScroll)
+        #endif
         .refreshable { await model.pullToRefresh() }
     }
 
@@ -74,12 +77,13 @@ struct DeviceGridView: View {
 
     /// Invita a conectar las cuentas de casa o, si ya lo están, a traer sus aparatos.
     private var homeNotice: some View {
-        let isConnected = model.isSmartHomeConnected || model.dreameAccount != nil
+        let isConnected = model.isSmartHomeConnected || model.dreameAccount != nil || model.starlinkAccount != nil
         return NoticeCard(
             title: isConnected ? "Aún no hay aparatos" : "Conecta tu casa",
             message: isConnected
-                ? "Sincroniza en Ajustes los que tienes en Smart Life o en Dreamehome."
-                : "Las luces, los aires y el timbre, con tu cuenta de Smart Life. El robot aspirador, con la de Dreamehome.",
+                ? "Sincroniza en Ajustes los que tienes en Smart Life o en Dreamehome, o busca tu antena de Starlink."
+                : "Las luces, los aires y el timbre, con tu cuenta de Smart Life. El robot aspirador, con la de Dreamehome. "
+                    + "Y tu antena de Starlink.",
             artwork: .bulbOn,
             actionTitle: "Abrir Ajustes"
         ) {
