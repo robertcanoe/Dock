@@ -4,7 +4,8 @@ import Foundation
 /// previews, sin red, sin Bluetooth y sin dispositivos reales.
 enum DemoData {
     static func devices(now: Date = .now) -> [Device] {
-        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)] + smartHome(now: now) + [vacuum(now: now)]
+        [iPhone(now: now), iPad(now: now), watch(now: now), computer(now: now)] + smartHome(now: now)
+            + [vacuum(now: now), starlink(now: now)]
     }
 
     static func iPhone(now: Date = .now) -> Device {
@@ -166,7 +167,7 @@ enum DemoData {
     private static let day: TimeInterval = 86_400
 
     /// Identificadores fijos para que las previews y los tests sean reproducibles.
-    private static func id(_ index: UInt8) -> UUID {
+    static func id(_ index: UInt8) -> UUID {
         UUID(uuid: (0xD0, 0xC, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, index))
     }
 }

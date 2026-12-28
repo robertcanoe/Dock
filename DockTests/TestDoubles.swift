@@ -21,12 +21,36 @@ final class StubHTTPClient: HTTPClient, @unchecked Sendable {
     var requests: [HTTPRequest] { lock.withLock { received } }
     var requestedURLs: [URL] { requests.map(\.url) }
 
-    func response(to request: HTTPRequest) async throws -> (data: Data, status: Int) {
+    func response(to request: HTTPRequest) async throws -> HTTPResponse {
         lock.withLock { received.append(request) }
         if let answer = answers.first(where: { request.url.absoluteString.contains($0.path) }) {
-            return (Data(answer.json.utf8), status)
+            return HTTPResponse(data: Data(answer.json.utf8), status: status)
         }
-        return (try result.get(), status)
+        return HTTPResponse(data: try result.get(), status: status)
+    }
+}
+
+/// Cliente HTTP que decide cada respuesta según lo que se le pide.
+final class ScriptedHTTPClient: HTTPClient, @unchecked Sendable {
+    private let lock = NSLock()
+    private let answer: @Sendable (_ request: HTTPRequest, _ count: Int) throws -> HTTPResponse
+    private var received: [HTTPRequest] = []
+
+    /// `count` es cuántas veces se ha pedido ya esa misma dirección, contando esta.
+    init(_ answer: @escaping @Sendable (_ request: HTTPRequest, _ count: Int) throws -> HTTPResponse) {
+        self.answer = answer
+    }
+
+    var requests: [HTTPRequest] { lock.withLock { received } }
+
+    func requests(to path: String) -> [HTTPRequest] { requests.filter { $0.url.absoluteString.contains(path) } }
+
+    func response(to request: HTTPRequest) async throws -> HTTPResponse {
+        let count = lock.withLock {
+            received.append(request)
+            return received.count { $0.url == request.url }
+        }
+        return try answer(request, count)
     }
 }
 
@@ -195,6 +219,67 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
     }
 }
 
+/// Antena de mentira. Cada vía contesta o falla por separado, y apunta por dónde se le pregunta.
+final class StubStarlink: StarlinkServing, @unchecked Sendable {
+    private let lock = NSLock()
+    private let secrets: MemorySecrets
+    private var status = StarlinkStatus()
+    private var failures: [StarlinkRoute: any Error] = [:]
+    private var listings: [StarlinkListing] = []
+    private var received: [StarlinkRoute] = []
+
+    static let dishID = "ut01"
+
+    init(secrets: MemorySecrets = MemorySecrets()) { self.secrets = secrets }
+
+    /// Vías por las que se ha preguntado cómo está.
+    var asked: [StarlinkRoute] { lock.withLock { received } }
+    func answer(_ status: StarlinkStatus) { lock.withLock { self.status = status } }
+    /// Con `nil`, esa vía vuelve a contestar.
+    func fail(_ route: StarlinkRoute, with error: (any Error)?) { lock.withLock { failures[route] = error } }
+    func list(_ listings: StarlinkListing...) { lock.withLock { self.listings = listings } }
+
+    private func check(_ route: StarlinkRoute) throws {
+        if let error = lock.withLock({ failures[route] }) { throw error }
+    }
+
+    func reading(of dish: StarlinkState?, via route: StarlinkRoute) async throws -> StarlinkReading {
+        lock.withLock { received.append(route) }
+        try check(route)
+        return StarlinkReading(
+            dishID: dish?.dishID ?? Self.dishID, routerID: "Router-01", route: route, status: lock.withLock { status }
+        )
+    }
+
+    func history(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkHistory {
+        try check(route)
+        return StarlinkHistory(samples: [StarlinkHistory.Sample(latency: 20)])
+    }
+
+    func skyMap(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkSkyMap {
+        try check(route)
+        return StarlinkSkyMap(size: 2, cells: [1, 1, 0, -1])
+    }
+
+    func clients(of dish: StarlinkState, via route: StarlinkRoute) async throws -> [StarlinkClient] {
+        try check(route)
+        guard route == .remote else { throw StarlinkError.routerNotFound }
+        return [StarlinkClient(id: "1", name: "Tele")]
+    }
+
+    func signIn(with session: StarlinkSession) async throws {
+        guard session.isComplete else { throw StarlinkError.expiredSession }
+        secrets.save(session.secret, as: StarlinkSession.secretName)
+    }
+
+    func dishes() async throws -> [StarlinkListing] { lock.withLock { listings } }
+    func plan(of dish: StarlinkState) async throws -> StarlinkPlan { StarlinkPlan(name: "Residencial") }
+}
+
+final class StubNetwork: NetworkMonitoring {
+    var onChange: (() -> Void)?
+}
+
 final class MemorySecrets: SecretStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var secrets: [String: String] = [:]
@@ -230,12 +315,14 @@ extension DockServices {
         alerts: any UpdateAlerting = StubAlerts(),
         smartHome: any SmartHomeServing = StubSmartHome(),
         vacuums: any VacuumServing = StubVacuums(),
+        starlink: any StarlinkServing = StubStarlink(),
+        network: any NetworkMonitoring = StubNetwork(),
         secrets: any SecretStoring = MemorySecrets()
     ) -> DockServices {
         DockServices(
             store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch,
             hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts, smartHome: smartHome, vacuums: vacuums,
-            secrets: secrets
+            starlink: starlink, network: network, secrets: secrets
         )
     }
 }

@@ -19,8 +19,8 @@ enum LibraryFilter: String, CaseIterable, Identifiable, Sendable {
     func includes(_ device: Device) -> Bool {
         switch self {
         case .all: true
-        case .personal: !device.type.isFromAccount
-        case .home: device.type.isFromAccount
+        case .personal: !device.type.isAtHome
+        case .home: device.type.isAtHome
         }
     }
 }

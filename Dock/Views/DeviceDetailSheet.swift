@@ -58,7 +58,7 @@ struct DeviceDetailSheet: View {
         .task {
             // Las nubes no avisan de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha
             // y, con el robot, cada 20 segundos, porque va cambiando mientras limpia.
-            guard let type = model.device(deviceID)?.type, type.isFromAccount else { return }
+            guard let type = model.device(deviceID)?.type, type.isAtHome else { return }
             repeat {
                 // En su propia tarea: al cerrar la ficha, la consulta termina en vez de contar como un fallo.
                 await Task { await model.refresh(deviceID) }.value

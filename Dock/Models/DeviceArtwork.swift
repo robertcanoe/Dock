@@ -19,6 +19,9 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case chimeOff = "Artwork/ChimeOff"
     case robotOn = "Artwork/RobotOn"
     case robotOff = "Artwork/RobotOff"
+    case starlink = "Artwork/Starlink"
+    case starlinkMini = "Artwork/StarlinkMini"
+    case starlinkMotorized = "Artwork/StarlinkMotorized"
 
     /// Nombre en el catálogo de recursos.
     var assetName: String { rawValue }
@@ -33,6 +36,7 @@ extension Device {
         case .computer: host?.kind.artwork ?? .laptop
         case .smartHome: home?.artwork ?? .chimeOff
         case .vacuum: vacuum?.isOnline == true ? .robotOn : .robotOff
+        case .starlink: starlink?.model.artwork ?? .starlink
         }
     }
 
@@ -49,6 +53,16 @@ extension SmartHomeState {
         case .light: isWorking ? .bulbOn : .bulbOff
         case .airConditioner: isWorking ? .airConditionerOn : .airConditionerOff
         case .doorbell, .other: isOnline ? .chimeOn : .chimeOff
+        }
+    }
+}
+
+extension StarlinkModel {
+    var artwork: DeviceArtwork {
+        switch self {
+        case .standard, .performance, .unknown: .starlink
+        case .mini: .starlinkMini
+        case .motorized: .starlinkMotorized
         }
     }
 }

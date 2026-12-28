@@ -42,7 +42,7 @@ struct AddDeviceSheet: View {
     /// casa los traen las cuentas de Smart Life y de Dreamehome.
     private var availableTypes: [DeviceType] {
         DeviceType.allCases.filter { type in
-            !type.isFromAccount && (type != .iPhone || !model.devices.contains { $0.type == .iPhone })
+            !type.isAtHome && (type != .iPhone || !model.devices.contains { $0.type == .iPhone })
         }
     }
 

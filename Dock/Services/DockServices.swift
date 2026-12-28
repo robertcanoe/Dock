@@ -14,5 +14,7 @@ struct DockServices {
     var alerts: any UpdateAlerting
     var smartHome: any SmartHomeServing
     var vacuums: any VacuumServing
+    var starlink: any StarlinkServing
+    var network: any NetworkMonitoring
     var secrets: any SecretStoring
 }

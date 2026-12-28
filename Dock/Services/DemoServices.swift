@@ -15,6 +15,8 @@ extension DockServices {
             alerts: DemoUpdateAlerts(),
             smartHome: DemoSmartHome(),
             vacuums: DemoVacuums(),
+            starlink: DemoStarlink(),
+            network: DemoNetwork(),
             secrets: DemoSecrets()
         )
     }
@@ -108,10 +110,49 @@ private actor DemoVacuums: VacuumServing {
     }
 }
 
+/// La antena contesta por las dos vías y sus números se mueven como si alguien la estuviera usando.
+private actor DemoStarlink: StarlinkServing {
+    private var step = 0
+
+    func reading(of dish: StarlinkState?, via route: StarlinkRoute) async throws -> StarlinkReading {
+        try await Task.sleep(for: .seconds(route == .local ? 0.1 : 0.6))
+        step += route == .local ? 2 : 15
+        return StarlinkReading(
+            dishID: "demo-antena", routerID: "demo-router", route: route, status: DemoData.starlinkStatus(step: step)
+        )
+    }
+
+    func history(of dish: StarlinkState, via route: StarlinkRoute) -> StarlinkHistory {
+        DemoData.starlinkHistory(step: step)
+    }
+
+    func skyMap(of dish: StarlinkState, via route: StarlinkRoute) -> StarlinkSkyMap { DemoData.starlinkSkyMap() }
+
+    func clients(of dish: StarlinkState, via route: StarlinkRoute) -> [StarlinkClient] {
+        DemoData.starlinkClients(step: step)
+    }
+
+    func signIn(with session: StarlinkSession) {}
+    func dishes() -> [StarlinkListing] { [StarlinkListing(dishID: "demo-antena", routerID: "demo-router")] }
+    func plan(of dish: StarlinkState) -> StarlinkPlan { DemoData.starlinkPlan() }
+}
+
+/// En la demo se está siempre en casa.
+private final class DemoNetwork: NetworkMonitoring {
+    var onChange: (() -> Void)?
+}
+
 private struct DemoSecrets: SecretStoring {
     func read(_ name: String) -> String? {
-        guard name == DreameSession.secretName else { return "sk-EU-demo" }
-        return DreameSession(email: "ana@ejemplo.com", region: .eu, accessToken: "", expiresAt: .distantFuture).secret
+        let email = "ana@ejemplo.com"
+        return switch name {
+        case DreameSession.secretName:
+            DreameSession(email: email, region: .eu, accessToken: "", expiresAt: .distantFuture).secret
+        case StarlinkSession.secretName:
+            StarlinkSession(cookies: [:], email: email).secret
+        default:
+            "sk-EU-demo"
+        }
     }
 
     func save(_ secret: String?, as name: String) {}

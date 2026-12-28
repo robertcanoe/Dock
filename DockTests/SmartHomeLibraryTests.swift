@@ -174,7 +174,7 @@ struct SmartHomeLibraryTests {
         #expect(!report.contains("sk-EU123"))
     }
 
-    @Test(arguments: [(LibraryFilter.all, 8), (.personal, 4), (.home, 4)])
+    @Test(arguments: [(LibraryFilter.all, 9), (.personal, 4), (.home, 5)])
     func filterSeparatesPersonalDevicesFromTheHome(filter: LibraryFilter, count: Int) {
         #expect(DemoData.devices().count(where: filter.includes) == count)
     }
