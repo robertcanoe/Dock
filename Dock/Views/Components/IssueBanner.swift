@@ -3,14 +3,15 @@ import SwiftUI
 /// Aviso de que la última comprobación ha fallado.
 struct IssueBanner: View {
     let message: String
+    var tint = DockTheme.warning
 
     var body: some View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
             .font(.footnote.weight(.medium))
-            .foregroundStyle(DockTheme.warning)
+            .foregroundStyle(tint)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(DockTheme.warning.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 

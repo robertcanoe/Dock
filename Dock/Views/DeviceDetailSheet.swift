@@ -33,6 +33,9 @@ struct DeviceDetailSheet: View {
                         if let home = device.home {
                             SmartHomeSection(deviceID: deviceID, home: home)
                         }
+                        if let robot = device.vacuum {
+                            VacuumSection(deviceID: deviceID, robot: robot)
+                        }
                         QuickActionsSection(device: device)
                     }
                     .padding(.horizontal, DockTheme.margin)
@@ -53,8 +56,14 @@ struct DeviceDetailSheet: View {
         .presentationDragIndicator(.visible)
         .sheet(item: $editedDevice) { EditDeviceSheet(device: $0) }
         .task {
-            // Tuya no avisa de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha.
-            if model.device(deviceID)?.type == .smartHome { await model.refresh(deviceID) }
+            // Las nubes no avisan de los cambios hechos con el mando o desde otra app: se mira al abrir la ficha.
+            guard model.device(deviceID)?.type.isFromAccount == true else { return }
+            await model.refresh(deviceID)
+            // Y mientras el robot limpia, cada poco, porque el área y el tiempo van subiendo.
+            while model.device(deviceID)?.type == .vacuum {
+                do { try await Task.sleep(for: .seconds(20)) } catch { return }
+                if model.device(deviceID)?.vacuum?.isMoving == true { await model.refresh(deviceID) }
+            }
         }
         .onChange(of: model.device(deviceID) == nil) { _, isGone in
             if isGone { dismiss() }

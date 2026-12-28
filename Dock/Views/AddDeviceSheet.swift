@@ -19,7 +19,7 @@ struct AddDeviceSheet: View {
                         ForEach(availableTypes) { Label($0.title, systemImage: $0.symbolName).tag($0) }
                     }
                 } footer: {
-                    Text("Las luces, los aires y demás aparatos de Smart Life se añaden desde Ajustes.")
+                    Text("Las luces, los aires y el robot aspirador se añaden desde Ajustes, con sus cuentas.")
                 }
                 DeviceFormFields(device: $draft)
             }
@@ -39,10 +39,10 @@ struct AddDeviceSheet: View {
     }
 
     /// El iPhone es siempre este mismo, así que solo se ofrece si se había eliminado. Los aparatos de
-    /// casa los trae la cuenta de Smart Life.
+    /// casa los traen las cuentas de Smart Life y de Dreamehome.
     private var availableTypes: [DeviceType] {
         DeviceType.allCases.filter { type in
-            type != .smartHome && (type != .iPhone || !model.devices.contains { $0.type == .iPhone })
+            !type.isFromAccount && (type != .iPhone || !model.devices.contains { $0.type == .iPhone })
         }
     }
 

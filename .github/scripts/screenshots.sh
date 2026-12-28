@@ -78,12 +78,12 @@ xcrun simctl spawn "$device" defaults write com.apple.Preferences DidShowContinu
 for style in $styles; do
   screens="library list home nearby updates search settings add
     detail.iPhone detail.iPad detail.corosWatch detail.computer
-    detail.light detail.airConditioner detail.doorbell
+    detail.light detail.airConditioner detail.doorbell detail.vacuum
     first-run first-run-home first-run-nearby first-run-settings"
   if [ "$style" = large-text ]; then
     xcrun simctl ui "$device" appearance light
     xcrun simctl ui "$device" content_size accessibility-large
-    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner"
+    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner detail.vacuum"
   else
     xcrun simctl ui "$device" appearance "$style"
   fi

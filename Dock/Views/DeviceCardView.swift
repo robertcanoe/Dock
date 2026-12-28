@@ -133,6 +133,13 @@ struct DeviceMenuItems: View {
                 model.control(device.id) { $0.turning(on: !isOn) }
             }
         }
+        if let robot = device.vacuum {
+            ForEach([VacuumCommand.start, .pause, .dock].filter(robot.allows), id: \.self) { command in
+                Button(robot.title(of: command), systemImage: command.symbolName) {
+                    model.send(command, to: device.id)
+                }
+            }
+        }
         if let version = device.confirmableVersion {
             Button("Ya tengo la \(version)", systemImage: "checkmark") { model.markAsUpdated(device.id) }
         }

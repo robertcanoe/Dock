@@ -97,6 +97,21 @@ struct ScreenTests {
         }
     }
 
+    /// Un estado por actividad, más una avería, un aviso y sin conexión.
+    @Test(arguments: [
+        ["2.1": 13, "3.1": 100, "3.2": 3], ["2.1": 6, "3.1": 40, "3.2": 1], ["2.1": 1, "4.2": 75, "4.3": 51],
+        ["2.1": 3], ["2.1": 5], ["2.1": 2], ["2.1": 4], ["2.2": 12], ["2.2": 121], [:]
+    ], [true, false])
+    func robotsInAnyState(values: [String: Int], isOnline: Bool) throws {
+        var device = DemoData.vacuum()
+        device.vacuum?.values = values
+        device.vacuum?.isOnline = isOnline
+        let robot = try #require(device.vacuum)
+        render(DeviceCardView(device: device, connection: isOnline ? .online : .offline))
+        render(DeviceRowView(device: device))
+        render(VacuumSection(deviceID: device.id, robot: robot))
+    }
+
     @Test(arguments: DeviceType.allCases)
     func emptyDevicesHaveSomethingToShow(type: DeviceType) {
         let device = Device.draft(type)

@@ -17,7 +17,19 @@ struct QuickActionsSection: View {
         } else if device.type == .smartHome {
             section {
                 checkButton("Actualizar estado")
-                QuickActionButton(title: "Abrir Smart Life", systemImage: "arrow.up.forward.app", action: openSmartLife)
+                QuickActionButton(title: "Abrir Smart Life", systemImage: "arrow.up.forward.app") {
+                    open(app: "smartlife://", storeID: "id1115101477")
+                }
+            }
+        } else if device.type == .vacuum {
+            section {
+                checkButton("Actualizar estado")
+                QuickActionButton(title: "Abrir Dreamehome", systemImage: "arrow.up.forward.app") {
+                    open(app: "dreamehome://", storeID: "id1564419343")
+                }
+                Text("En Dreamehome tienes el mapa y la limpieza por habitaciones.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         } else if device.type == .corosWatch || device.updateSource != nil {
             section {
@@ -37,10 +49,10 @@ struct QuickActionsSection: View {
         }
     }
 
-    /// Tuya no documenta la dirección de su app. Si esta no responde, su ficha de la App Store tiene el
+    /// Ni Tuya ni Dreame documentan la dirección de su app. Si no responde, su ficha de la App Store tiene el
     /// botón «Abrir».
-    private func openSmartLife() {
-        guard let app = URL(string: "smartlife://"), let store = URL(string: "https://apps.apple.com/app/id1115101477")
+    private func open(app: String, storeID: String) {
+        guard let app = URL(string: app), let store = URL(string: "https://apps.apple.com/app/\(storeID)")
         else { return }
         openURL(app) { accepted in
             if !accepted { openURL(store) }
