@@ -17,6 +17,8 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case airConditionerOff = "Artwork/AirConditionerOff"
     case chimeOn = "Artwork/ChimeOn"
     case chimeOff = "Artwork/ChimeOff"
+    case robotOn = "Artwork/RobotOn"
+    case robotOff = "Artwork/RobotOff"
 
     /// Nombre en el catálogo de recursos.
     var assetName: String { rawValue }
@@ -30,6 +32,7 @@ extension Device {
         case .corosWatch: .corosWatch
         case .computer: host?.kind.artwork ?? .laptop
         case .smartHome: home?.artwork ?? .chimeOff
+        case .vacuum: vacuum?.isOnline == true ? .robotOn : .robotOff
         }
     }
 

@@ -19,6 +19,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
     var host: RemoteHost?
     /// Solo en aparatos de Smart Life.
     var home: SmartHomeState?
+    /// Solo en robots aspiradores.
+    var vacuum: VacuumState?
 
     init(
         id: UUID = UUID(),
@@ -31,7 +33,8 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         update: UpdateInfo? = nil,
         coros: CorosConfiguration? = nil,
         host: RemoteHost? = nil,
-        home: SmartHomeState? = nil
+        home: SmartHomeState? = nil,
+        vacuum: VacuumState? = nil
     ) {
         self.id = id
         self.type = type
@@ -44,6 +47,7 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         self.coros = coros
         self.host = host
         self.home = home
+        self.vacuum = vacuum
     }
 
     /// De dónde sale la última versión de este dispositivo, o `nil` si falta configurarlo.
@@ -51,7 +55,7 @@ struct Device: Identifiable, Codable, Hashable, Sendable {
         switch type {
         case .iPhone, .iPad: modelIdentifier.map(UpdateSource.apple)
         case .corosWatch: coros?.releaseNotesURL.map(UpdateSource.coros)
-        case .computer, .smartHome: nil
+        case .computer, .smartHome, .vacuum: nil
         }
     }
 

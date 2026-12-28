@@ -14,6 +14,7 @@ extension DockServices {
             localNetwork: DemoLocalNetwork(),
             alerts: DemoUpdateAlerts(),
             smartHome: DemoSmartHome(),
+            vacuums: DemoVacuums(),
             secrets: DemoSecrets()
         )
     }
@@ -86,8 +87,33 @@ private struct DemoSmartHome: SmartHomeServing {
     func send(_ command: SmartHomeCommand, to device: SmartHomeState) async throws {}
 }
 
+/// El robot obedece sin salir del iPhone y, si se le manda a la base, tarda un poco en llegar.
+private actor DemoVacuums: VacuumServing {
+    private var listing = DemoData.vacuumListing()
+
+    func signIn(with credentials: DreameCredentials) {}
+
+    func robots() async throws -> [VacuumListing] {
+        try await Task.sleep(for: .seconds(0.6))
+        return [listing]
+    }
+
+    func send(_ command: VacuumCommand, to robot: VacuumState) {
+        listing.state = robot.applying(command)
+        guard command == .dock else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(8))
+            if listing.state.activity == .returning { listing.state[.state] = 6 }
+        }
+    }
+}
+
 private struct DemoSecrets: SecretStoring {
-    func read(_ name: String) -> String? { "sk-EU-demo" }
+    func read(_ name: String) -> String? {
+        guard name == DreameSession.secretName else { return "sk-EU-demo" }
+        return DreameSession(email: "ana@ejemplo.com", region: .eu, accessToken: "", expiresAt: .distantFuture).secret
+    }
+
     func save(_ secret: String?, as name: String) {}
 }
 

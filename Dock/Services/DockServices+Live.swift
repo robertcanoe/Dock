@@ -14,6 +14,7 @@ extension DockServices {
             localNetwork: BonjourBrowser(),
             alerts: UpdateAlertService(),
             smartHome: TuyaCloudService(http: http) { secrets.read(DevicesViewModel.smartHomeKey) },
+            vacuums: DreameCloudService(http: http, secrets: secrets),
             secrets: secrets
         )
     }

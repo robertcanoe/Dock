@@ -145,6 +145,49 @@ final class StubSmartHome: SmartHomeServing, @unchecked Sendable {
     }
 }
 
+/// Cuenta de Dreamehome de mentira que apunta las órdenes que recibe.
+final class StubVacuums: VacuumServing, @unchecked Sendable {
+    private let lock = NSLock()
+    private let secrets: MemorySecrets
+    /// Lo que contesta en cada lectura; la última respuesta se repite.
+    private var answers: [[VacuumListing]]
+    private var readFailure: DreameError?
+    private var sendFailure: DreameError?
+    private var received: [VacuumCommand] = []
+
+    init(_ robots: [VacuumListing] = [], secrets: MemorySecrets = MemorySecrets()) {
+        answers = [robots]
+        self.secrets = secrets
+    }
+
+    var commands: [VacuumCommand] { lock.withLock { received } }
+    func answer(_ answers: [VacuumListing]...) { lock.withLock { self.answers = answers; readFailure = nil } }
+    func failReading(with error: DreameError) { lock.withLock { readFailure = error } }
+    func failSending(with error: DreameError?) { lock.withLock { sendFailure = error } }
+
+    func signIn(with credentials: DreameCredentials) async throws {
+        guard credentials.password == "buena" else { throw DreameError.wrongCredentials(answer: nil) }
+        let session = DreameSession(
+            email: credentials.email, region: credentials.region, accessToken: "a", expiresAt: .distantFuture
+        )
+        secrets.save(session.secret, as: DreameSession.secretName)
+    }
+
+    func robots() async throws -> [VacuumListing] {
+        try lock.withLock {
+            if let readFailure { throw readFailure }
+            return answers.count > 1 ? answers.removeFirst() : answers[0]
+        }
+    }
+
+    func send(_ command: VacuumCommand, to robot: VacuumState) async throws {
+        try lock.withLock {
+            received.append(command)
+            if let sendFailure { throw sendFailure }
+        }
+    }
+}
+
 final class MemorySecrets: SecretStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var secrets: [String: String] = [:]
@@ -179,11 +222,13 @@ extension DockServices {
         hosts: any HostChecking = StubHostChecker(),
         alerts: any UpdateAlerting = StubAlerts(),
         smartHome: any SmartHomeServing = StubSmartHome(),
+        vacuums: any VacuumServing = StubVacuums(),
         secrets: any SecretStoring = MemorySecrets()
     ) -> DockServices {
         DockServices(
             store: store, local: local, appleUpdates: appleUpdates, corosFirmware: corosFirmware, watch: watch,
-            hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts, smartHome: smartHome, secrets: secrets
+            hosts: hosts, localNetwork: StubLocalNetwork(), alerts: alerts, smartHome: smartHome, vacuums: vacuums,
+            secrets: secrets
         )
     }
 }
