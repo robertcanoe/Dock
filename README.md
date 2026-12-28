@@ -56,7 +56,7 @@ Se conecta con tu cuenta de Dreamehome. Dreame no ofrece un acceso oficial para 
 | [Instalación y actualización](docs/instalacion.md) | [Desarrollo, tests y publicación](docs/desarrollo.md) |
 | [Smart Life](docs/smart-life.md) | [Imágenes 3D](Art/README.md) |
 | [Robot aspirador Dreame](docs/dreame.md) | [Historial de versiones](CHANGELOG.md) |
-| [Datos y privacidad](docs/privacidad.md) | |
+| [Datos y privacidad](docs/privacidad.md) | [Índice completo](docs/README.md) |
 
 Los nombres y las marcas de los productos son de sus fabricantes. Dock no tiene relación con Apple, COROS, Tuya ni Dreame, y las imágenes de los dispositivos son modelos 3D propios.
 
