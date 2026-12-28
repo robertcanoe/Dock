@@ -483,6 +483,7 @@ final class DevicesViewModel {
         guard lastCommands[id] == sent, let home = device(id)?.home,
               let state = try? await services.smartHome.refreshed(home), lastCommands[id] == sent
         else { return }
+        record(nil, for: id)
         edit(id) { $0.home = state }
     }
 
@@ -661,6 +662,7 @@ final class DevicesViewModel {
             let listings = try? await services.vacuums.robots()
             guard vacuumCommands[id] == order else { return true }
             guard let state = listings?.first(where: { $0.state.dreameID == robot.dreameID })?.state else { continue }
+            record(nil, for: id)
             let hasChanged = state.activity != robot.activity
             if hasChanged || isLastChance { update(id, with: state) }
             if hasChanged { return true }

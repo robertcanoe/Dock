@@ -203,6 +203,19 @@ struct VacuumLibraryTests {
         #expect(model.issues[id] == DreameError.unconfirmed.localizedDescription)
     }
 
+    /// Si el robot contesta a una orden, es que ya se puede llegar a él.
+    @Test func aCommandThatWorksTurnsTheDotGreenAgain() async throws {
+        let vacuums = StubVacuums([robot(1)])
+        let (model, id) = try await connected(vacuums)
+        vacuums.failReading(with: ServiceError.offline)
+        await model.refresh(id)
+        #expect(model.connection(of: model.devices[0]) == .offline)
+
+        vacuums.answer([robot(3)])
+        await model.send(.pause, to: id)?.value
+        #expect(model.connection(of: model.devices[0]) == .online)
+    }
+
     @Test func locatingDoesNotChangeTheState() async throws {
         let vacuums = StubVacuums([robot(13)])
         let (model, id) = try await connected(vacuums)

@@ -218,6 +218,19 @@ struct SmartHomeLibraryTests {
         #expect(model.connection(of: model.devices[0]) == .online)
     }
 
+    @Test func aCommandThatWorksTurnsTheDotGreenAgain() async throws {
+        let home = StubSmartHome([light()])
+        let model = library(home)
+        _ = try await model.connectSmartHome(key: "sk-EU123")
+        home.fail(with: .tooManyRequests)
+        await model.refreshAll()
+        #expect(model.connection(of: model.devices[0]) == .offline)
+
+        home.answer([light(on: true)])
+        await model.control(model.devices[0].id) { $0.turning(on: true) }?.value
+        #expect(model.connection(of: model.devices[0]) == .online)
+    }
+
     /// Conectado, pero con un problema: también se tiene que ver de un vistazo.
     @Test func aFaultTurnsTheDotRed() async throws {
         var climate = SmartHomeState(tuyaID: "aire", category: "kt", kind: .airConditioner, isOnline: true)

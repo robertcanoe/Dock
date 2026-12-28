@@ -25,7 +25,13 @@ private struct StatusSection: View {
 
     var body: some View {
         DetailSection(title: "Estado y batería", systemImage: robot.battery?.symbolName ?? "battery.0percent") {
-            if let battery = robot.battery { BatteryGauge(battery: battery) }
+            if let battery = robot.battery {
+                BatteryGauge(battery: battery)
+            } else {
+                Text("Todavía no ha dicho cuánta batería tiene.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             if robot[.cleanedArea] != nil || robot[.cleaningTime] != nil {
                 Text(robot.isCleaningUnderway ? "Limpieza en marcha" : "Última limpieza")
                     .font(.subheadline)

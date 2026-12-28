@@ -24,15 +24,25 @@ struct VacuumSettings: View {
         } header: {
             Text("Dreamehome")
         } footer: {
-            Text(model.dreameAccount == nil
-                ? "Controla tu robot aspirador con la misma cuenta que usas en Dreamehome. Dock no guarda la contraseña, "
-                    + "solo la sesión, en el llavero de este iPhone. Dreame no tiene un acceso oficial para otras apps: "
-                    + "si cambia su servicio, esto puede dejar de funcionar."
-                : "El diagnóstico dice qué robots tienes y cómo están, sin tu cuenta.")
+            Text(footer)
         }
         .onChange(of: model.isDemo) { action.finish() }
         .onChange(of: model.dreameAccount, initial: true) { _, account in credentials.email = account ?? "" }
     }
+
+    private var footer: String {
+        if model.dreameAccount == nil {
+            "Controla tu robot aspirador con la misma cuenta que usas en Dreamehome. Dock no guarda la contraseña, "
+                + "solo la sesión, en el llavero de este iPhone. Dreame no tiene un acceso oficial para otras apps: "
+                + "si cambia su servicio, esto puede dejar de funcionar."
+        } else if needsPassword {
+            "La sesión ha caducado. Escribe otra vez la contraseña: tus robots se quedan como estaban."
+        } else {
+            "El diagnóstico dice qué robots tienes y cómo están, sin tu cuenta."
+        }
+    }
+
+    private var isComplete: Bool { !credentials.email.isEmpty && !credentials.password.isEmpty }
 
     @ViewBuilder
     private var signInForm: some View {
@@ -44,12 +54,12 @@ struct VacuumSettings: View {
         SecureField("Contraseña", text: $credentials.password, prompt: Text("Contraseña"))
             .textContentType(.password)
             .submitLabel(.go)
-            .onSubmit { action.run("Iniciar sesión", signIn) }
+            .onSubmit { if isComplete { action.run("Iniciar sesión", signIn) } }
         Picker("Región", selection: $credentials.region) {
             ForEach(DreameRegion.allCases) { Text($0.title).tag($0) }
         }
         SettingsActionButton(title: "Iniciar sesión", action: action, work: signIn)
-            .disabled(credentials.email.isEmpty || credentials.password.isEmpty)
+            .disabled(!isComplete)
         DocumentationLink(title: "Si no puedes entrar", page: "docs/dreame.md")
     }
 
