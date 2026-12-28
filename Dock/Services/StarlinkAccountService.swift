@@ -33,12 +33,12 @@ actor StarlinkAccountService {
     func dishes() async throws -> [StarlinkListing] {
         try await contracts(isFresh: true).flatMap { line in
             (line["userTerminals"]?.list ?? []).compactMap { dish in
-                guard let id = dish["userTerminalId"]?.text else { return nil }
-                return StarlinkListing(
-                    dishID: "ut\(id)",
-                    routerID: dish["routers"]?.list?.first?["routerId"]?.text.map { "Router-\($0)" },
-                    name: [dish["nickname"], line["nickname"]].compactMap { $0?.text }.first { !$0.isEmpty }
-                )
+                Self.dishID(of: dish).map { id in
+                    StarlinkListing(
+                        dishID: id, routerID: Self.routerIDs(of: dish).first,
+                        name: [dish["nickname"], line["nickname"]].compactMap { $0?.text }.first { !$0.isEmpty }
+                    )
+                }
             }
         }
     }
@@ -61,15 +61,25 @@ actor StarlinkAccountService {
     /// Todos los routers que cuelgan de una antena, sin decir cuál es el principal.
     func routers(of dishID: String) async throws -> [String] {
         let dishes = try await contract(of: dishID)["userTerminals"]?.list ?? []
-        return dishes.filter { "ut\($0["userTerminalId"]?.text ?? "")" == dishID }
-            .flatMap { $0["routers"]?.list ?? [] }
-            .compactMap { $0["routerId"]?.text.map { "Router-\($0)" } }
+        return dishes.first { Self.dishID(of: $0) == dishID }.map(Self.routerIDs) ?? []
+    }
+
+    // La cuenta da los identificadores sin el principio con el que los aparatos se nombran a sí mismos.
+
+    private static func dishID(of dish: JSONValue) -> String? {
+        dish["userTerminalId"]?.text.map { $0.hasPrefix("ut") ? $0 : "ut\($0)" }
+    }
+
+    private static func routerIDs(of dish: JSONValue) -> [String] {
+        (dish["routers"]?.list ?? []).compactMap { router in
+            router["routerId"]?.text.map { $0.hasPrefix("Router-") ? $0 : "Router-\($0)" }
+        }
     }
 
     private func contract(of dishID: String) async throws -> JSONValue {
         let lines = try await contracts()
         let line = lines.first { line in
-            line["userTerminals"]?.list?.contains { "ut\($0["userTerminalId"]?.text ?? "")" == dishID } == true
+            line["userTerminals"]?.list?.contains { Self.dishID(of: $0) == dishID } == true
         }
         guard let line else { throw StarlinkError.noDishes }
         return line
