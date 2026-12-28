@@ -21,9 +21,8 @@ enum DreameRegion: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Sesión abierta en Dreamehome. Se guarda entera en el llavero; la contraseña, no.
-struct DreameSession: Codable, Hashable, Sendable {
-    /// Nombre con el que se guarda en el llavero.
+/// Sesión abierta en Dreamehome. La contraseña no se guarda.
+struct DreameSession: StoredSession, Hashable, Sendable {
     static let secretName = "dreame-session"
 
     let email: String
@@ -34,16 +33,4 @@ struct DreameSession: Codable, Hashable, Sendable {
     /// Sirve para pedir otra sesión sin la contraseña.
     var refreshToken: String?
     var expiresAt: Date
-}
-
-extension DreameSession {
-    init?(secret: String?) {
-        guard let secret, let session = try? JSONDecoder().decode(Self.self, from: Data(secret.utf8)) else { return nil }
-        self = session
-    }
-
-    /// La sesión en un texto, para guardarla en el llavero.
-    var secret: String? {
-        (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) }
-    }
 }

@@ -107,10 +107,11 @@ actor DreameCloudService: VacuumServing {
     /// Pide una sesión, con la contraseña o con otra sesión, y la devuelve completa.
     private func authenticated(_ session: DreameSession, _ fields: [String: String]) async throws -> DreameSession {
         let fields = fields.merging(["platform": "IOS", "scope": "all"]) { field, _ in field }
-        let (data, status) = try await post(
+        let response = try await post(
             Data(Self.form(fields).utf8), as: "application/x-www-form-urlencoded", to: "dreame-auth/oauth/token", in: session
         )
-        let answer = try? JSONDecoder().decode(JSONValue.self, from: data)
+        let status = response.status
+        let answer = try? JSONDecoder().decode(JSONValue.self, from: response.data)
         guard let token = answer?["access_token"]?.text else {
             throw switch status {
             case 400, 401, 403:
@@ -147,7 +148,7 @@ actor DreameCloudService: VacuumServing {
 
     private func post(
         _ body: Data, as type: String, to path: String, in session: DreameSession
-    ) async throws -> (data: Data, status: Int) {
+    ) async throws -> HTTPResponse {
         // El puerto no es el habitual: en el 443 no contesta nadie.
         guard let url = URL(string: "https://\(session.region.rawValue).iot.dreame.tech:13267/\(path)") else {
             throw ServiceError.connectionFailed
@@ -190,7 +191,7 @@ actor DreameCloudService: VacuumServing {
     // MARK: - Respuestas
 
     /// Contenido de una respuesta correcta.
-    static func content(of response: (data: Data, status: Int)) throws -> JSONValue {
+    static func content(of response: HTTPResponse) throws -> JSONValue {
         let status = response.status
         guard let answer = try? JSONDecoder().decode(JSONValue.self, from: response.data), answer.object != nil else {
             throw switch status {

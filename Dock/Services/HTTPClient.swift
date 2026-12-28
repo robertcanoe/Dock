@@ -5,19 +5,30 @@ struct HTTPRequest: Hashable, Sendable {
     var method = "GET"
     var headers: [String: String] = [:]
     var body: Data?
+    /// Es para algo de la red de casa: no sale por los datos móviles y, si no contesta enseguida, es que no está.
+    var isLocal = false
 }
 
-/// Peticiones por HTTPS. Los tests lo sustituyen por respuestas fijas.
+struct HTTPResponse: Sendable {
+    let data: Data
+    let status: Int
+    /// Con el nombre en minúsculas, porque en HTTP da igual cómo se escriba.
+    var headers: [String: String] = [:]
+    /// Cookies que trae la respuesta. Las que valen `nil` son para borrar.
+    var cookies: [String: String?] = [:]
+}
+
+/// Peticiones por HTTP. Los tests lo sustituyen por respuestas fijas.
 protocol HTTPClient: Sendable {
     /// Devuelve la respuesta aunque sea un error del servidor. Solo lanza `ServiceError` si no llega ninguna.
-    func response(to request: HTTPRequest) async throws -> (data: Data, status: Int)
+    func response(to request: HTTPRequest) async throws -> HTTPResponse
 }
 
 extension HTTPClient {
     /// Descarga un recurso, o lanza `ServiceError` si la respuesta no es correcta.
     func data(from url: URL) async throws -> Data {
-        let (data, status) = try await response(to: HTTPRequest(url: url))
-        guard 200..<300 ~= status else { throw ServiceError.http(status) }
-        return data
+        let response = try await response(to: HTTPRequest(url: url))
+        guard 200..<300 ~= response.status else { throw ServiceError.http(response.status) }
+        return response.data
     }
 }
