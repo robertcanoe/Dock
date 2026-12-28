@@ -33,7 +33,9 @@ Además, te avisa cuando sale una versión nueva y marca en rojo lo que pierde l
 
 ## Empezar
 
-1. **Instálala.** Necesitas un iPhone con iOS 17, un Apple ID gratuito y un ordenador con Linux, Windows o macOS. La [guía de instalación](docs/instalacion.md) va paso a paso.
+<!-- Las versiones anteriores a la 1.4.0 enlazan aquí: #instalación-sin-mac -->
+
+1. <a name="instalación-sin-mac"></a>**Instálala.** Necesitas un iPhone con iOS 17, un Apple ID gratuito y un ordenador con Linux, Windows o macOS. La [guía de instalación](docs/instalacion.md) va paso a paso.
 2. **Ábrela.** El iPhone sale solo. En el iPad, pulsa **Configurar**; el reloj se vincula en **Nearby**.
 3. **Conecta la casa**, si usas [Smart Life](docs/smart-life.md).
 

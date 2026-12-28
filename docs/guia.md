@@ -10,6 +10,7 @@ Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de
 - [Añadir, editar y eliminar](#añadir-editar-y-eliminar)
 - [Ajustes](#ajustes)
 - [Cuándo se actualiza cada cosa](#cuándo-se-actualiza-cada-cosa)
+- [Letra grande y VoiceOver](#letra-grande-y-voiceover)
 - [Lo que Dock no puede hacer](#lo-que-dock-no-puede-hacer)
 
 ## La biblioteca

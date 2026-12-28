@@ -26,12 +26,22 @@ Dock no está en la App Store. Se publica como **Dock.ipa**, un fichero sin firm
    ```
 
 2. Descarga el `.deb` de iloader desde sus [versiones](https://github.com/nab138/iloader/releases) e instálalo. Usa solo su repositorio o [iloader.app](https://iloader.app): circulan copias en otras webs.
-3. Descarga [Dock.ipa](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa).
+3. Descarga [Dock.ipa](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa). Si quieres [comprobar la descarga](#comprobar-la-descarga), este es el momento.
 4. Conecta el iPhone desbloqueado y acepta **Confiar en este ordenador**.
 5. En iloader, inicia sesión con tu Apple ID, elige el iPhone, importa `Dock.ipa` e instálala.
 6. En el iPhone, confía en el certificado en **Ajustes → General → VPN y gestión de dispositivos** y activa **Ajustes → Privacidad y seguridad → Modo de desarrollador**. El móvil se reinicia.
 
 iloader es una herramienta independiente que te pide tu Apple ID. Si prefieres no usar el principal, crea otro solo para esto.
+
+### Comprobar la descarga
+
+Cada [versión](https://github.com/robertcanoe/Dock/releases) dice la suma SHA-256 de su `Dock.ipa`. Si la del fichero que has bajado es la misma, es exactamente el que se publicó:
+
+```sh
+sha256sum Dock.ipa
+```
+
+En Windows, `Get-FileHash Dock.ipa` en PowerShell. Las mayúsculas dan igual.
 
 ## Instalar desde un Mac con Xcode
 

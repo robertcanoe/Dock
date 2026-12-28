@@ -6,6 +6,8 @@ Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple,
 ./render.sh
 ```
 
+Necesita [uv](https://docs.astral.sh/uv/) y Node con Playwright, y tarda unos cinco minutos. Blender se instala solo, dentro de `build/`, que no se sube al repositorio.
+
 | Fichero | Qué contiene |
 | --- | --- |
 | `studio.py` | Geometría, materiales, luces y cámara comunes |

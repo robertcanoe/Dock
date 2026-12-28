@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Comprueba que en la documentación no hay enlaces ni imágenes rotos dentro del repositorio, ni capturas que
-no use nadie. No sale a internet: de las direcciones externas solo mira las que apuntan a este repositorio.
+no use nadie, y que al índice de cada página no le falta ningún apartado. No sale a internet: de las direcciones
+externas solo mira las que apuntan a este repositorio.
 """
 import re
 import sys
@@ -46,6 +47,14 @@ for page in pages:
         elif fragment and fragment not in anchors.get(file, {fragment}):
             problems.append(f"{page.relative_to(ROOT)}: no hay ningún apartado #{fragment} en {file.name}")
         used.add(file)
+
+for page in pages:
+    text = re.sub(r"```.*?```", "", page.read_text(encoding="utf-8"), flags=re.DOTALL)
+    before, _, _ = text.partition("\n## ")
+    index = re.findall(r"^- \[[^\]]+\]\(#([^)]+)\)", before, re.MULTILINE)
+    if index:
+        problems += [f"{page.relative_to(ROOT)}: al índice le falta «{heading}»"
+                     for heading in re.findall(r"^## (.+)$", text, re.MULTILINE) if anchor(heading) not in index]
 
 problems += [f"{image.relative_to(ROOT)}: no la usa ninguna página" for image in sorted(IMAGES.iterdir()) if image not in used]
 for problem in problems:
