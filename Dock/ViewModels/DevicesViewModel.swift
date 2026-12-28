@@ -404,11 +404,14 @@ final class DevicesViewModel {
         apply(listings, readSince: started)
         let known = Set(devices.compactMap(\.home?.tuyaID))
         for listing in listings where !known.contains(listing.state.tuyaID) {
-            // En Smart Life es habitual escribirlos en minúsculas.
-            let name = listing.name.prefix(1).localizedUppercase + listing.name.dropFirst()
-            save(Device(type: .smartHome, name: name, home: listing.state))
+            save(Device(type: .smartHome, name: Self.capitalized(listing.name), home: listing.state))
         }
         return listings.count
+    }
+
+    /// En las apps de casa es habitual escribir los nombres en minúsculas.
+    private static func capitalized(_ name: String) -> String {
+        name.prefix(1).localizedUppercase + name.dropFirst()
     }
 
     /// Olvida la clave y quita los aparatos de la cuenta.
@@ -569,7 +572,8 @@ final class DevicesViewModel {
         apply(listings, readSince: started)
         let known = Set(devices.compactMap(\.vacuum?.dreameID))
         for listing in listings where !known.contains(listing.state.dreameID) {
-            save(Device(type: .vacuum, name: listing.name, modelName: listing.modelName, vacuum: listing.state))
+            let name = Self.capitalized(listing.name)
+            save(Device(type: .vacuum, name: name, modelName: listing.modelName, vacuum: listing.state))
         }
         return listings.count
     }

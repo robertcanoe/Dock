@@ -8,6 +8,13 @@ Cada versión lleva tres números, como **1.5.0**:
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
 
+## 1.5.1 · 28 de diciembre de 2026
+
+Mejoras:
+
+- El robot sale dibujado como un Dreame D9 Max Gen 2 negro, con su tapa partida, los dos botones y el cepillo lateral.
+- Su nombre empieza por mayúscula, aunque en Dreamehome esté en minúsculas.
+
 ## 1.5.0 · 28 de diciembre de 2026
 
 Nuevo:

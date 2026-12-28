@@ -111,6 +111,25 @@ def lathe(profile, mat, seg=160, axis="Y", name="lathe", angle=32):
     return finish(o, mat, angle, weighted=False)
 
 
+def lettering(text, width, mat, font="michroma"):
+    """Texto tumbado y centrado, con una de las fuentes que descarga render.sh."""
+    from fontTools.ttLib import TTFont
+
+    path = f"{ROOT}/{font}.ttf"
+    if not os.path.exists(path):
+        source = TTFont(f"{ROOT}/{font}.woff2")  # Blender no lee WOFF2
+        source.flavor = None
+        source.save(path)
+    c = bpy.data.curves.new(text, "FONT")
+    c.body, c.font, c.align_x, c.align_y = text, bpy.data.fonts.load(path), "CENTER", "CENTER"
+    c.materials.append(mat)
+    o = bpy.data.objects.new(text, c)
+    bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    o.scale = (width / o.dimensions.x,) * 3
+    return o
+
+
 # --- Materiales
 def srgb(h):
     c = [int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]

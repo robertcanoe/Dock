@@ -8,7 +8,7 @@ struct VacuumLibraryTests {
 
     /// En la base (13), limpiando (1), pausado (3), volviendo (5)…
     private func robot(_ state: Int = 13, problem: Int = 0, isOnline: Bool = true, id: String = "1") -> VacuumListing {
-        VacuumListing(name: "Conga", modelName: "Dreame L40 Ultra", state: VacuumState(
+        VacuumListing(name: "conga", modelName: "Dreame D9 Max Gen 2", state: VacuumState(
             dreameID: id, model: "dreame.vacuum.r2492a", route: "10000", isOnline: isOnline,
             values: ["2.1": state, "2.2": problem, "3.1": 90, "4.3": 20]
         ))
@@ -39,7 +39,7 @@ struct VacuumLibraryTests {
         #expect(model.dreameAccount == "ana@ejemplo.com")
         #expect(model.devices.map(\.type) == [.vacuum, .vacuum])
         #expect(model.devices[0].name == "Conga")
-        #expect(model.devices[0].modelName == "Dreame L40 Ultra")
+        #expect(model.devices[0].modelName == "Dreame D9 Max Gen 2")
         #expect(try await model.testDreame() == 2)
 
         // La próxima vez que se abra la app no hay que volver a entrar.

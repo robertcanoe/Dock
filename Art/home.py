@@ -1,5 +1,5 @@
 """Aparatos de casa: bombilla de color y aire acondicionado, encendidos y apagados, y receptor del timbre y robot
-aspirador, con conexión y sin ella. Medidas en centímetros.
+aspirador Dreame D9 Max Gen 2, con conexión y sin ella. Medidas en centímetros.
 Uso: home.py <bulb-on|bulb-off|air-on|air-off|chime-on|chime-off|robot-on|robot-off> <alto> <muestras> <salida>"""
 
 import sys
@@ -139,74 +139,131 @@ elif kind.startswith("chime"):
     shoot(out, 9.4, 9.4, px, samples, center=(0, 0, 0), yaw=-20, pitch=7, lens=150)
 
 elif kind.startswith("robot"):
-    R, TOP = 17.5, 9.7
+    # Dreame D9 Max Gen 2 en negro. El frente es el lado de los botones.
+    R, TOP = 17.5, 7.9
 
-    def disc(x, y, profile, mat, seg=120, angle=30):
-        """Pieza torneada con el eje en vertical, en un punto de la tapa."""
-        o = upright(profile, mat, seg=seg, angle=angle)
-        o.location = (x, y, 0)
+    def flat(pts, z0, z1, mat, bevel=0.0, seg=6, at=(0, 0), turn=0):
+        """Pieza plana tumbada entre dos alturas, con el canto de arriba redondeado."""
+        o = slab(pts, -z1, -z0, mat, bevel=bevel, seg=seg, back_bevel=0)
+        o.rotation_euler = (math.radians(-90), 0, math.radians(turn))
+        o.location = (at[0], at[1], 0)
         return o
 
-    def band(r, z0, z1, a0, a1, mat, corner=0.0, seg=96):
-        """Franja pegada al costado entre dos ángulos, con las esquinas redondeadas. El cero es el frente."""
+    def mesh(verts, faces, mat, angle=30, at=(0, 0)):
+        me = bpy.data.meshes.new("malla")
+        me.from_pydata(verts, [], faces)
+        o = bpy.data.objects.new("malla", me)
+        bpy.context.collection.objects.link(o)
+        o.location = (at[0], at[1], 0)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        return finish(o, mat, angle, weighted=False)
+
+    def sweep(profile, a0, a1, mat, seg=150):
+        """Tramo de anillo con el perfil cerrado [(radio, altura)…]. El ángulo cero es el frente."""
+        n, verts = len(profile), []
+        for i in range(seg + 1):
+            a = math.radians(a0 + (a1 - a0) * i / seg)
+            verts += [(r * math.sin(a), -r * math.cos(a), z) for r, z in profile]
+        faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(seg) for j in range(n)]
+        return mesh(verts, faces + [tuple(range(n)), tuple(range(seg * n, (seg + 1) * n))], mat)
+
+    def band(r, z0, z1, a0, a1, mat, corner=0.0, seg=96, at=(0, 0)):
+        """Franja pegada a una superficie curva, con las esquinas redondeadas."""
         verts, half, mid = [], (z1 - z0) / 2, (z0 + z1) / 2
         for i in range(seg + 1):
             a = a0 + (a1 - a0) * i / seg
             edge = min(a - a0, a1 - a) * math.pi / 180 * r
-            h = half if edge >= corner else half - corner + math.sqrt(corner**2 - (corner - edge) ** 2)
+            h = half if edge >= corner else half - corner + math.sqrt(max(corner**2 - (corner - edge) ** 2, 0))
             x, y = r * math.sin(math.radians(a)), -r * math.cos(math.radians(a))
             verts += [(x, y, mid - h), (x, y, mid + h)]
-        me = bpy.data.meshes.new("franja")
-        me.from_pydata(verts, [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(seg)])
-        o = bpy.data.objects.new("franja", me)
-        bpy.context.collection.objects.link(o)
-        return finish(o, mat, weighted=False)
+        return mesh(verts, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(seg)], mat, at=at)
 
-    shell = grain(material("carcasa", "#F6F7F9", rough=0.30, spec=0.5, coat=0.25, coat_rough=0.12), 500, 0.012)
-    seam = material("junta", "#9AA0AA", rough=0.6)
-    black = material("cristal", "#0B0D12", rough=0.08, spec=0.6, coat=0.6)
-    silver = material("aro", "#D3D7DE", metallic=1, rough=0.22)
-    # Faldón, costado y tapa, con la ranura que la separa del borde.
-    upright([(14.6, 0.9), (16.3, 1.0), (17.0, 1.5), (17.3, 2.35)], material("faldón", "#3B3F47", rough=0.5), seg=260)
-    side = [(17.25, 2.3), (17.46, 2.5), (R, 3.1), (R, 8.1)] + arc(R - 1.55, TOP - 1.55, 1.55, 6, 88, 14)
-    upright(side + [(15.66, TOP), (15.62, TOP - 0.22)], shell, seg=260, angle=24)
-    upright([(15.64, TOP - 0.16), (15.40, TOP - 0.16)], seam, seg=260)
-    upright([(15.42, TOP - 0.18), (15.36, TOP), (15.2, TOP + 0.04), (9.5, TOP + 0.1), (0, TOP + 0.1)], shell, seg=260)
-    # Parachoques: media vuelta por delante. Y la ventana de la cámara.
-    band(R + 0.015, 7.72, 7.82, -96, 96, seam, seg=180)
-    for a in (-96, 96):
-        band(R + 0.015, 2.5, 7.82, a - 0.18, a + 0.18, seam, seg=2)
-    band(R + 0.03, 3.5, 6.7, -27, 27, black, corner=1.3)
-    lens = material("lente", "#16264A", rough=0.05, spec=0.9, coat=1.0)
-    for a, r in ((0, 0.82), (-14, 0.5), (14, 0.5)):
-        for radius, depth, mat in ((r + 0.16, 0.06, silver if a == 0 else seam), (r, 0.10, lens)):
-            o = slab(circle(radius, 48), -depth, 0, mat, bevel=0.03, seg=2)
-            o.location = (R * math.sin(math.radians(a)), -R * math.cos(math.radians(a)), 5.1)
-            o.rotation_euler = (0, 0, math.radians(a))
-    # Torreta del láser, hacia atrás.
-    y = 4.6
-    disc(0, y, [(5.25, TOP), (5.2, TOP + 0.35), (5.05, TOP + 0.5), (4.5, TOP + 0.52)], shell)
-    disc(0, y, [(4.46, TOP + 0.4), (4.46, TOP + 1.75)], black)
-    for i in range(12):
-        a = 2 * math.pi * i / 12
-        rib = slab(outline(0.34, 1.3, 0.1, n=2, seg=4), -0.05, 0.05, shell)
-        rib.location = (4.5 * math.sin(a), y - 4.5 * math.cos(a), TOP + 1.1)
-        rib.rotation_euler = (0, 0, a)
-    disc(0, y, [(4.4, TOP + 1.72), (4.86, TOP + 1.74), (4.86, TOP + 1.98), (4.6, TOP + 2.0)], silver)
-    disc(0, y, [(4.6, TOP + 1.98), (4.74, TOP + 2.04)] + arc(4.24, TOP + 2.14, 0.5, 0, 88, 10) + [(0, TOP + 2.74)], shell)
-    # Botones: el del centro lleva un aro de luz.
+    def line(points, width, z, mat, closed=False, at=(0, 0)):
+        """Trazo fino sobre la tapa que sigue unos puntos."""
+        n, verts = len(points), []
+        for i, (x, y) in enumerate(points):
+            before = points[i - 1] if closed or i else points[i]
+            after = points[(i + 1) % n] if closed or i < n - 1 else points[i]
+            dx, dy = after[0] - before[0], after[1] - before[1]
+            k = width / 2 / math.hypot(dx, dy)
+            verts += [(x - dy * k, y + dx * k, z), (x + dy * k, y - dx * k, z)]
+        steps = range(n if closed else n - 1)
+        return mesh(verts, [(2 * i, 2 * i + 1, 2 * ((i + 1) % n) + 1, 2 * ((i + 1) % n)) for i in steps], mat, at=at)
+
+    shell = grain(material("tapa", "#2B2C2F", rough=0.42, spec=0.5), 420, 0.05, 0.004)
+    wall = grain(material("costado", "#2F3033", rough=0.38, spec=0.5), 420, 0.03, 0.004)
+    tower = grain(material("torreta", "#37383B", rough=0.40, spec=0.5), 420, 0.03, 0.004)
+    black = material("hueco", "#040405", rough=1.0, spec=0.0)
+    glass = material("cristal", "#060608", rough=0.10, spec=0.6)
+
+    # Costado: la mitad de delante es más gruesa que la de atrás y se juntan en los lados.
+    def ring(outer, lip, inner):
+        side = [(inner - 0.8, 1.2), (outer - 0.75, 1.2), (outer - 0.25, 2.3), (outer, 2.55), (outer, TOP - 1.0)]
+        return side + arc(outer - 0.5, TOP + lip - 0.5, 0.5, 0, 90, 10) + [(inner, TOP + lip - 0.06), (inner, TOP - 0.7), (inner - 0.8, TOP - 0.7)]
+
+    sweep(ring(R, 0.16, 16.72), -89.6, 89.6, wall)
+    sweep(ring(R - 0.12, 0.06, 16.86), 90.4, 269.6, wall)
+    band(R + 0.012, 2.47, 2.55, -89, 89, black, seg=180)
+    # Tapa, con la raya que la parte en dos y el hueco que la separa del costado.
+    upright([(16.9, TOP - 0.5), (16.2, TOP - 0.5)], black, seg=260)
+    upright([(16.34, TOP - 0.5), (16.34, TOP - 0.1), (16.24, TOP), (0, TOP)], shell, seg=260)
+    curve = [(-11.5 - 2.1 * i / 16, -3.9 + 1.2 * (0.5 - 0.5 * math.cos(math.pi * i / 16))) for i in range(17)]
+    left = [(-4.6, -3.9)] + curve + [(-16.2, -2.7)]
+    glint = material("canto", "#5C5E63", rough=0.5)
+    for side in (left, [(-x, y) for x, y in left]):
+        line([(x, y - 0.07) for x, y in side], 0.05, TOP + 0.005, glint)
+        line(side, 0.11, TOP + 0.007, black)
+
+    # Torreta del láser: pie, hueco con el tambor dentro y tapa de esquinas redondeadas.
+    y = -4.1
+    for radius, z, mat in ((4.84, 0.005, glint), (4.74, 0.008, black)):
+        recess = upright([(radius, TOP + z), (0, TOP + z)], mat, seg=160)
+        recess.location = (0, y, 0)
+    flat(outline(8.4, 8.1, 3.6, n=2.3), TOP, TOP + 0.3, tower, bevel=0.14, at=(0, y))
+    drum = upright([(3.62, TOP + 0.2), (3.62, TOP + 1.6)], material("tambor", "#B9BCC2", metallic=1, rough=0.34), seg=120)
+    drum.location = (0, y, 0)
+    band(3.65, TOP + 0.5, TOP + 0.92, 0, 21, black, corner=0.15, at=(0, y))
+    for x in (-1, 1):
+        for d in (-1, 1):
+            flat(outline(0.9, 0.55, 0.25, n=2.2, seg=8), TOP + 0.25, TOP + 1.6, tower, at=(x * 3.2, y + d * 3.0), turn=x * d * -42)
+    flat(outline(8.1, 7.8, 3.5, n=2.4), TOP + 1.3, TOP + 2.05, tower, bevel=0.24, seg=8, at=(0, y))
+
+    # Botones de volver a la base y de encendido, del revés, como el nombre: se leen desde el otro lado.
     on = kind == "robot-on"
-    ring = material("piloto", "#000000", emit="#58B7FF", strength=1.5) if on else material("piloto apagado", "#B4B9C2", rough=0.5)
-    y, z = -7.0, TOP + 0.1
-    disc(0, y, [(1.62, z), (1.62, z + 0.07), (1.26, z + 0.07), (1.26, z)], ring, seg=80)
-    disc(0, y, [(1.2, z), (1.16, z + 0.1), (0, z + 0.13)], shell, seg=80)
-    for x in (-3.9, 3.9):
-        disc(x, y, [(1.08, z), (1.08, z + 0.05), (0.92, z + 0.05), (0.92, z)], seam, seg=64)
-        disc(x, y, [(0.93, z), (0.88, z + 0.08), (0, z + 0.1)], shell, seg=64)
-    world(0.10, 0.36, 0.62)
-    area((-75, -70, 80), 55, 21000)
-    area((75, -80, 25), 45, 8000)
-    area((-20, 70, 70), 50, 9000)
-    area((-60, 30, 10), 18, 6000, size_y=70)
-    area((60, 30, 10), 18, 7000, size_y=70)
-    shoot(out, 39.5, 32, px, samples, center=(0, 0, 5.4), yaw=-22, pitch=37, lens=150, exposure=0.3)
+    icon = material("icono", "#000000", emit="#CFEBFF", strength=1.6) if on else material("icono apagado", "#6E7278", rough=0.5)
+    y = -12.0
+    flat(outline(5.2, 2.0, 1.0, n=2, seg=16), TOP - 0.01, TOP + 0.006, black, at=(0, y))
+    flat(outline(5.06, 1.86, 0.93, n=2, seg=16), TOP - 0.01, TOP + 0.014, shell, at=(0, y))
+    house = [(-0.26, 0.24), (0.26, 0.24), (0.26, -0.1), (0.42, -0.1), (0, -0.4), (-0.42, -0.1), (-0.26, -0.1)]
+    line(house, 0.075, TOP + 0.022, icon, closed=True, at=(-1.3, y))
+    line([(x, z) for x, z in arc(0, 0, 0.34, -55, 235, 30)], 0.08, TOP + 0.022, icon, at=(1.33, y))
+    line([(0, 0.02), (0, -0.42)], 0.08, TOP + 0.022, icon, at=(1.33, y))
+    name = lettering("DREAME", 3.6, material("nombre", "#A9ACB2", rough=0.5))
+    name.location = (0, 11.6, TOP + 0.01)
+    name.rotation_euler = (0, 0, math.radians(180))
+
+    # Ventana del sensor de delante, con su marco.
+    band(R + 0.012, 3.62, 5.78, -10.3, 10.3, material("marco", "#46484C", rough=0.4), corner=1.08)
+    band(R + 0.03, 3.76, 5.64, -9.8, 9.8, glass, corner=0.94)
+
+    # Cepillo lateral: tres brazos con sus cerdas.
+    rubber = material("goma", "#3C3D40", rough=0.6)
+    bristle = material("cerdas", "#8B8D92", rough=0.6)
+    for k in range(3):
+        a = math.radians(170 + 120 * k)
+        for i in range(-3, 4):
+            b = a + math.radians(i * 2.1)
+            line([(r * math.cos(b), r * math.sin(b)) for r in (3.6, 6.9 - abs(i) * 0.12)], 0.09, 0.35 + 0.02 * i, bristle, at=(-11, -9.5))
+        arm = flat(outline(3.6, 0.62, 0.28, n=2, seg=8), 0.35, 0.85, rubber, bevel=0.12, seg=3, at=(-11 + 2.6 * math.cos(a), -9.5 + 2.6 * math.sin(a)))
+        arm.rotation_euler.z = a
+    world(0.12, 0.42, 0.80)
+    # La principal se refleja en la tapa, arriba a la izquierda, y se va apagando hacia la derecha.
+    area((2, 96, 66), 36, 36000)
+    area((-95, -30, 45), 34, 46000, size_y=70)
+    area((95, 0, 34), 30, 42000, size_y=70)
+    area((-20, -100, 58), 34, 40000)
+    shoot(out, 40, 28, px, samples, center=(0, 0, 3.1), yaw=-15, pitch=32, lens=150)

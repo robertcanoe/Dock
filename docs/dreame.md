@@ -73,6 +73,8 @@ Para ver el mapa, limpiar por habitaciones o programar horarios, pulsa **Abrir D
 | `Error` | No puede seguir: está atascado, con un cepillo enredado… | Rojo |
 | `Offline` | Apagado o sin wifi | Rojo |
 
+El dibujo es el de un D9 Max Gen 2 negro, sea cual sea tu modelo. Los botones se iluminan si está conectado.
+
 La ficha explica qué le pasa y qué hacer. Los avisos que no lo paran, como que quede poca agua o que la bolsa esté llena, salen en naranja y no cambian el punto.
 
 ## Si no puedes entrar
