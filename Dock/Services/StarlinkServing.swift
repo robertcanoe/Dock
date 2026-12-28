@@ -22,8 +22,8 @@ protocol StarlinkServing: Sendable {
     func reading(of dish: StarlinkState?, via route: StarlinkRoute) async throws -> StarlinkReading
     func history(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkHistory
     func skyMap(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkSkyMap
-    /// Aparatos conectados a su router.
-    func clients(of dish: StarlinkState, via route: StarlinkRoute) async throws -> [StarlinkClient]
+    /// Su wifi: los routers que lo dan y lo que hay conectado.
+    func wifi(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkWifi
 
     /// Comprueba que la sesión funciona y la guarda.
     func signIn(with session: StarlinkSession) async throws
@@ -87,8 +87,11 @@ enum StarlinkQuestion: Int, Sendable {
     case status = 1004
     case history = 1007
     case skyMap = 2008
-    /// Se le hace al router.
+    /// Estas dos se le hacen al router.
     case clients = 3002
+    case wifi = 3009
+
+    var isForTheRouter: Bool { self == .clients || self == .wifi }
 
     /// La pregunta, lista para mandar. Por internet hay que decir a qué aparato va.
     func message(to device: String? = nil) -> [UInt8] {
@@ -104,7 +107,7 @@ enum StarlinkQuestion: Int, Sendable {
         let field = switch self {
         case .status: 2004
         case .history: 2006
-        case .skyMap, .clients: rawValue
+        case .skyMap, .clients, .wifi: rawValue
         }
         guard let answer = message.message(field) else { throw ServiceError.unexpectedFormat }
         return answer

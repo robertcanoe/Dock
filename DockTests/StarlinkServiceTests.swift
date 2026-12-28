@@ -71,6 +71,7 @@ struct StarlinkServiceTests {
             case [0xE2, 0x3E, 0]: StarlinkAnswers.status
             case [0xFA, 0x3E, 0]: StarlinkAnswers.history
             case [0xC2, 0x7D, 0]: StarlinkAnswers.sky
+            case [0xBC, 0x01, 0]: StarlinkAnswers.wifi
             default: StarlinkAnswers.clients
             }
         }
@@ -91,18 +92,32 @@ struct StarlinkServiceTests {
         #expect(reading.status.latency == 27.5)
         #expect(try await service.history(of: dish, via: .local).samples.count == 5)
         #expect(try await service.skyMap(of: dish, via: .local).size == 3)
-        #expect(try await service.clients(of: dish, via: .local).count == 3)
+        let wifi = try await service.wifi(of: dish, via: .local)
+        #expect(wifi.networks.map(\.name) == ["Hogar", "Hogar rápido"])
+        #expect(wifi.clients.count == 3)
 
         // Al router se le pregunta en su dirección y a la antena, en la suya. Nada sale de casa.
-        #expect(http.requests.map { $0.url.host() } == ["192.168.100.1", "192.168.100.1", "192.168.100.1", "192.168.1.1"])
+        let (antenna, router) = ("192.168.100.1", "192.168.1.1")
+        #expect(http.requests.map { $0.url.host() } == [antenna, antenna, antenna, router, router])
         #expect(http.requests.allSatisfy { $0.isLocal && $0.headers["Cookie"] == nil })
+    }
+
+    /// Los nombres son un extra: si el router no los da, la lista de aparatos se ve igual.
+    @Test func devicesAreShownWithoutTheSettingsOfTheRouter() async throws {
+        let http = network { request, _ in
+            guard request.body?.suffix(3).map({ $0 }) == [0xBC, 0x01, 0] else { return nil }
+            return HTTPResponse(data: Data(), status: 200, headers: ["grpc-status": "7"])
+        }
+        let wifi = try await StarlinkService(http: http, secrets: MemorySecrets()).wifi(of: dish, via: .local)
+        #expect(wifi.networks.isEmpty)
+        #expect(wifi.clients.count == 3)
     }
 
     @Test func nobodyAnswersAwayFromHome() async {
         let http = ScriptedHTTPClient { _, _ in throw ServiceError.timedOut }
         let service = StarlinkService(http: http, secrets: MemorySecrets())
         await #expect(throws: StarlinkError.notAtHome) { try await service.reading(of: dish, via: .local) }
-        await #expect(throws: StarlinkError.routerNotFound) { try await service.clients(of: dish, via: .local) }
+        await #expect(throws: StarlinkError.routerNotFound) { try await service.wifi(of: dish, via: .local) }
     }
 
     /// En casa de otra persona con Starlink contesta su antena, no la del usuario.
@@ -121,13 +136,15 @@ struct StarlinkServiceTests {
         let reading = try await service.reading(of: dish, via: .remote)
         #expect(reading.route == .remote)
         #expect(reading.status.latency == 27.5)
-        #expect(try await service.clients(of: dish, via: .remote).count == 3)
+        #expect(try await service.wifi(of: dish, via: .remote).clients.count == 3)
 
         let questions = http.requests(to: "/Handle")
-        #expect(questions.map { $0.url.host() } == ["starlink.com", "starlink.com"])
+        #expect(questions.count == 3)
+        #expect(questions.allSatisfy { $0.url.host() == "starlink.com" })
         // Dice para quién es, y va con el pase recién renovado.
-        #expect(questions[0].body.map { String(decoding: $0, as: UTF8.self) }?.contains(Self.dishID) == true)
-        #expect(questions[1].body.map { String(decoding: $0, as: UTF8.self) }?.contains("Router-01") == true)
+        let texts = questions.map { String(decoding: $0.body ?? Data(), as: UTF8.self) }
+        #expect(texts[0].contains(Self.dishID))
+        #expect(texts[1...].allSatisfy { $0.contains("Router-0100000000000000000000A1") })
         #expect(questions.allSatisfy { $0.headers["Cookie"] == "Starlink.Com.Access.V1=nuevo1; Starlink.Com.Sso=larga" })
         #expect(questions.allSatisfy { !$0.isLocal })
         // El pase sirve un rato: no se pide otro en cada pregunta.

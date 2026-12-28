@@ -128,9 +128,7 @@ private actor DemoStarlink: StarlinkServing {
 
     func skyMap(of dish: StarlinkState, via route: StarlinkRoute) -> StarlinkSkyMap { DemoData.starlinkSkyMap() }
 
-    func clients(of dish: StarlinkState, via route: StarlinkRoute) -> [StarlinkClient] {
-        DemoData.starlinkClients(step: step)
-    }
+    func wifi(of dish: StarlinkState, via route: StarlinkRoute) -> StarlinkWifi { DemoData.starlinkWifi(step: step) }
 
     func signIn(with session: StarlinkSession) {}
     func dishes() -> [StarlinkListing] { [StarlinkListing(dishID: "demo-antena", routerID: "demo-router")] }

@@ -778,6 +778,11 @@ final class DevicesViewModel {
         if device(id)?.starlink?.access == dish.access { apply(reading, to: id, isSaved: false) }
     }
 
+    /// Apunta si hay más de un router, que cambia la imagen de la ficha.
+    func recordWifi(_ wifi: StarlinkWifi, of id: Device.ID) {
+        edit(id) { $0.starlink?.hasMesh = wifi.routers.count > 1 }
+    }
+
     private func apply(_ reading: StarlinkReading, to id: Device.ID, isSaved: Bool = true) {
         record(nil, for: id)
         if reading.route == .remote { isStarlinkSessionExpired = false }

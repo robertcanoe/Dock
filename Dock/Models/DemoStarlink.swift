@@ -4,7 +4,8 @@ import Foundation
 extension DemoData {
     static func starlink(now: Date = .now) -> Device {
         let dish = StarlinkState(
-            dishID: "demo-antena", routerID: "demo-router", route: .local, status: starlinkStatus(), lastSeen: now
+            dishID: "demo-antena", routerID: "demo-router", route: .local, status: starlinkStatus(), lastSeen: now,
+            hasMesh: true
         )
         return Device(id: id(9), type: .starlink, name: "Starlink", modelName: dish.model.title, starlink: dish)
     }
@@ -13,7 +14,7 @@ extension DemoData {
     static func starlinkStatus(step: Int = 0) -> StarlinkStatus {
         let last = starlinkSample(age: 0, step: step)
         var status = StarlinkStatus()
-        status.hardware = "rev4_panda_prod2"
+        status.hardware = "mini1_panda_prod1"
         status.software = "2026.12.09.mr90210"
         status.uptime = 9 * 86_400 + 4 * 3600
         status.latency = last.latency
@@ -58,7 +59,7 @@ extension DemoData {
         let download = (170...520).contains(age) ? 148 + 34 * noise(0.11) : 0
         return StarlinkHistory.Sample(
             age: age, latency: 27 + 5 * noise(0.23), loss: 0, download: (streaming + download) * 1e6,
-            upload: (3.4 + 2.1 * noise(0.17) + download * 0.03) * 1e6, power: 58 + 7 * noise(0.13) + download * 0.06
+            upload: (3.4 + 2.1 * noise(0.17) + download * 0.03) * 1e6, power: 24 + 4 * noise(0.13) + download * 0.04
         )
     }
 
@@ -80,18 +81,35 @@ extension DemoData {
         return StarlinkSkyMap(size: size, cells: cells)
     }
 
-    static func starlinkClients(step: Int = 0) -> [StarlinkClient] {
+    /// El router que lleva dentro la Mini y otro que extiende su wifi al resto de la casa.
+    static func starlinkWifi(step: Int = 0) -> StarlinkWifi {
         let film = starlinkSample(age: 0, step: step).download * 0.9
-        return [
-            StarlinkClient(id: "1", name: "Tele Salón", link: .band5, signal: -48, download: film, upload: 2e5),
-            StarlinkClient(id: "2", name: "MacBook Pro de Ana", link: .band5, signal: -55, download: 1.6e6, upload: 4e5),
-            StarlinkClient(id: "3", name: "iPhone de Ana", link: .band5, signal: -51, download: 3e5, upload: 1e5),
-            StarlinkClient(id: "4", name: "PC Casa", link: .cable, download: 1e5, upload: 9e4),
-            StarlinkClient(id: "5", name: "iPad mini", link: .band5, signal: -62),
-            StarlinkClient(id: "6", name: "Conga", link: .band2, signal: -58),
-            StarlinkClient(id: "7", name: "Aire Salón", link: .band2, signal: -66),
-            StarlinkClient(id: "8", name: "Timbre Cancela", link: .band2, signal: -79)
-        ]
+        let (main, mesh) = ("antena", "pasillo")
+        func client(
+            _ name: String, _ link: StarlinkLink, _ signal: Double?, _ router: String, down: Double = 0, up: Double = 0
+        ) -> StarlinkClient {
+            StarlinkClient(
+                id: name, name: name, link: link, signal: signal, download: down, upload: up, router: router
+            )
+        }
+        return StarlinkWifi(
+            networks: [
+                StarlinkNetwork(name: "Hogar", links: [.band2]), StarlinkNetwork(name: "Hogar rápido", links: [.band5])
+            ],
+            routers: [
+                StarlinkRouter(id: main, name: "Router principal", isMain: true, address: main),
+                StarlinkRouter(id: mesh, name: "Router mesh", isMain: false, address: mesh, link: .band5, signal: -54)
+            ],
+            clients: [
+                client("Tele Salón", .band5, -48, mesh, down: film, up: 2e5),
+                client("MacBook Pro de Ana", .band5, -55, mesh, down: 1.6e6, up: 4e5),
+                client("iPhone de Ana", .band5, -51, mesh, down: 3e5, up: 1e5),
+                client("PC Casa", .cable, nil, main, down: 1e5, up: 9e4),
+                client("Aire Salón", .band2, -66, mesh), client("Conga", .band2, -58, mesh),
+                client("iPad mini", .band5, -62, main), client("Luz Habitación", .band2, -70, main),
+                client("Timbre Cancela", .band2, -79, main)
+            ]
+        )
     }
 
     static func starlinkPlan(now: Date = .now) -> StarlinkPlan {

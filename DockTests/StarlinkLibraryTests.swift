@@ -293,24 +293,46 @@ struct StarlinkLibraryTests {
         #expect(monitor.history?.samples.count == 1)
         #expect(monitor.skyMap?.size == 2)
         // En esta casa, el router no es de Starlink.
-        #expect(monitor.clients == nil)
-        #expect(monitor.clientsIssue == StarlinkError.routerNotFound.localizedDescription)
+        #expect(monitor.wifi == nil)
+        #expect(monitor.wifiIssue == StarlinkError.routerNotFound.localizedDescription)
         #expect(monitor.plan == nil, "Sin cuenta no hay plan que enseñar")
 
         // Desde fuera sí se sabe, y no hay que esperar a que toque.
         _ = try await model.connectStarlink(with: Self.session)
         await model.setAccess(.remote, for: id)
         await monitor.update(id, in: model, now: start.addingTimeInterval(2))
-        #expect(monitor.clients?.map(\.name) == ["Tele"])
-        #expect(monitor.clientsIssue == nil)
+        #expect(monitor.wifi?.clients.map(\.name) == ["Tele"])
+        #expect(monitor.wifiIssue == nil)
         #expect(monitor.plan?.name == "Residencial")
+
+        // Con un solo router, la antena sale sola en su ficha.
+        #expect(try dish(id, in: model).hasMesh == false)
+        #expect(model.device(id)?.scene == model.device(id)?.artwork)
 
         // Un fallo no borra lo que ya se veía.
         starlink.fail(.remote, with: ServiceError.timedOut)
         starlink.fail(.local, with: StarlinkError.notAtHome)
         await monitor.update(id, in: model, now: start.addingTimeInterval(900))
         #expect(monitor.history != nil)
-        #expect(monitor.clients?.count == 1)
+        #expect(monitor.wifi?.clients.count == 1)
+    }
+
+    /// Lo que se copia para pedir ayuda no puede decir de quién es la antena.
+    @Test func theReportHasNoIdentifiers() async throws {
+        let secrets = MemorySecrets()
+        let starlink = StubStarlink(secrets: secrets)
+        var status = StarlinkStatus()
+        status.hardware = "mini1_prod1"
+        status.alerts = [.weakSignal]
+        starlink.answer(status)
+        let model = library(starlink, secrets: secrets)
+        try await model.findStarlink()
+        _ = try await model.connectStarlink(with: Self.session)
+
+        let report = model.devices.starlinkReport
+        #expect(report.contains("mini1_prod1"))
+        #expect(report.contains(#""access" : "automatic""#))
+        for secret in ["ut01", "Router-01", "larga", "ana@ejemplo.com"] { #expect(!report.contains(secret)) }
     }
 
     /// Guardar el nombre no puede cambiar nada más de la antena.

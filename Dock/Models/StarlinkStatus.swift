@@ -39,7 +39,7 @@ struct StarlinkStatus: Codable, Hashable, Sendable {
     enum Signal: String, Codable, Sendable {
         case good
         case weak
-        case none
+        case missing
     }
 
     enum SnowMelt: Int, Codable, Sendable {
@@ -76,7 +76,7 @@ extension StarlinkStatus {
         download = answer.decimal(1007) ?? 0
         upload = answer.decimal(1008) ?? 0
         obstruction = answer.message(1004)?.decimal(1) ?? 0
-        signal = if !answer.flag(1018) { Signal.none } else if answer.flag(1022) { .weak } else { .good }
+        signal = if !answer.flag(1018) { .missing } else if answer.flag(1022) { .weak } else { .good }
         satellites = answer.message(1015)?.integer(2)
         cableSpeed = answer.integer(1016)
 

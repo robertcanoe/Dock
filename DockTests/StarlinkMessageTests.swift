@@ -36,10 +36,18 @@ enum StarlinkAnswers {
         """)
 
     static let clients = envelope("""
-        AAAAANbSuwHRAQodCgZyb3V0ZXISETc0OjI0OjlGOjAwOjAwOjAxcAMKHAoFbWFsbGESETc0OjI0OjlGOjAwOjAwOjAycAIKRQoE
-        dGVsZRIRNjA6NzQ6RjQ6WFg6WFg6WFglAABAwioJCOgHlQEAAMRBMgVtAAAAP0gDcAH6AQtUZWxlIFNhbMOzbtgCCwoxCgdsYW1w
-        YXJhEhE2MDo3NDpGNDpYWDpYWDpYWCUAAI7CKgaVAQAAwH9IAtACAdgCDAoYEhEwMDoxMToyMjozMzo0NDo1NUgB2AINgAAAAA9n
-        cnBjLXN0YXR1czowDQo=
+        AAAAAVjSuwHTAgpECgVtYWxsYRIRNzQ6MjQ6OUY6MDA6MDA6MDIlAABYwkgDcAJ6H1JvdXRlci0wMTAwMDAwMDAwMDAwMDAwMDAw
+        MDAwQjIKPgoGcm91dGVyEhE3NDoyNDo5RjowMDowMDowMXADeh9Sb3V0ZXItMDEwMDAwMDAwMDAwMDAwMDAwMDAwMEExClgKBHRl
+        bGUSETYwOjc0OkY0OlhYOlhYOlhYJQAAQMIqCQjoB5UBAADEQTIFbQAAAD9IA2oRNzQ6MjQ6OUY6MDA6MDA6MDJwAfoBC1RlbGUg
+        U2Fsw7Nu2AILCkQKB2xhbXBhcmESETYwOjc0OkY0OlhYOlhYOlhYJQAAjsIqBpUBAADAf0gCahE3NDoyNDo5RjowMDowMDowMtAC
+        AdgCDAorEhEwMDoxMToyMjozMzo0NDo1NUgBahE3NDoyNDo5RjowMDowMDowMdgCDYAAAAAPZ3JwYy1zdGF0dXM6MA0K
+        """)
+
+    static let wifi = envelope("""
+        AAAAAOGKvAHcAQrZARoCRVOKAiUKH1JvdXRlci0wMTAwMDAwMDAwMDAwMDAwMDAwMDAwQzMSAhgCigIuCh9Sb3V0ZXItMDEwMDAw
+        MDAwMDAwMDAwMDAwMDAwMEIyEgsKB1Bhc2lsbG8YAuJEEvo+DOo+CUludml0YWRvc4g/AeJEZNo+DjE5Mi4xNjguMS4xLzI0+j4Q
+        6j4HQW50aWd1YZg/Aqg/Afo+C+o+BUhvZ2FymD8C+j4T6j4NSG9nYXIgcsOhcGlkb5g/Bfo+E+o+DUhvZ2FyIHLDoXBpZG+YPwaa
+        PwNsYW6AAAAAD2dycGMtc3RhdHVzOjANCg==
         """)
 
     private static func envelope(_ text: String) -> HTTPResponse {
@@ -89,6 +97,7 @@ struct StarlinkMessageTests {
         #expect(status.suspension == 7)
         #expect(status.suspensionMessage?.contains("datos") == true)
         #expect(status.latency == nil)
+        #expect(status.signal == .missing)
         #expect(status.loss == 1)
         #expect(status.alerts == [.noCable])
         // Lo que no ha dicho no se inventa.
@@ -178,9 +187,24 @@ struct StarlinkMessageTests {
 
     // MARK: Wifi
 
-    @Test func clientsAreTheDevicesOfTheHouse() throws {
-        let clients = StarlinkClient.list(in: try StarlinkQuestion.clients.answer(in: StarlinkAnswers.clients))
-        // Ni el router ni los que repiten su wifi. Primero, el que más usa la conexión.
+    @Test func wifiHasItsRoutersAndItsDevices() throws {
+        let wifi = StarlinkWifi(
+            clients: try StarlinkQuestion.clients.answer(in: StarlinkAnswers.clients),
+            config: try StarlinkQuestion.wifi.answer(in: StarlinkAnswers.wifi)
+        )
+        // Cada banda con su nombre. Ni la red de invitados ni una que está apagada.
+        #expect(wifi.networks == [
+            StarlinkNetwork(name: "Hogar", links: [.band2]),
+            StarlinkNetwork(name: "Hogar rápido", links: [.band5, .band5High])
+        ])
+        // Primero el principal y, al final, el que está emparejado pero no contesta.
+        #expect(wifi.routers.map(\.name) == ["Router principal", "Pasillo", "Router mesh"])
+        #expect(wifi.routers.map(\.isMain) == [true, false, false])
+        #expect(wifi.routers.map(\.isMissing) == [false, false, true])
+        #expect(wifi.routers.map(\.signal) == [nil, -54, nil])
+
+        let clients = wifi.clients
+        // Los routers no son aparatos. Primero, el que más usa la conexión.
         #expect(clients.map(\.name) == ["Tele Salón", "lampara", "Sin nombre"])
         #expect(clients.map(\.link) == [.band5, .band2, .cable])
         #expect(clients.map(\.signal) == [-48, -71, nil])
@@ -189,6 +213,23 @@ struct StarlinkMessageTests {
         #expect(clients.map(\.isPaused) == [false, true, false])
         // Dos de la misma marca pueden traer la misma dirección.
         #expect(Set(clients.map(\.id)).count == 3)
+
+        #expect(clients.map { wifi.network(of: $0)?.name } == ["Hogar rápido", "Hogar", nil])
+        #expect(wifi.networks.map(wifi.clients(in:)) == [1, 1])
+        #expect(clients.map { wifi.router(of: $0)?.name } == ["Pasillo", "Pasillo", "Router principal"])
+        #expect(wifi.routers.map(wifi.clients(of:)) == [1, 2, 0])
+    }
+
+    /// Con un solo router, todo cuelga de él y no hace falta decirlo en cada aparato.
+    @Test func oneRouterNeedsNoExplanation() throws {
+        var wifi = StarlinkWifi(clients: try StarlinkQuestion.clients.answer(in: StarlinkAnswers.clients), config: nil)
+        #expect(wifi.networks.isEmpty)
+        #expect(wifi.routers.map(\.name) == ["Router principal", "Router mesh"])
+        wifi.routers.removeLast()
+        // Tampoco la red, si todas las bandas se llaman igual.
+        wifi.networks = [StarlinkNetwork(name: "Hogar", links: [.band2, .band5])]
+        #expect(wifi.clients.allSatisfy { wifi.router(of: $0) == nil && wifi.network(of: $0) == nil })
+        #expect(wifi.clients(of: wifi.routers[0]) == 3)
     }
 
     // MARK: Preguntas y errores
@@ -196,7 +237,7 @@ struct StarlinkMessageTests {
     /// Comparado con lo que escribe el esquema oficial para las mismas preguntas.
     @Test(arguments: [
         (StarlinkQuestion.status, nil, "e23e00"), (.history, "ut01", "6a0475743031fa3e00"), (.skyMap, nil, "c27d00"),
-        (.clients, "Router-01", "6a09526f757465722d3031d2bb0100")
+        (.clients, "Router-01", "6a09526f757465722d3031d2bb0100"), (.wifi, nil, "8abc0100")
     ] as [(StarlinkQuestion, String?, String)])
     func questionsAreWrittenLikeTheOfficialSchema(question: StarlinkQuestion, device: String?, expected: String) throws {
         let message = question.message(to: device)

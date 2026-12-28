@@ -261,10 +261,10 @@ final class StubStarlink: StarlinkServing, @unchecked Sendable {
         return StarlinkSkyMap(size: 2, cells: [1, 1, 0, -1])
     }
 
-    func clients(of dish: StarlinkState, via route: StarlinkRoute) async throws -> [StarlinkClient] {
+    func wifi(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkWifi {
         try check(route)
         guard route == .remote else { throw StarlinkError.routerNotFound }
-        return [StarlinkClient(id: "1", name: "Tele")]
+        return StarlinkWifi(clients: [StarlinkClient(id: "1", name: "Tele")])
     }
 
     func signIn(with session: StarlinkSession) async throws {

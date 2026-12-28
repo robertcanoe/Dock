@@ -62,8 +62,11 @@ struct StarlinkService: StarlinkServing {
         return map
     }
 
-    func clients(of dish: StarlinkState, via route: StarlinkRoute) async throws -> [StarlinkClient] {
-        StarlinkClient.list(in: try await ask(.clients, about: dish, via: route))
+    func wifi(of dish: StarlinkState, via route: StarlinkRoute) async throws -> StarlinkWifi {
+        async let clients = ask(.clients, about: dish, via: route)
+        // Sin los nombres, la lista de aparatos sigue valiendo.
+        async let config = try? ask(.wifi, about: dish, via: route)
+        return StarlinkWifi(clients: try await clients, config: await config)
     }
 
     func signIn(with session: StarlinkSession) async throws { try await account.signIn(with: session) }
@@ -77,7 +80,7 @@ struct StarlinkService: StarlinkServing {
     ) async throws -> ProtobufMessage {
         do {
             if route == .local { return try await askAtHome(question) }
-            guard let device = question == .clients ? dish.routerID : dish.dishID else {
+            guard let device = question.isForTheRouter ? dish.routerID : dish.dishID else {
                 throw StarlinkError.routerNotFound
             }
             return try await account.ask(question, to: device)
@@ -88,7 +91,7 @@ struct StarlinkService: StarlinkServing {
 
     /// La antena tiene siempre la misma dirección, sea cual sea la red. La del router es la que trae de fábrica.
     private func askAtHome(_ question: StarlinkQuestion) async throws -> ProtobufMessage {
-        let address = question == .clients ? "192.168.1.1:9001" : "192.168.100.1:9201"
+        let address = question.isForTheRouter ? "192.168.1.1:9001" : "192.168.100.1:9201"
         guard let url = URL(string: "http://\(address)/SpaceX.API.Device.Device/Handle") else {
             throw ServiceError.connectionFailed
         }
@@ -98,7 +101,7 @@ struct StarlinkService: StarlinkServing {
         do {
             response = try await http.response(to: request)
         } catch is ServiceError {
-            throw question == .clients ? StarlinkError.routerNotFound : .notAtHome
+            throw question.isForTheRouter ? StarlinkError.routerNotFound : .notAtHome
         }
         return try question.answer(in: response)
     }

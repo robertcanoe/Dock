@@ -56,6 +56,8 @@ struct StarlinkState: Codable, Hashable, Sendable {
     var isLost = false
     /// Última vez que se ha sabido algo de ella.
     var lastSeen: Date?
+    /// Tiene más de un router dando wifi.
+    var hasMesh: Bool?
 
     /// Da internet ahora mismo.
     var isOnline: Bool { !isLost && status.outage == nil && status.suspension == nil }

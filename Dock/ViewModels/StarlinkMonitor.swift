@@ -7,23 +7,22 @@ import Observation
 final class StarlinkMonitor {
     private(set) var history: StarlinkHistory?
     private(set) var skyMap: StarlinkSkyMap?
-    /// Aparatos conectados al wifi.
-    private(set) var clients: [StarlinkClient]?
-    /// Por qué no se sabe qué aparatos hay.
-    private(set) var clientsIssue: String?
+    private(set) var wifi: StarlinkWifi?
+    /// Por qué no se sabe qué hay conectado al wifi.
+    private(set) var wifiIssue: String?
     private(set) var plan: StarlinkPlan?
 
     private enum Item: CaseIterable {
         case history
         case skyMap
-        case clients
+        case wifi
         case plan
 
         /// Cada cuántos segundos se pide. En casa contesta al momento; desde fuera se pregunta mucho menos.
         func pace(via route: StarlinkRoute) -> TimeInterval {
             switch self {
             case .history: route == .local ? 5 : 30
-            case .clients: route == .local ? 10 : 60
+            case .wifi: route == .local ? 10 : 60
             case .skyMap: route == .local ? 60 : 300
             case .plan: 600
             }
@@ -58,6 +57,7 @@ final class StarlinkMonitor {
         await withTaskGroup(of: Void.self) { group in
             for item in due { group.addTask { await self.load(item, of: dish, via: route, from: model.starlink) } }
         }
+        if let wifi { model.recordWifi(wifi, of: id) }
     }
 
     /// Si algo falla, se queda lo que ya se veía.
@@ -68,12 +68,12 @@ final class StarlinkMonitor {
         case .history: history = (try? await service.history(of: dish, via: route)) ?? history
         case .skyMap: skyMap = (try? await service.skyMap(of: dish, via: route)) ?? skyMap
         case .plan: plan = (try? await service.plan(of: dish)) ?? plan
-        case .clients:
+        case .wifi:
             do {
-                clients = try await service.clients(of: dish, via: route)
-                clientsIssue = nil
+                wifi = try await service.wifi(of: dish, via: route)
+                wifiIssue = nil
             } catch {
-                clientsIssue = error.localizedDescription
+                wifiIssue = error.localizedDescription
             }
         }
     }

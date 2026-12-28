@@ -6,13 +6,14 @@ struct StarlinkSkyMap: Hashable, Sendable {
     let size: Int
     /// Por filas: de 0, tapado, a 1, despejado. Menos de 0 es que todavía no ha mirado ahí.
     let cells: [Float]
-    /// Hacia dónde mira la antena, si el mapa está hecho desde ella. Si no, el norte está arriba.
-    var heading: Double?
+    /// Hacia dónde mira la antena, si el mapa está hecho desde ella: cuánto al este y cuánto al norte. Si no, el
+    /// norte está arriba.
+    private let front: SIMD2<Double>?
 
     init(size: Int, cells: [Float], heading: Double? = nil) {
         self.size = size
         self.cells = cells
-        self.heading = heading
+        front = heading.map { SIMD2(sin($0 * .pi / 180), cos($0 * .pi / 180)) }
     }
 
     /// `nil` si no viene un mapa cuadrado y completo.
@@ -29,11 +30,10 @@ struct StarlinkSkyMap: Hashable, Sendable {
     func clarity(east: Double, north: Double) -> Double? {
         guard east * east + north * north <= 1 else { return nil }
         var (right, up) = (east, north)
-        if let heading {
+        if let front {
             // Visto desde la antena, lo que tiene delante queda abajo.
-            let angle = heading * .pi / 180
-            right = east * cos(angle) - north * sin(angle)
-            up = -(east * sin(angle) + north * cos(angle))
+            right = east * front.y - north * front.x
+            up = -(east * front.x + north * front.y)
         }
         let centre = Double(size - 1) / 2
         let (row, column) = (Int((centre - up * centre).rounded()), Int((centre + right * centre).rounded()))
