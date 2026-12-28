@@ -17,6 +17,8 @@ final class DevicesViewModel {
     private(set) var isSmartHomeConnected = false
     /// Por qué ha fallado la última lectura de los aparatos de casa: lo que se ve puede estar anticuado.
     private(set) var smartHomeIssue: String?
+    /// Aparatos de casa a los que no se ha podido llegar en la última lectura.
+    private var unreachable: Set<Device.ID> = []
     /// Fallo al leer o guardar la biblioteca; la vista lo muestra y lo descarta.
     var storageIssue: String?
 
@@ -57,23 +59,35 @@ final class DevicesViewModel {
         devices.first { $0.id == id }
     }
 
-    /// Si el dispositivo está conectado, o `nil` si Dock no lo sabe.
-    func isOnline(_ device: Device) -> Bool? {
+    /// Lo que dice el punto de un dispositivo, o `nil` si no tiene ninguna conexión que comprobar: un iPad,
+    /// un reloj sin vincular o un ordenador sin dirección.
+    func connection(of device: Device) -> DeviceConnection? {
+        if unreachable.contains(device.id) { return .offline }
         switch device.type {
-        case .iPhone: true
-        case .iPad: nil
-        case .corosWatch: device.coros?.watch.flatMap { isConnected($0) }
-        case .computer: device.host?.status?.isOnline
-        case .smartHome: device.home?.isOnline
+        case .iPhone:
+            return .online
+        case .iPad:
+            return nil
+        case .corosWatch:
+            return device.coros?.watch.map(connection)
+        case .computer:
+            guard let host = device.host, !host.endpoints.isEmpty else { return nil }
+            return host.status.map { $0.isOnline ? .online : .offline } ?? .connecting
+        case .smartHome:
+            return device.home.map { $0.isOnline && !$0.hasFault ? .online : .offline }
         }
     }
 
-    /// Mientras el reloj se está conectando, o con el Bluetooth apagado, todavía no se sabe.
-    private func isConnected(_ watch: CorosConfiguration.LinkedWatch) -> Bool? {
-        switch services.watch.connection(to: watch.id) {
-        case .connected: true
-        case .outOfRange, .failed: false
-        case .connecting, .disconnected: nil
+    private func connection(with linked: CorosConfiguration.LinkedWatch) -> DeviceConnection {
+        switch watch.connection(to: linked.id) {
+        case .connected:
+            return .online
+        case .outOfRange, .failed:
+            return .offline
+        case .connecting, .disconnected:
+            // Con el Bluetooth apagado o sin permiso para usarlo, no hay nada que esperar.
+            let canConnect = [.idle, .starting, .ready].contains(watch.status) && !watch.wouldAskForPermission
+            return canConnect ? .connecting : .offline
         }
     }
 
@@ -131,6 +145,7 @@ final class DevicesViewModel {
         if let watch = device(id)?.coros?.watch { services.watch.disconnect(from: watch.id) }
         devices.removeAll { $0.id == id }
         issues[id] = nil
+        unreachable.remove(id)
         persist()
     }
 
@@ -459,8 +474,15 @@ final class DevicesViewModel {
             smartHomeIssue = nil
         } catch {
             smartHomeIssue = error.localizedDescription
-            for id in ids { issues[id] = error.localizedDescription }
+            for id in ids { record(error, for: id) }
         }
+    }
+
+    /// Apunta cómo ha ido la lectura de un aparato de casa. Si ha fallado, se sigue viendo lo último que se
+    /// supo, pero con el punto en rojo.
+    private func record(_ error: (any Error)?, for id: Device.ID) {
+        issues[id] = error?.localizedDescription
+        if error == nil { unreachable.remove(id) } else { unreachable.insert(id) }
     }
 
     private func checkSmartHome(_ id: Device.ID) async {
@@ -469,10 +491,10 @@ final class DevicesViewModel {
         do {
             let state = try await services.smartHome.refreshed(home)
             guard lastCommands[id] ?? .distantPast < started else { return }
-            issues[id] = nil
+            record(nil, for: id)
             edit(id) { $0.home = state }
         } catch {
-            issues[id] = error.localizedDescription
+            record(error, for: id)
         }
     }
 
@@ -482,10 +504,10 @@ final class DevicesViewModel {
         for device in devices {
             guard let home = device.home, lastCommands[device.id] ?? .distantPast < started else { continue }
             if let state = states[home.tuyaID] {
-                issues[device.id] = nil
+                record(nil, for: device.id)
                 edit(device.id) { $0.home = state }
             } else {
-                issues[device.id] = SmartHomeError.deviceNotFound.localizedDescription
+                record(SmartHomeError.deviceNotFound, for: device.id)
                 edit(device.id) { $0.home?.isOnline = false }
             }
         }
@@ -505,6 +527,7 @@ final class DevicesViewModel {
     private func load() {
         busy = []
         issues = [:]
+        unreachable = []
         isOffline = false
         lastRefresh = nil
         unprovenWatches = [:]

@@ -59,7 +59,7 @@ struct QuickActionsSection: View {
                 systemImage: "dot.radiowaves.left.and.right",
                 isBusy: model.watch.connection(to: watch.id) == .connecting
             ) {
-                model.watch.connect(to: watch.id)
+                model.watch.reconnect(to: watch.id)
             }
         } else {
             QuickActionButton(title: "Buscar en Nearby", systemImage: "dot.radiowaves.left.and.right") {

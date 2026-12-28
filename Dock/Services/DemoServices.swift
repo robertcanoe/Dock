@@ -136,6 +136,11 @@ private final class DemoWatchService: WatchBluetoothService {
         }
     }
 
+    func reconnect(to id: UUID) {
+        connections[id] = nil
+        connect(to: id)
+    }
+
     func disconnect(from id: UUID) { connections[id] = nil }
 }
 

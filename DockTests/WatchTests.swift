@@ -164,16 +164,34 @@ struct WatchLibraryTests {
         #expect(model.devices[0].installedVersion == "3.0000.0")
     }
 
-    /// Al abrir la app el reloj tarda un momento en conectar: no puede salir en rojo mientras tanto.
+    /// Un reloj vinculado siempre tiene punto. Al abrir la app tarda un momento en conectar, y mientras
+    /// tanto no puede salir en rojo.
     @Test(arguments: [
-        (.connected, true), (.outOfRange, false), (.failed("No"), false), (.connecting, nil), (.disconnected, nil)
-    ] as [(WatchConnection, Bool?)])
-    func theWatchIsOnlyOfflineWhenItIsKnownToBe(connection: WatchConnection, isOnline: Bool?) {
+        (.connected, .online), (.outOfRange, .offline), (.failed("No"), .offline),
+        (.connecting, .connecting), (.disconnected, .connecting)
+    ] as [(WatchConnection, DeviceConnection)])
+    func aLinkedWatchAlwaysHasADot(state: WatchConnection, dot: DeviceConnection) {
         let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
-        watch.state = connection
-        #expect(model.isOnline(model.devices[0]) == isOnline)
-        #expect(model.isOnline(Device.draft(.corosWatch)) == nil)
-        #expect(model.isOnline(Device(type: .iPad, name: "iPad")) == nil)
+        watch.state = state
+        #expect(model.connection(of: model.devices[0]) == dot)
+    }
+
+    @Test(arguments: [BluetoothStatus.poweredOff, .unauthorized, .unsupported])
+    func withoutBluetoothTheWatchIsOffline(status: BluetoothStatus) {
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
+        watch.status = status
+        for state in [WatchConnection.disconnected, .connecting] {
+            watch.state = state
+            #expect(model.connection(of: model.devices[0]) == .offline)
+        }
+    }
+
+    /// Al restaurar una copia en otro iPhone, Dock no pide permiso por su cuenta y no llega a conectar.
+    @Test func withoutBluetoothPermissionTheWatchIsOffline() {
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([outdatedWatch]), watch: watch))
+        watch.status = .idle
+        watch.wouldAskForPermission = true
+        #expect(model.connection(of: model.devices[0]) == .offline)
     }
 
     @Test func theNewVersionCanBeConfirmedWithATap() {

@@ -91,7 +91,7 @@ struct ScreenTests {
             device.home?.kind = kind
             device.home?.isOnline = isOnline
             let home = try #require(device.home)
-            render(DeviceCardView(device: device, isOnline: isOnline))
+            render(DeviceCardView(device: device, connection: isOnline ? .online : .offline))
             render(SmartHomeSection(deviceID: device.id, home: home))
             render(SmartHomeSection(deviceID: device.id, home: home.applying(home.turning(on: false) ?? [:])))
         }
@@ -100,7 +100,7 @@ struct ScreenTests {
     @Test(arguments: DeviceType.allCases)
     func emptyDevicesHaveSomethingToShow(type: DeviceType) {
         let device = Device.draft(type)
-        render(DeviceCardView(device: device, issue: "No hay conexión a internet."))
+        render(DeviceCardView(device: device, issue: "No hay conexión a internet.", connection: .connecting))
         render(DeviceRowView(device: device))
         render(AddDeviceSheet(prefilled: device))
     }

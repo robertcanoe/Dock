@@ -47,6 +47,9 @@ struct SmartHomeState: Codable, Hashable, Sendable {
     /// Última vez que Dock lo ha visto conectado. Tuya no dice cuándo se desconectó.
     var lastOnline: Date?
 
+    /// Avisa de una avería. Cada fabricante numera las suyas, así que no se sabe cuál es.
+    var hasFault: Bool { values["fault"]?.number ?? 0 != 0 }
+
     func property(_ codes: [String]) -> TuyaProperty? {
         for code in codes {
             if let property = properties.first(where: { $0.code == code }) { return property }

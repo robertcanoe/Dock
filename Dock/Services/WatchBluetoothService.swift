@@ -89,6 +89,8 @@ protocol WatchBluetoothService: AnyObject {
 
     /// Conecta con un reloj conocido y se suscribe a su batería.
     func connect(to id: UUID)
+    /// Lo mismo, pero porque lo pide el usuario: aunque se supiera que no está, se ve cómo lo intenta.
+    func reconnect(to id: UUID)
     func disconnect(from id: UUID)
 }
 

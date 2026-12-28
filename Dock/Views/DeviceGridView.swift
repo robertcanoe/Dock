@@ -32,11 +32,19 @@ struct DeviceGridView: View {
                 switch layout {
                 case .grid:
                     LazyVGrid(columns: columns, spacing: DockTheme.spacing) {
-                        items { DeviceCardView(device: $0, issue: model.issues[$0.id], isOnline: model.isOnline($0)) }
+                        items {
+                            DeviceCardView(
+                                device: $0, issue: model.issues[$0.id], connection: model.connection(of: $0)
+                            )
+                        }
                     }
                 case .list:
                     LazyVStack(spacing: 10) {
-                        items { DeviceRowView(device: $0, issue: model.issues[$0.id], isOnline: model.isOnline($0)) }
+                        items {
+                            DeviceRowView(
+                                device: $0, issue: model.issues[$0.id], connection: model.connection(of: $0)
+                            )
+                        }
                     }
                 }
             }

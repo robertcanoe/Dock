@@ -93,6 +93,7 @@ final class StubWatchService: WatchBluetoothService {
     func startScan(includingAll: Bool) { isScanning = true }
     func stopScan() { isScanning = false }
     func connect(to id: UUID) { connected.append(id) }
+    func reconnect(to id: UUID) { connect(to: id) }
     func disconnect(from id: UUID) { disconnected.append(id) }
 }
 

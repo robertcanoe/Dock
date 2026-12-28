@@ -14,7 +14,7 @@ struct DeviceDetailSheet: View {
             ScrollView {
                 if let device = model.device(deviceID) {
                     VStack(spacing: 16) {
-                        DetailHeader(device: device)
+                        DetailHeader(device: device, connection: model.connection(of: device))
                         if let issue = model.issues[deviceID] {
                             IssueBanner(message: issue)
                         }
@@ -62,6 +62,18 @@ struct DeviceDetailSheet: View {
     }
 }
 
+private extension View {
+    /// Cápsula de color para un dato breve.
+    func badge(tint: Color) -> some View {
+        font(.footnote.weight(.semibold))
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(tint.opacity(0.14), in: Capsule())
+    }
+}
+
 /// Invita a completar los datos que faltan para poder comparar versiones.
 private struct PendingSetupSection: View {
     let device: Device
@@ -78,6 +90,7 @@ private struct PendingSetupSection: View {
 
 private struct DetailHeader: View {
     let device: Device
+    let connection: DeviceConnection?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -96,15 +109,22 @@ private struct DetailHeader: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            Label(device.status.title, systemImage: device.status.symbolName)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(device.status.tint)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(device.status.tint.opacity(0.14), in: Capsule())
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { badges }
+                VStack(spacing: 8) { badges }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        // En un ordenador, el estado ya es si está conectado. Y el iPhone es este mismo.
+        if let connection, connection.title != device.status.title, device.type != .iPhone {
+            ConnectionLabel(connection: connection).badge(tint: connection.textTint)
+        }
+        Label(device.status.title, systemImage: device.status.symbolName).badge(tint: device.status.tint)
     }
 
     /// Modelo e identificador, salvo lo que ya diga el nombre.

@@ -85,7 +85,8 @@ final class CorosBLEService: NSObject, WatchBluetoothService {
 
     func connect(to id: UUID) {
         wanted.insert(id)
-        if connections[id] != .connected { connections[id] = .connecting }
+        // Un reloj fuera de alcance ya tiene una petición abierta: lo sigue estando hasta que conteste.
+        if connections[id] != .connected, connections[id] != .outOfRange { connections[id] = .connecting }
         // Si el Bluetooth aún no está listo, `centralManagerDidUpdateState` retoma la conexión.
         guard let central = readyCentral() else { return }
 
@@ -101,13 +102,18 @@ final class CorosBLEService: NSObject, WatchBluetoothService {
             return
         }
         central.connect(peripheral)
-        // CoreBluetooth no caduca las conexiones. Pasado un tiempo se avisa, pero la petición sigue
-        // abierta para conectar en cuanto el reloj vuelva a estar cerca.
+        // CoreBluetooth no caduca las conexiones. Si está cerca contesta en un par de segundos; pasados seis
+        // se da por ausente, pero la petición sigue abierta para conectar en cuanto vuelva.
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(12))
+            try? await Task.sleep(for: .seconds(6))
             guard let self, connections[id] == .connecting else { return }
             connections[id] = .outOfRange
         }
+    }
+
+    func reconnect(to id: UUID) {
+        connections[id] = nil
+        connect(to: id)
     }
 
     func disconnect(from id: UUID) {
