@@ -1,6 +1,6 @@
 # Imágenes de Dock
 
-Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple, de COROS, de Tuya ni de Dreame. Los dispositivos se modelan con sus medidas reales y se renderizan con Blender; el fondo y las pantallas se generan con código.
+Las imágenes de los dispositivos y el fondo son propios: no hay fotos de Apple, de COROS, de Tuya, de Dreame ni de Starlink. Los dispositivos se modelan con sus medidas reales y se renderizan con Blender; el fondo y las pantallas se generan con código.
 
 ```sh
 ./render.sh
@@ -11,7 +11,7 @@ Necesita [uv](https://docs.astral.sh/uv/) y Node con Playwright, y tarda unos ci
 | Fichero | Qué contiene |
 | --- | --- |
 | `studio.py` | Geometría, materiales, luces y cámara comunes |
-| `iphone.py`, `ipad.py`, `watch.py`, `computers.py`, `home.py` | Un modelo por dispositivo |
+| `iphone.py`, `ipad.py`, `watch.py`, `computers.py`, `home.py`, `starlink.py` | Un modelo por dispositivo |
 | `weave.py`, `dial.js` | Trama de la correa de nylon y cristal del reloj |
 | `wallpapers.py`, `screens.js` | Fondos y contenido de las pantallas |
 | `waves.py` | Fondo de la app, en claro y en oscuro |

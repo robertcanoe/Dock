@@ -21,6 +21,8 @@ enum DeviceArtwork: String, CaseIterable, Sendable {
     case robotOff = "Artwork/RobotOff"
     case starlink = "Artwork/Starlink"
     case starlinkMini = "Artwork/StarlinkMini"
+    /// La Mini con un router mesh al lado.
+    case starlinkMesh = "Artwork/StarlinkMesh"
     case starlinkMotorized = "Artwork/StarlinkMotorized"
 
     /// Nombre en el catálogo de recursos.
@@ -39,6 +41,9 @@ extension Device {
         case .starlink: starlink?.model.artwork ?? .starlink
         }
     }
+
+    /// En su ficha hay sitio para que una antena salga con su router.
+    var scene: DeviceArtwork { artwork == .starlinkMini && starlink?.hasMesh == true ? .starlinkMesh : artwork }
 
     /// Sin modelo configurado se mira el nombre: «Mi iPad mini» ya dice cuál es.
     private var isMini: Bool {
