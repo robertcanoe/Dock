@@ -1,6 +1,6 @@
-"""Aparatos de casa: bombilla de color y aire acondicionado, encendidos y apagados, y receptor del timbre, con
-conexión y sin ella. Medidas en centímetros.
-Uso: home.py <bulb-on|bulb-off|air-on|air-off|chime-on|chime-off> <alto> <muestras> <salida>"""
+"""Aparatos de casa: bombilla de color y aire acondicionado, encendidos y apagados, y receptor del timbre y robot
+aspirador, con conexión y sin ella. Medidas en centímetros.
+Uso: home.py <bulb-on|bulb-off|air-on|air-off|chime-on|chime-off|robot-on|robot-off> <alto> <muestras> <salida>"""
 
 import sys
 from studio import *
@@ -137,3 +137,76 @@ elif kind.startswith("chime"):
     area((-14, 9, 2), 5, 900, size_y=18)
     area((14, 9, 2), 5, 1100, size_y=18)
     shoot(out, 9.4, 9.4, px, samples, center=(0, 0, 0), yaw=-20, pitch=7, lens=150)
+
+elif kind.startswith("robot"):
+    R, TOP = 17.5, 9.7
+
+    def disc(x, y, profile, mat, seg=120, angle=30):
+        """Pieza torneada con el eje en vertical, en un punto de la tapa."""
+        o = upright(profile, mat, seg=seg, angle=angle)
+        o.location = (x, y, 0)
+        return o
+
+    def band(r, z0, z1, a0, a1, mat, corner=0.0, seg=96):
+        """Franja pegada al costado entre dos ángulos, con las esquinas redondeadas. El cero es el frente."""
+        verts, half, mid = [], (z1 - z0) / 2, (z0 + z1) / 2
+        for i in range(seg + 1):
+            a = a0 + (a1 - a0) * i / seg
+            edge = min(a - a0, a1 - a) * math.pi / 180 * r
+            h = half if edge >= corner else half - corner + math.sqrt(corner**2 - (corner - edge) ** 2)
+            x, y = r * math.sin(math.radians(a)), -r * math.cos(math.radians(a))
+            verts += [(x, y, mid - h), (x, y, mid + h)]
+        me = bpy.data.meshes.new("franja")
+        me.from_pydata(verts, [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(seg)])
+        o = bpy.data.objects.new("franja", me)
+        bpy.context.collection.objects.link(o)
+        return finish(o, mat, weighted=False)
+
+    shell = grain(material("carcasa", "#F6F7F9", rough=0.30, spec=0.5, coat=0.25, coat_rough=0.12), 500, 0.012)
+    seam = material("junta", "#9AA0AA", rough=0.6)
+    black = material("cristal", "#0B0D12", rough=0.08, spec=0.6, coat=0.6)
+    silver = material("aro", "#D3D7DE", metallic=1, rough=0.22)
+    # Faldón, costado y tapa, con la ranura que la separa del borde.
+    upright([(14.6, 0.9), (16.3, 1.0), (17.0, 1.5), (17.3, 2.35)], material("faldón", "#3B3F47", rough=0.5), seg=260)
+    side = [(17.25, 2.3), (17.46, 2.5), (R, 3.1), (R, 8.1)] + arc(R - 1.55, TOP - 1.55, 1.55, 6, 88, 14)
+    upright(side + [(15.66, TOP), (15.62, TOP - 0.22)], shell, seg=260, angle=24)
+    upright([(15.64, TOP - 0.16), (15.40, TOP - 0.16)], seam, seg=260)
+    upright([(15.42, TOP - 0.18), (15.36, TOP), (15.2, TOP + 0.04), (9.5, TOP + 0.1), (0, TOP + 0.1)], shell, seg=260)
+    # Parachoques: media vuelta por delante. Y la ventana de la cámara.
+    band(R + 0.015, 7.72, 7.82, -96, 96, seam, seg=180)
+    for a in (-96, 96):
+        band(R + 0.015, 2.5, 7.82, a - 0.18, a + 0.18, seam, seg=2)
+    band(R + 0.03, 3.5, 6.7, -27, 27, black, corner=1.3)
+    lens = material("lente", "#16264A", rough=0.05, spec=0.9, coat=1.0)
+    for a, r in ((0, 0.82), (-14, 0.5), (14, 0.5)):
+        for radius, depth, mat in ((r + 0.16, 0.06, silver if a == 0 else seam), (r, 0.10, lens)):
+            o = slab(circle(radius, 48), -depth, 0, mat, bevel=0.03, seg=2)
+            o.location = (R * math.sin(math.radians(a)), -R * math.cos(math.radians(a)), 5.1)
+            o.rotation_euler = (0, 0, math.radians(a))
+    # Torreta del láser, hacia atrás.
+    y = 4.6
+    disc(0, y, [(5.25, TOP), (5.2, TOP + 0.35), (5.05, TOP + 0.5), (4.5, TOP + 0.52)], shell)
+    disc(0, y, [(4.46, TOP + 0.4), (4.46, TOP + 1.75)], black)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        rib = slab(outline(0.34, 1.3, 0.1, n=2, seg=4), -0.05, 0.05, shell)
+        rib.location = (4.5 * math.sin(a), y - 4.5 * math.cos(a), TOP + 1.1)
+        rib.rotation_euler = (0, 0, a)
+    disc(0, y, [(4.4, TOP + 1.72), (4.86, TOP + 1.74), (4.86, TOP + 1.98), (4.6, TOP + 2.0)], silver)
+    disc(0, y, [(4.6, TOP + 1.98), (4.74, TOP + 2.04)] + arc(4.24, TOP + 2.14, 0.5, 0, 88, 10) + [(0, TOP + 2.74)], shell)
+    # Botones: el del centro lleva un aro de luz.
+    on = kind == "robot-on"
+    ring = material("piloto", "#000000", emit="#58B7FF", strength=1.5) if on else material("piloto apagado", "#B4B9C2", rough=0.5)
+    y, z = -7.0, TOP + 0.1
+    disc(0, y, [(1.62, z), (1.62, z + 0.07), (1.26, z + 0.07), (1.26, z)], ring, seg=80)
+    disc(0, y, [(1.2, z), (1.16, z + 0.1), (0, z + 0.13)], shell, seg=80)
+    for x in (-3.9, 3.9):
+        disc(x, y, [(1.08, z), (1.08, z + 0.05), (0.92, z + 0.05), (0.92, z)], seam, seg=64)
+        disc(x, y, [(0.93, z), (0.88, z + 0.08), (0, z + 0.1)], shell, seg=64)
+    world(0.10, 0.36, 0.62)
+    area((-75, -70, 80), 55, 21000)
+    area((75, -80, 25), 45, 8000)
+    area((-20, 70, 70), 50, 9000)
+    area((-60, 30, 10), 18, 6000, size_y=70)
+    area((60, 30, 10), 18, 7000, size_y=70)
+    shoot(out, 39.5, 32, px, samples, center=(0, 0, 5.4), yaw=-22, pitch=37, lens=150, exposure=0.3)
