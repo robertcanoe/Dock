@@ -4,7 +4,7 @@ import Testing
 
 struct SmartHomeStateTests {
     private func device(
-        _ kind: SmartHomeState.Kind, values: [String: TuyaValue], properties: [TuyaProperty] = []
+        _ kind: SmartHomeState.Kind, values: [String: JSONValue], properties: [TuyaProperty] = []
     ) -> SmartHomeState {
         SmartHomeState(
             tuyaID: "1", category: "", kind: kind, isOnline: true, values: values, properties: properties
@@ -56,11 +56,11 @@ struct SmartHomeStateTests {
 
     /// El mismo verde, tal como lo escribe cada bombilla.
     @Test(arguments: [
-        (TuyaValue.object(["h": .number(120), "s": .number(1000), "v": .number(500)]), LightColor.Format.object(maximum: 1000)),
+        (JSONValue.object(["h": .number(120), "s": .number(1000), "v": .number(500)]), LightColor.Format.object(maximum: 1000)),
         (.text(#"{"h":120,"s":1000,"v":500}"#), .text(maximum: 1000)),
         (.text("007803e801f4"), .hex)
     ])
-    func colorsAreReadAndWrittenInTheFormatOfTheDevice(value: TuyaValue, format: LightColor.Format) throws {
+    func colorsAreReadAndWrittenInTheFormatOfTheDevice(value: JSONValue, format: LightColor.Format) throws {
         let green = LightColor(hue: 120, saturation: 1, brightness: 0.5)
         #expect(LightColor(value, format: format) == green)
         #expect(green.value(in: format) == value)

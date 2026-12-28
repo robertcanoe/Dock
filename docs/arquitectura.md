@@ -77,7 +77,7 @@ Todo cuelga de `Device`, un tipo por valor que se guarda tal cual en JSON. Lo qu
 | `CorosConfiguration` | Modelo, reloj vinculado, artículo de notas y firmware que dice llevar |
 | `RemoteHost` | Direcciones, prioridad, servicios y resultado de la última comprobación |
 | `SmartHomeState` | Qué es un aparato de Tuya, qué admite y el valor de cada propiedad |
-| `TuyaValue` | Un dato cualquiera de la API de Tuya, que no tiene tipos fijos |
+| `JSONValue` | Un dato cualquiera de un JSON, para las nubes que no tienen un formato fijo |
 
 `FileDeviceStore` escribe la biblioteca en `Application Support/Dock/devices.json`, de forma atómica. Si no se puede leer, aparta una copia con extensión `.bak` antes de empezar una nueva.
 

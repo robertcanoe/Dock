@@ -16,7 +16,7 @@ private struct ReportEntry: Encodable {
     let category: String
     let kind: SmartHomeState.Kind
     let isOnline: Bool
-    let values: [String: TuyaValue]
+    let values: [String: JSONValue]
     let properties: [TuyaProperty]
 
     init?(_ device: Device) {

@@ -39,7 +39,7 @@ struct SmartHomeState: Codable, Hashable, Sendable {
     var isOnline: Bool {
         didSet { if isOnline { lastOnline = .now } }
     }
-    var values: [String: TuyaValue] = [:]
+    var values: [String: JSONValue] = [:]
     /// Lo que admite cada propiedad. Vacío si todavía no se ha podido leer su modelo.
     var properties: [TuyaProperty] = []
     /// Hay un firmware nuevo, que se instala desde la app de Smart Life.
