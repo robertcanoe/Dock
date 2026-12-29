@@ -8,6 +8,12 @@ Cada versión lleva tres números, como **1.5.0**:
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
 
+## 1.6.2 · 29 de diciembre de 2026
+
+Arreglos:
+
+- **Iniciar sesión en Starlink** desde Ajustes: la ventana salía en blanco y se cerraba al instante. Ahora se queda abierta hasta que entras, enseña que está cargando y no se cierra al deslizar el dedo.
+
 ## 1.6.1 · 29 de diciembre de 2026
 
 Mejoras:
