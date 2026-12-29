@@ -15,7 +15,7 @@ Una app para iPhone que reúne en un solo sitio la batería y las actualizacione
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138)
 ![Sin dependencias](https://img.shields.io/badge/dependencias-0-38B28A)
 
-Versión actual: **1.6.1** · [Descargar](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa) · [Novedades](CHANGELOG.md) · [Documentación](docs/README.md)
+Versión actual: **1.6.2** · [Descargar](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa) · [Novedades](CHANGELOG.md) · [Documentación](docs/README.md)
 
 ## Qué hace
 

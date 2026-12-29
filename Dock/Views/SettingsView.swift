@@ -31,6 +31,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
+    @State private var isSigningInToStarlink = false
 
     var body: some View {
         NavigationStack {
@@ -44,7 +45,7 @@ struct SettingsView: View {
                     }
                     SmartHomeSettings()
                     VacuumSettings()
-                    StarlinkSettings()
+                    StarlinkSettings(isSigningIn: $isSigningInToStarlink)
                     Section {
                         alertPermission
                     } header: {
@@ -79,6 +80,7 @@ struct SettingsView: View {
         }
         .preferredColorScheme(appearance.colorScheme)
         .presentationDragIndicator(.visible)
+        .sheet(isPresented: $isSigningInToStarlink) { StarlinkSignInSheet() }
     }
 
     @ViewBuilder
