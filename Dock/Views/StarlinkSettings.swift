@@ -4,8 +4,10 @@ import SwiftUI
 struct StarlinkSettings: View {
     @Environment(DevicesViewModel.self) private var model
 
+    /// La ventana la abre `SettingsView`: colgada de una sección, SwiftUI la repite en cada fila y se cierra sola.
+    @Binding var isSigningIn: Bool
+
     @State private var action = SettingsAction()
-    @State private var isSigningIn = false
     @State private var isConfirmingSignOut = false
 
     private var dish: Device? { model.devices.first { $0.type == .starlink } }
@@ -36,7 +38,6 @@ struct StarlinkSettings: View {
             Text(footer)
         }
         .onChange(of: model.isDemo) { action.finish() }
-        .sheet(isPresented: $isSigningIn) { StarlinkSignInSheet() }
     }
 
     private var footer: String {
@@ -86,5 +87,5 @@ struct StarlinkSettings: View {
 }
 
 #Preview {
-    DockForm { StarlinkSettings() }.dockPreview()
+    DockForm { StarlinkSettings(isSigningIn: .constant(false)) }.dockPreview()
 }

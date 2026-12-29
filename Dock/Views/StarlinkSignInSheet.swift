@@ -22,6 +22,8 @@ struct StarlinkSignInSheet: View {
                     ProgressView("Comprobando tu cuenta…")
                         .padding(28)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                } else if let page {
+                    PageLoadingIndicator(webView: page.webView)
                 }
             }
             .safeAreaInset(edge: .top) {
@@ -35,6 +37,8 @@ struct StarlinkSignInSheet: View {
                 }
             }
         }
+        // Al deslizar por la página es fácil cerrarla sin querer a medio entrar.
+        .interactiveDismissDisabled()
         .task {
             guard let page = StarlinkSignInPage(address: "https://www.starlink.com/account") else { return }
             self.page = page
@@ -66,6 +70,20 @@ struct StarlinkSignInPage {
             .filter { $0.domain == site || $0.domain.hasSuffix(".\(site)") }
         let session = StarlinkSession(cookies: Dictionary(cookies.map { ($0.name, $0.value) }) { _, last in last })
         return session.isComplete ? session : nil
+    }
+}
+
+/// Gira mientras la página carga, para que no parezca que se ha quedado en blanco.
+private struct PageLoadingIndicator: View {
+    let webView: WKWebView
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            if webView.isLoading {
+                ProgressView().padding(18).background(.regularMaterial, in: Circle())
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
