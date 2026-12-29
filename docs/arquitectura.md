@@ -54,7 +54,7 @@ Dock/
 ├── App/          Punto de entrada, segundo plano, acción de Atajos y modo demo
 ├── Models/       Tipos por valor, sin dependencias de iOS
 ├── Services/     Un protocolo por fuente de datos, con versión real y de demostración
-├── ViewModels/   DevicesViewModel, StarlinkMonitor y Navigator
+├── ViewModels/   DevicesViewModel, StarlinkMonitor, StarlinkSignIn y Navigator
 ├── Views/        Pantallas, fichas (Detail), componentes y tema
 └── Resources/    Icono, imágenes de los dispositivos y fondo
 DockTests/        Tests con Swift Testing
@@ -236,7 +236,7 @@ Las dos vías hacen las mismas preguntas y entienden las mismas respuestas. Todo
 - **Automático.** `reading(of:trying:)` prueba las vías por orden y se queda con la primera que contesta. La local espera como mucho 2,5 segundos y no puede salir por los datos móviles, así que fuera de casa falla al instante. Si contesta otra antena, porque se está en otra casa con Starlink, cuenta como que no está.
 - **Cambios de red.** `NetworkMonitor` avisa al llegar a casa o al salir y se vuelve a preguntar. No hace falta saber el nombre del wifi, que obligaría a pedir la ubicación.
 - **Ficha abierta.** `StarlinkMonitor` pide cada cosa a su ritmo y sigue por la vía que ya funciona. Esas lecturas no se escriben en el disco. Al cerrar la ficha, para.
-- **Sesión.** El usuario entra en starlink.com dentro de un `WKWebView` que no guarda nada, y Dock recoge las cookies al terminar. La sesión dura semanas, pero el pase de cada petición, minutos: `StarlinkAccountService` lo renueva cada cinco. No se hace pasar por un navegador ni por la app oficial.
+- **Sesión.** El usuario entra en starlink.com dentro de un `WKWebView` que no guarda nada. Mientras la ventana está abierta, `StarlinkSignIn` mira cada segundo si ya hay sesión y la prueba. Starlink la completa en varios saltos, así que la primera puede no valer: se vuelve a leer y, tras cinco intentos, se dice qué falla. La sesión dura semanas, pero el pase de cada petición, minutos: `StarlinkAccountService` lo renueva cada cinco. No se hace pasar por un navegador ni por la app oficial.
 - **¿Apagada o sin permiso para preguntar?** Si la nube no deja hablar con la antena, se mira su último parte, que manda cada dos minutos. Si tiene menos de cinco, sigue conectada.
 - **El historial es una rueda.** Cuando se llena, los segundos nuevos pisan a los más antiguos, y `current` dice por dónde va. Los cortes cuentan el tiempo como el GPS, sin los segundos intercalares.
 - **El mapa del cielo no siempre tiene el norte arriba.** Las antenas que se pueden mover, como la Mini, lo dan visto desde ellas. `StarlinkSkyMap` lo gira.

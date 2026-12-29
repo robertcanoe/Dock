@@ -271,7 +271,8 @@ struct StarlinkServiceTests {
         #expect(!StarlinkSession(cookies: ["otra": "1"]).isComplete)
 
         let dead = network { _, _ in Self.json("", status: 403) }
-        await #expect(throws: StarlinkError.expiredSession) {
+        // Con el número se sabe por qué no la ha querido.
+        await #expect(throws: ServiceError.http(403)) {
             try await StarlinkService(http: dead, secrets: secrets).signIn(with: session)
         }
         #expect(self.session(in: secrets) == nil)

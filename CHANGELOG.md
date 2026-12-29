@@ -8,6 +8,13 @@ Cada versión lleva tres números, como **1.5.0**:
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
 
+## 1.6.1 · 29 de diciembre de 2026
+
+Mejoras:
+
+- **Entrar en Starlink ya no se queda a medias.** La sesión se completa en varios pasos y a veces la primera no vale todavía: ahora Dock insiste hasta que funciona y, si no puede, te dice por qué en vez de dejarte delante de una página en la que ya has entrado.
+- **Buscar la antena en casa** espera a que contestes si Dock puede usar la red local, en lugar de decir que no la encuentra.
+
 ## 1.6.0 · 29 de diciembre de 2026
 
 Nuevo:

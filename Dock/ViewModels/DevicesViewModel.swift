@@ -692,7 +692,15 @@ final class DevicesViewModel {
 
     /// Busca la antena en la red de casa y la añade. No hace falta cuenta.
     func findStarlink() async throws {
-        let reading = try await services.starlink.reading(of: nil, via: .local)
+        // La primera vez, iOS puede preguntar si Dock usa la red local, y hasta que se contesta no responde nadie.
+        for _ in 0..<2 {
+            if let reading = try? await services.starlink.reading(of: nil, via: .local) { return addDish(from: reading) }
+            try await Task.sleep(for: retryDelay)
+        }
+        addDish(from: try await services.starlink.reading(of: nil, via: .local))
+    }
+
+    private func addDish(from reading: StarlinkReading) {
         apply(reading, to: addDish(StarlinkListing(dishID: reading.dishID, routerID: reading.routerID)))
     }
 

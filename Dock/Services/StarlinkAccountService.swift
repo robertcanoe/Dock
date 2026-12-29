@@ -135,7 +135,12 @@ actor StarlinkAccountService {
     private func renewed(_ session: StarlinkSession) async throws -> StarlinkSession {
         if let renewal { return try await renewal.value }
         let task = Task {
-            let renewed = try await authenticated(session)
+            let renewed: StarlinkSession
+            do {
+                renewed = try await authenticated(session)
+            } catch ServiceError.http(let status) where status == 401 || status == 403 {
+                throw StarlinkError.expiredSession
+            }
             // Se puede haber cerrado la sesión mientras tanto.
             guard stored != nil else { throw StarlinkError.signedOut }
             try save(renewed)
@@ -154,11 +159,7 @@ actor StarlinkAccountService {
         let response = try await http.response(to: HTTPRequest(
             url: url, headers: ["Accept": "application/json", "Cookie": session.header]
         ))
-        switch response.status {
-        case 200..<300: break
-        case 401, 403: throw StarlinkError.expiredSession
-        default: throw ServiceError.http(response.status)
-        }
+        guard 200..<300 ~= response.status else { throw ServiceError.http(response.status) }
         var session = session
         for (name, value) in response.cookies { session.cookies[name] = value }
         let user = try? JSONDecoder().decode(JSONValue.self, from: response.data)

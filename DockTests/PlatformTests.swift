@@ -143,6 +143,33 @@ struct PlatformTests {
         #expect(cookies == [["Cookie: Sesion=larga; Pase=viejo"], ["Cookie: Sesion=larga; Pase=viejo"]])
     }
 
+    /// Al entrar en la web de Starlink, la sesión se recoge del navegador, aunque la página no pueda verla.
+    @MainActor
+    @Test(.timeLimit(.minutes(1)))
+    func theSessionIsReadFromTheSignInPage() async throws {
+        let server = try await CannedServer(answer: """
+        HTTP/1.1 200 OK\r
+        Content-Type: text/html\r
+        Content-Length: 2\r
+        Set-Cookie: Starlink.Com.Sso=larga; Path=/; HttpOnly; Expires=Fri, 01 Jan 2100 00:00:00 GMT\r
+        Set-Cookie: Starlink.Com.Access.V1=corta; Path=/; HttpOnly\r
+        Connection: close\r
+        \r
+        ok
+        """)
+        let page = try #require(StarlinkSignInPage(address: "http://127.0.0.1:\(server.port)/account"))
+        var session: StarlinkSession?
+        while session == nil {
+            try await Task.sleep(for: .milliseconds(100))
+            session = await page.session()
+        }
+        #expect(session?.cookies == ["Starlink.Com.Sso": "larga", "Starlink.Com.Access.V1": "corta"])
+        // Lo que deje otro sitio en la misma página no se toca.
+        let other = try #require(HTTPCookie(properties: [.name: "otra", .value: "1", .domain: "ejemplo.com", .path: "/"]))
+        await page.webView.configuration.websiteDataStore.httpCookieStore.setCookie(other)
+        #expect(await page.session() == session)
+    }
+
     /// Como las manda Starlink: seguras, para todo su dominio, partidas en trozos y juntas en una sola cabecera.
     @Test func cookiesOfARealSiteAreUnderstood() throws {
         let attributes = "Domain=.starlink.com; Path=/; Secure; HttpOnly; SameSite=None"

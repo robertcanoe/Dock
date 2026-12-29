@@ -88,6 +88,7 @@ Pulsa **Ajustes → Starlink → Probar conexión**. Prueba las dos vías por se
 | «Para verla desde fuera de casa, entra en tu cuenta» | Estás fuera y Dock no tiene con qué preguntar. Pulsa **Iniciar sesión en Starlink** |
 | «El router no contesta» | Lo de la antena se sigue viendo, pero no lo que hay conectado al wifi. Mira en **Ajustes → Apps → Dock** que la **red local** esté activada. Con un router de otra marca, o con el de Starlink en modo puente, Dock no puede saberlo |
 | «La sesión de Starlink ha caducado» | Vuelve a entrar. En casa se sigue viendo todo |
+| «Dock no ha podido usar tu cuenta» | Sale en la misma ventana en la que entras, con el motivo. Ciérrala y prueba otra vez pasado un rato: si se repite, es que Starlink ha cambiado algo en su servicio |
 | «Starlink no consigue hablar con la antena» | Está apagada, sin cobertura o recién encendida |
 
 Si lo que ves no cuadra, **Copiar diagnóstico** copia lo que dice la antena, sin sus identificadores ni tu cuenta.
