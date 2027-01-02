@@ -37,7 +37,6 @@ jobs:
 
       # Con la firma local del simulador, porque sin firma no hay llavero que probar.
       - name: Compilar
-        id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing \
@@ -54,21 +53,43 @@ jobs:
             -destination "id=$SIMULATOR_ID" \
             -derivedDataPath "$DERIVED_DATA" | tee test.log
 
-      # Manejan el simulador como una persona y alguna vez se les escapa un toque: se repite la que falle. Tardan, así que
-      # van solo en el iOS más reciente.
+      - name: Anotar errores y avisos
+        if: always()
+        run: .github/scripts/annotate.sh build.log test.log
+
+  # Manejan el simulador como una persona. Tardan, así que van aparte y solo en el iOS más reciente; y como alguna vez se
+  # les escapa un toque, se repite la que falle.
+  touch-tests:
+    name: Tests con toques · Xcode 27
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Elegir simulador de iPhone
+        run: echo "SIMULATOR_ID=$(.github/scripts/pick-simulator.py)" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Dock.xcodeproj -scheme Dock \
+            -destination "id=$SIMULATOR_ID" \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGN_IDENTITY=- | tee build.log
+
       - name: Ejecutar DockUITests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.xcode == 'Xcode 27' }}
         run: |
           set -o pipefail
           xcodebuild test-without-building \
             -project Dock.xcodeproj -scheme Dock -only-testing:DockUITests \
             -destination "id=$SIMULATOR_ID" \
-            -retry-tests-on-failure -test-iterations 3 \
-            -derivedDataPath "$DERIVED_DATA" | tee ui-test.log
+            -retry-tests-on-failure -test-iterations 2 \
+            -derivedDataPath "$DERIVED_DATA" | tee test.log
 
       - name: Anotar errores y avisos
         if: always()
-        run: .github/scripts/annotate.sh build.log test.log ui-test.log
+        run: .github/scripts/annotate.sh build.log test.log
 
   device-build:
     name: Release para iPhone
@@ -101,7 +122,7 @@ jobs:
   publish:
     name: Publicar Dock.ipa
     if: github.ref == 'refs/heads/main'
-    needs: [tests, device-build]
+    needs: [tests, touch-tests, device-build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
