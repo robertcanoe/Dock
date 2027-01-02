@@ -87,6 +87,12 @@ struct RemoteHost: Codable, Hashable, Sendable {
         preferredAddress.flatMap { service.url(address: $0, username: username) }
     }
 
+    /// Se ha probado Tailscale y no contesta, aunque el equipo responda por la red local.
+    var isTailscaleSilent: Bool {
+        guard tailscaleAddress != nil, let status else { return false }
+        return status.route == nil || status.route == .local && priority == .tailscaleFirst
+    }
+
     /// Verdadero si una comprobación hecha con `other` sirve también para este equipo.
     func hasSameTargets(as other: RemoteHost) -> Bool {
         tailscaleAddress == other.tailscaleAddress && localAddress == other.localAddress
@@ -131,6 +137,7 @@ struct RemoteService: Codable, Hashable, Identifiable, Sendable {
     enum Kind: String, Codable, CaseIterable, Identifiable, Sendable {
         case ssh
         case vnc
+        case rdp
         case web
 
         var id: Self { self }
@@ -139,6 +146,7 @@ struct RemoteService: Codable, Hashable, Identifiable, Sendable {
             switch self {
             case .ssh: "SSH"
             case .vnc: "VNC"
+            case .rdp: "RDP"
             case .web: "Web"
             }
         }
@@ -147,6 +155,7 @@ struct RemoteService: Codable, Hashable, Identifiable, Sendable {
             switch self {
             case .ssh: "terminal"
             case .vnc: "rectangle.on.rectangle"
+            case .rdp: "display"
             case .web: "globe"
             }
         }
@@ -155,6 +164,7 @@ struct RemoteService: Codable, Hashable, Identifiable, Sendable {
             switch self {
             case .ssh: 22
             case .vnc: 5900
+            case .rdp: 3389
             case .web: 80
             }
         }
@@ -178,9 +188,26 @@ struct RemoteService: Codable, Hashable, Identifiable, Sendable {
         return switch kind {
         case .ssh, .vnc:
             URL(string: "\(kind.rawValue)://\(user.map { $0 + "@" } ?? "")\(host):\(port)")
+        case .rdp:
+            windowsAppURL(address: address, username: username)
         case .web:
             URL(string: "\([443, 8443].contains(port) ? "https" : "http")://\(host):\(port)")
         }
+    }
+
+    /// El enlace de Windows App no lleva una dirección, sino los campos de un fichero `.rdp`: «campo=tipo:valor».
+    /// https://learn.microsoft.com/windows-server/remote/remote-desktop-services/remote-desktop-uri
+    ///
+    /// Los dos puntos van codificados, aunque Microsoft no lo haga en su ejemplo: sin codificar parecen el puerto de
+    /// una dirección mal escrita, y `URL` no la acepta.
+    private func windowsAppURL(address: String, username: String?) -> URL? {
+        let host = address.contains(":") ? "[\(address)]" : address
+        let fields: [(name: String, value: String?)] = [("full%20address", "\(host):\(port)"), ("username", username)]
+        let safe = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        let query = fields.compactMap { field in
+            field.value?.addingPercentEncoding(withAllowedCharacters: safe).map { "\(field.name)=s%3A\($0)" }
+        }
+        return URL(string: "rdp://\(query.joined(separator: "&"))")
     }
 }
 

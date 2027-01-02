@@ -93,10 +93,11 @@ enum DemoData {
                 tailscaleAddress: "pc-casa.ejemplo.ts.net",
                 localAddress: "pc-casa.local",
                 username: "ana",
+                services: [RemoteService(kind: .ssh), RemoteService(kind: .vnc), RemoteService(kind: .rdp)],
                 status: HostStatus(
                     route: .tailscale,
                     latency: 0.014,
-                    ports: [22: .open, 5900: .closed],
+                    ports: [22: .open, 5900: .closed, 3389: .open],
                     checkedAt: now.addingTimeInterval(-2 * minute)
                 )
             )

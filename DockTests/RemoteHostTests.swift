@@ -43,7 +43,12 @@ struct RemoteHostTests {
         (RemoteService(kind: .vnc), "fd7a::1", nil, "vnc://[fd7a::1]:5900"),
         (RemoteService(kind: .ssh), "pc.local", "ana maría", "ssh://ana%20mar%C3%ADa@pc.local:22"),
         (RemoteService(kind: .web, port: 8123), "pi.local", "ana", "http://pi.local:8123"),
-        (RemoteService(kind: .web, port: 443), "pi.local", nil, "https://pi.local:443")
+        (RemoteService(kind: .web, port: 443), "pi.local", nil, "https://pi.local:443"),
+        (RemoteService(kind: .rdp), "pc.local", nil, "rdp://full%20address=s%3Apc.local%3A3389"),
+        (RemoteService(kind: .rdp, port: 3390), "192.168.1.20", "ana",
+         "rdp://full%20address=s%3A192.168.1.20%3A3390&username=s%3Aana"),
+        (RemoteService(kind: .rdp), "fd7a::1", "CASA\\ana maría",
+         "rdp://full%20address=s%3A%5Bfd7a%3A%3A1%5D%3A3389&username=s%3ACASA%5Cana%20mar%C3%ADa")
     ] as [(RemoteService, String, String?, String)])
     func buildsTheURLOfEachService(service: RemoteService, address: String, username: String?, url: String) {
         #expect(service.url(address: address, username: username)?.absoluteString == url)
@@ -65,6 +70,22 @@ struct RemoteHostTests {
     @Test(arguments: ["", "   ", "mi pc", "pc;rm -rf", "://", nil] as [String?])
     func rejectsUnusableAddresses(text: String?) {
         #expect(RemoteHost.normalizedAddress(text) == nil)
+    }
+
+    /// Con Tailscale desconectado en el iPhone, Dock usa la red local sin que se sepa por qué.
+    @Test func aSilentTailscaleIsNoticed() {
+        var host = host
+        #expect(!host.isTailscaleSilent, "Todavía no se ha comprobado")
+        host.status = HostStatus(route: .tailscale)
+        #expect(!host.isTailscaleSilent)
+        host.status = HostStatus(route: .local)
+        #expect(host.isTailscaleSilent)
+        host.priority = .localFirst
+        #expect(!host.isTailscaleSilent, "Ha contestado la local y Tailscale no se ha probado")
+        host.status = HostStatus(route: nil)
+        #expect(host.isTailscaleSilent)
+        host.tailscaleAddress = nil
+        #expect(!host.isTailscaleSilent)
     }
 
     @Test func cleanUpDropsInvalidPorts() {

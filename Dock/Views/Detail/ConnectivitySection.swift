@@ -10,6 +10,11 @@ struct ConnectivitySection: View {
     var body: some View {
         DetailSection(title: "Conexión", systemImage: "network") {
             ForEach(host.endpoints) { row(for: $0, isInUse: host.status?.route == $0.route) }
+            if host.isTailscaleSilent {
+                Text("Tailscale no contesta. Comprueba que está conectado en este iPhone y en el ordenador.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             if host.endpoints.count > 1 {
                 Picker("Prioridad", selection: priority) {
                     ForEach(RemoteHost.Priority.allCases) { Text($0.title).tag($0) }

@@ -92,16 +92,17 @@ struct QuickActionsSection: View {
     }
 }
 
-/// Un botón por servicio que abre la app instalada para `ssh://`, `vnc://` o `http://`.
+/// Un botón por servicio que abre la app instalada para `ssh://`, `vnc://`, `rdp://` o `http://`.
 private struct RemoteAccessButtons: View {
     let host: RemoteHost
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var unsupportedService: RemoteService.Kind?
 
     var body: some View {
         if !host.services.isEmpty {
-            HStack(spacing: 10) {
+            LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(host.services) { service in
                     Button { open(service) } label: { label(for: service) }
                         .buttonStyle(PressableStyle())
@@ -109,13 +110,24 @@ private struct RemoteAccessButtons: View {
             }
             .alert(
                 "No hay ninguna app para \(unsupportedService?.title ?? "")",
-                isPresented: Binding { unsupportedService != nil } set: { if !$0 { unsupportedService = nil } }
-            ) {
-                Button("Aceptar") {}
-            } message: {
-                Text("Instala un cliente \(unsupportedService?.title ?? "") desde la App Store y vuelve a intentarlo.")
+                isPresented: Binding { unsupportedService != nil } set: { if !$0 { unsupportedService = nil } },
+                presenting: unsupportedService?.client
+            ) { client in
+                if let store = URL(string: "https://apps.apple.com/app/\(client.storeID)") {
+                    Button("Ver \(client.name)") { openURL(store) }
+                }
+                Button("Ahora no", role: .cancel) {}
+            } message: { client in
+                Text("Para entrar en el ordenador hace falta una app que abra este tipo de enlaces, como \(client.name).")
             }
         }
+    }
+
+    /// En una fila si caben. Cuatro quedan mejor de dos en dos y, con letra de accesibilidad, de uno en uno.
+    private var columns: [GridItem] {
+        let count = host.services.count
+        let perRow = dynamicTypeSize.isAccessibilitySize ? 1 : count == 4 ? 2 : count
+        return Array(repeating: GridItem(.flexible(), spacing: 10), count: perRow)
     }
 
     private func open(_ service: RemoteService) {
@@ -143,6 +155,18 @@ private struct RemoteAccessButtons: View {
         .padding(.vertical, 12)
         .background(Color.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension RemoteService.Kind {
+    /// App gratuita que abre estos enlaces, por si no hay ninguna instalada. Los de la web los abre siempre Safari.
+    var client: (name: String, storeID: String)? {
+        switch self {
+        case .ssh: ("Termius", "id549039908")
+        case .vnc: ("RealVNC Viewer", "id352019548")
+        case .rdp: ("Windows App", "id714464092")
+        case .web: nil
+        }
     }
 }
 
