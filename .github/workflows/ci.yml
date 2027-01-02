@@ -54,9 +54,10 @@ jobs:
             -destination "id=$SIMULATOR_ID" \
             -derivedDataPath "$DERIVED_DATA" | tee test.log
 
-      # Manejan el simulador como una persona y alguna vez se les escapa un toque: se repite la que falle.
+      # Manejan el simulador como una persona y alguna vez se les escapa un toque: se repite la que falle. Tardan, así que
+      # van solo en el iOS más reciente.
       - name: Ejecutar DockUITests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.xcode == 'Xcode 27' }}
         run: |
           set -o pipefail
           xcodebuild test-without-building \

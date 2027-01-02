@@ -21,6 +21,7 @@ Con un Mac y **Xcode 26** o posterior, abre `Dock.xcodeproj` y pulsa **⌘R**. E
 | `-screen <pantalla>` | Abre una pantalla concreta, solo en *Debug*: `home`, `nearby`, `updates`, `search`, `settings`, `add` o `detail.<tipo>` |
 | `-scroll <0 a 1>`, `-row starlink` | Abre la biblioteca o una ficha por esa altura, o Ajustes por esa sección, solo en *Debug*. Lo usan las capturas de lo que no cabe entero |
 | `-libraryLayout list` | Abre la biblioteca en lista |
+| `-rooms <números>` | En el modo demo, deja al robot en su base con esas habitaciones del mapa elegidas, solo en *Debug* |
 | `-signInAddress <dirección>` | Cambia la página en la que se entra en Starlink, solo en *Debug*, para que los tests no salgan a internet |
 
 ## Tests

@@ -54,7 +54,7 @@ Dock/
 ├── App/          Punto de entrada, segundo plano, acción de Atajos y modo demo
 ├── Models/       Tipos por valor, sin dependencias de iOS
 ├── Services/     Un protocolo por fuente de datos, con versión real y de demostración
-├── ViewModels/   DevicesViewModel, StarlinkMonitor, StarlinkSignIn y Navigator
+├── ViewModels/   DevicesViewModel, Navigator y lo de las fichas que van en vivo: Starlink y el mapa del robot
 ├── Views/        Pantallas, fichas (Detail), componentes y tema
 └── Resources/    Icono, imágenes de los dispositivos y fondo
 DockTests/        Tests con Swift Testing
@@ -194,6 +194,7 @@ sequenceDiagram
 | `/dreame-user-iot/iotuserbind/device/listV2` | Qué robots hay, si están conectados y su batería |
 | `/dreame-user-iot/iotstatus/props` | Lo último que el robot le ha contado a la nube. No lo despierta |
 | `/dreame-iot-com-<ruta>/device/sendCommand` | Mandar una orden. La ruta sale del campo `bindDomain` de cada robot |
+| `/dreame-user-iot/iotfile/getDownloadUrl` | El enlace para bajar un mapa |
 
 Las propiedades y las órdenes son del protocolo MIoT, con un número de servicio y otro de propiedad o de acción:
 
@@ -203,10 +204,16 @@ Las propiedades y las órdenes son del protocolo MIoT, con un número de servici
 | `2.2` | Error o aviso | `2.2` | Pausar |
 | `3.1` y `3.2` | Batería y si carga | `3.1` | Volver a la base |
 | `4.2` y `4.3` | Minutos y metros cuadrados | `7.1` | Localizar |
+| `4.4`, `4.5` y `4.26` | Potencia, agua y si cada habitación tiene las suyas | `4.1` | Limpiar unas habitaciones |
+| `6.1` y `6.3` | El mapa, o el nombre de su fichero | `6.1` | Preparar el mapa |
 
 - **Dock no finge ser la app oficial.** No copia su nombre, ni su huella TLS, ni las huellas de navegador que inventan otros clientes. Solo manda el identificador OAuth que la nube exige a cualquiera, que es público e igual para todas las cuentas.
 - **La contraseña no se guarda.** Se manda su MD5, que es lo que espera la nube, y se guarda la sesión que devuelve. `DreameCloudService` es un actor para que dos peticiones a la vez compartan una sola renovación.
 - **El código 80001 no significa que el robot esté desconectado.** La nube deja de esperarlo antes de que conteste, pero la orden le suele llegar. Por eso, antes de avisar, se vuelve a leer a los 3 segundos y, si sigue igual, 9 segundos después.
+- **El mapa es un fichero dentro de otro.** `VacuumMapDecoder` lo lee: base 64, comprimido con zlib, una cabecera de 27 bytes, un byte por casilla y un JSON. Dentro del JSON, `rism` es otro mapa igual, el guardado, con las habitaciones; el de fuera pone el recorrido, el robot y la base. `VacuumMap` ya viene recortado, girado y en casillas, así que la vista solo dibuja.
+- **Casi todos los robots recientes cifran el mapa.** Va en AES-256-CBC. La clave es la huella SHA-256 de un texto que llega con cada mapa, y el vector inicial depende del modelo: `VacuumMapCipher` prueba los trece conocidos y se queda con el que da algo que se puede descomprimir.
+- **Cada habitación con sus ajustes.** La orden `4.1` lleva `{"selects":[[habitación, pasadas, potencia, agua, orden]]}`. Los valores salen de `cleanset`, en el propio mapa, donde el agua cuenta uno más.
+- **El plano de la casa no se guarda.** Ni en el disco ni en el diagnóstico. El del modo demo es inventado y lo dibuja `Art/demo_map.py`.
 - **Una respuesta sin lista no es una cuenta vacía.** Si cambia el formato, se avisa y los robots se quedan como estaban.
 
 ## Starlink

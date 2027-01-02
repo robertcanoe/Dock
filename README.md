@@ -28,7 +28,7 @@ Versión actual: **1.7.0** · [Descargar](https://github.com/robertcanoe/Dock/re
 | **Luces** | Encendidas o apagadas, con su color | Encender, brillo y color |
 | **Aires acondicionados** | Temperatura y modo | Encender, temperatura y modo |
 | **Timbre y otros de Smart Life** | Si comunican con el wifi | Encender los que tengan interruptor |
-| **Robot aspirador Dreame** | Batería, qué está haciendo, área y tiempo | Limpiar, pausar, volver a la base y localizarlo |
+| **Robot aspirador Dreame** | El mapa de tu casa, por dónde va, batería, área y tiempo | Limpiar todo o solo unas habitaciones, pausar, volver a la base y localizarlo |
 | **Antena de Starlink** | Si da internet, velocidad, latencia, cortes, mapa del cielo y qué hay en el wifi | Elegir si se le pregunta en casa, desde fuera o en automático |
 
 Además, te avisa cuando sale una versión nueva, marca en rojo lo que pierde la conexión y te deja ordenarlo todo a tu gusto.

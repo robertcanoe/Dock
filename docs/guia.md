@@ -120,9 +120,11 @@ En las fichas de estos aparatos hay un botón para **Abrir Smart Life**, donde e
 
 ### Robot aspirador
 
-La batería, qué está haciendo y los metros y el tiempo de la limpieza en marcha o de la última. Con los botones puedes ponerlo a **limpiar**, **pausarlo**, mandarlo **a la base** o **localizarlo**, que lo hace sonar. Si se atasca o le falta algo, la ficha explica qué le pasa.
+El mapa de tu casa, con sus habitaciones. Toca las que quieras y pulsa **Limpiar**, o elige **Todo** para la casa entera. Mientras limpia se ve por dónde va.
 
-El mapa y la limpieza por habitaciones están en su app: pulsa **Abrir Dreamehome**. Para conectar tu cuenta, sigue la [guía del robot](dreame.md).
+Con los demás botones puedes **pausarlo**, mandarlo **a la base** o **localizarlo**, que lo hace sonar. Debajo están la batería y los metros y el tiempo de la limpieza en marcha o de la última. Si se atasca o le falta algo, la ficha explica qué le pasa.
+
+Para conectar tu cuenta y saber más del mapa, sigue la [guía del robot](dreame.md).
 
 ### Starlink
 
@@ -207,7 +209,7 @@ Enseña dispositivos inventados para recorrer toda la app sin red ni Bluetooth. 
 | Batería del reloj | Al abrir Dock y en directo mientras está conectado |
 | Ordenadores y casa | Cada vez que abres Dock y al deslizar hacia abajo |
 | Un aparato de casa o el robot | Además, al abrir su ficha y unos segundos después de cada orden |
-| El robot, con su ficha abierta | Cada 20 segundos |
+| El robot, con su ficha abierta | Cada 20 segundos. El mapa, al abrirla y cada 8 mientras limpia |
 | Starlink | Al abrir Dock y cuando el iPhone cambia de red. Con su ficha abierta, cada 2 segundos en casa y cada 15 desde fuera |
 | Versiones nuevas | Al abrir Dock, si han pasado 15 minutos, y unas pocas veces al día con la app cerrada |
 
@@ -227,5 +229,5 @@ Dock respeta el tamaño de letra de iOS: con los más grandes, las tarjetas pasa
 - **Leer la batería de unos auriculares** que no la publican por el servicio estándar de Bluetooth. iOS la enseña en su widget, pero no se la da a las apps.
 - **Saber cuándo ha sonado el timbre.** Tuya no lo dice.
 - **Enterarse al instante de lo que haces con el mando** de un aire o desde otra app. Lo ve la próxima vez que lo consulta.
-- **Enseñar el mapa del robot.** Está en Dreamehome.
+- **Cambiar el mapa del robot.** Se hace en Dreamehome.
 - **Cambiar los ajustes de Starlink o medir su velocidad máxima.** Está en su app.

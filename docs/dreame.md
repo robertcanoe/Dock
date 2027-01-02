@@ -1,6 +1,6 @@
 # Robot aspirador Dreame
 
-Dock enseña cómo está tu robot aspirador y le da órdenes, desde casa o con datos móviles. Usa la misma cuenta que la app **Dreamehome** y no hace falta tener nada encendido en casa.
+Dock enseña el mapa de tu casa y cómo está tu robot aspirador, y lo manda a limpiar todo o solo unas habitaciones, desde casa o con datos móviles. Usa la misma cuenta que la app **Dreamehome** y no hace falta tener nada encendido en casa.
 
 | Casa | Robot | Ajustes |
 | :---: | :---: | :---: |
@@ -8,7 +8,8 @@ Dock enseña cómo está tu robot aspirador y le da órdenes, desde casa o con d
 
 - [Antes de empezar](#antes-de-empezar)
 - [Conectar](#conectar)
-- [Qué puedes hacer](#qué-puedes-hacer)
+- [Limpiar con el mapa](#limpiar-con-el-mapa)
+- [Los demás botones](#los-demás-botones)
 - [Qué dice la tarjeta](#qué-dice-la-tarjeta)
 - [Si no puedes entrar](#si-no-puedes-entrar)
 - [Si algo no cuadra](#si-algo-no-cuadra)
@@ -45,11 +46,27 @@ Vale para los robots que tengas en la app **Dreamehome**. Los Dreame antiguos qu
 
 El nombre se puede cambiar en **Editar**; solo cambia en Dock.
 
-## Qué puedes hacer
+## Limpiar con el mapa
+
+| Elegir | Limpiando |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.vacuum-rooms-dark.webp"><img src="capturas/detail.vacuum-rooms-light.webp" width="230" alt="Mapa de una casa inventada con el baño elegido y el botón para limpiarlo"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="capturas/detail.vacuum-dark.webp"><img src="capturas/detail.vacuum-light.webp" width="230" alt="La cocina resaltada en el mapa, con el recorrido del robot"></picture> |
+
+Al abrir la ficha, Dock le pide el mapa al robot. Es el mismo que ves en Dreamehome, girado igual y con tus habitaciones y sus nombres.
+
+- **Habitación:** toca una o varias en el mapa y pulsa **Limpiar**. Cada una se limpia con la potencia, el agua y las pasadas que tenga en Dreamehome. Al terminar, el robot vuelve a la base.
+- **Todo:** limpia la casa entera.
+
+Mientras limpia, la habitación que toca resalta sobre las demás y se ve por dónde va, pintado en blanco. Se pone al día cada pocos segundos.
+
+El mapa tiene que estar hecho y dividido en habitaciones en Dreamehome, y allí se cambia. **El plano de tu casa no se guarda** en Dock: se pide cada vez que abres la ficha.
+
+## Los demás botones
 
 | Botón | Qué hace |
 | --- | --- |
-| Limpiar | Empieza una limpieza completa. Si estaba en pausa se llama **Reanudar** y sigue por donde iba |
+| Limpiar | Empieza una limpieza completa. En la ficha solo sale si no hay mapa, porque el mapa ya tiene su botón |
+| Reanudar | Si está en pausa, sigue por donde iba |
 | Pausar | Lo deja quieto donde esté |
 | Volver a la base | Deja de limpiar y se va a cargar |
 | Localizar | El robot suena, para encontrarlo |
@@ -58,7 +75,7 @@ Solo se pueden pulsar los que tienen sentido en cada momento. Limpiar, pausar y 
 
 La ficha enseña la batería, si está cargando, y los metros y el tiempo de la limpieza en marcha o de la última. Mientras la tengas abierta, se actualiza cada 20 segundos.
 
-Para ver el mapa, limpiar por habitaciones o programar horarios, pulsa **Abrir Dreamehome**.
+Para cambiar el mapa, los ajustes de cada habitación o los horarios, pulsa **Abrir Dreamehome**.
 
 ## Qué dice la tarjeta
 
@@ -91,11 +108,13 @@ La ficha explica qué le pasa y qué hacer. Los avisos que no lo paran, como que
 
 - **El robot no hace caso.** A veces Dreame acepta la orden, pero el robot no confirma que le ha llegado. Dock mira si ha cambiado de estado y, si no, te avisa para que lo intentes otra vez.
 - **Sale `Offline`, pero está en su base.** Comprueba el wifi y que en Dreamehome también salga conectado.
+- **El mapa no sale.** La ficha dice por qué. Si el robot está dormido o sin wifi, Dock enseña el último que dejó en la nube.
+- **Solo deja limpiar todo.** El mapa no está dividido en habitaciones. Hazlo en Dreamehome.
 - **El estado no es el que toca.** Pulsa **Copiar diagnóstico** en Ajustes: ahí están los números que manda tu modelo.
 
 ## Límites
 
-- Dock no enseña el mapa ni limpia por habitaciones. Para eso está Dreamehome.
+- El mapa no se puede cambiar desde Dock, ni elegir una zona con un recuadro. Para eso está Dreamehome.
 - Lo que hagas desde Dreamehome o con los botones del robot se ve al abrir Dock, al abrir la ficha o al deslizar hacia abajo.
 - No llega ninguna notificación cuando termina o se atasca. Puedes activarlas en Dreamehome.
 - No están las cuentas de China, que piden más datos para entrar, ni otras marcas del grupo, como MOVA o Trouver.

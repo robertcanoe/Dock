@@ -21,7 +21,7 @@ Al borrar la app se borran los dispositivos y las preferencias. iOS puede conser
 | `api.ipsw.me` | Al comprobar la versión del iPhone o del iPad | El identificador del modelo, como `iPhone17,1` |
 | `support.coros.com` | Al comprobar el firmware del reloj | El número del artículo de tu modelo |
 | La nube de Tuya, en España `openapi.tuyaeu.com` u `openapi-weaz.tuyaeu.com` | Solo si conectas Smart Life | Tu clave, los identificadores de tus aparatos y las órdenes que des |
-| La nube de Dreame, en España `eu.iot.dreame.tech` | Solo si entras en Dreamehome | Al entrar, tu email y una huella de tu contraseña. Después, la sesión, el identificador de tu robot y las órdenes que des |
+| La nube de Dreame, en España `eu.iot.dreame.tech` | Solo si entras en Dreamehome | Al entrar, tu email y una huella de tu contraseña. Después, la sesión, el identificador de tu robot y las órdenes que des. El mapa de tu casa se baja de ahí al abrir la ficha del robot, no se guarda y no sale del iPhone |
 | `starlink.com` y `api.starlink.com` | Solo si inicias sesión en Starlink y la antena no contesta en casa. El plan y los datos gastados se piden también en casa | La sesión y los identificadores de tu antena y de tu router |
 | La antena y el router de Starlink, en `192.168.100.1` y `192.168.1.1` | Si has añadido la antena, al abrir Dock o su ficha | Una pregunta sobre cómo están. No sale de tu red |
 | Los ordenadores que añadas | Al comprobar si están encendidos | Nada: solo se abre y se cierra una conexión |
