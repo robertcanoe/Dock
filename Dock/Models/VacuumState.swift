@@ -13,6 +13,10 @@ struct VacuumState: Codable, Hashable, Sendable {
         case cleaningTime = "4.2"
         /// Metros cuadrados de esa misma limpieza.
         case cleanedArea = "4.3"
+        case suction = "4.4"
+        case water = "4.5"
+        /// Cada habitación se limpia con sus propios ajustes.
+        case usesRoomSettings = "4.26"
     }
 
     /// Identificador en la nube de Dreame.

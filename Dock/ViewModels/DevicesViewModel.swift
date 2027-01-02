@@ -650,6 +650,11 @@ final class DevicesViewModel {
         }
     }
 
+    /// Mapa de la casa de un robot. No se guarda: lo tiene quien lo enseña.
+    func vacuumMap(of robot: VacuumState) async -> Result<VacuumMap, any Error> {
+        do { return .success(try await services.vacuums.map(of: robot)) } catch { return .failure(error) }
+    }
+
     /// Da una orden a un robot. Se ve hecha al momento y, si falla, vuelve lo que había.
     @discardableResult
     func send(_ command: VacuumCommand, to id: Device.ID) -> Task<Void, Never>? {

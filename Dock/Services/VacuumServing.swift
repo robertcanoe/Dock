@@ -23,6 +23,8 @@ protocol VacuumServing: Sendable {
     /// Robots de la cuenta y cómo están.
     func robots() async throws -> [VacuumListing]
     func send(_ command: VacuumCommand, to robot: VacuumState) async throws
+    /// Mapa de la casa, con el recorrido de la limpieza en marcha o de la última.
+    func map(of robot: VacuumState) async throws -> VacuumMap
 }
 
 /// Fallos de la nube de Dreame, con un mensaje listo para mostrar.
@@ -38,6 +40,9 @@ enum DreameError: LocalizedError, Equatable {
     /// Contesta algo que Dock no entiende: puede que Dreame haya cambiado su nube.
     case unknownAnswer(status: Int)
     case refused(code: Int, message: String)
+    case noMap
+    /// Con lo que ha fallado: pedirlo, bajarlo o entenderlo.
+    case unreadableMap(reason: String)
 
     var errorDescription: String? {
         switch self {
@@ -59,6 +64,10 @@ enum DreameError: LocalizedError, Equatable {
                 + "servicio: mira si hay una versión nueva de Dock."
         case .refused(let code, let message):
             "Dreamehome ha rechazado la petición: \(message) (\(code))."
+        case .noMap:
+            "El robot no tiene ningún mapa guardado. Hazlo en Dreamehome y saldrá aquí."
+        case .unreadableMap(let reason):
+            "No se ha podido leer el mapa: \(reason)."
         }
     }
 }

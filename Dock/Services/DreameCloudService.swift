@@ -51,14 +51,119 @@ actor DreameCloudService: VacuumServing {
     }
 
     func send(_ command: VacuumCommand, to robot: VacuumState) async throws {
+        _ = try await perform(command.action, with: command.inputs, on: robot)
+    }
+
+    /// Le pide algo al robot y devuelve lo que contesta.
+    private func perform(
+        _ action: (service: Int, number: Int), with inputs: [(property: Int, value: JSONValue)], on robot: VacuumState
+    ) async throws -> JSONValue {
         let route = robot.route.isEmpty ? "" : "-\(robot.route)"
-        let answer = try await request(
-            "dreame-iot-com\(route)/device/sendCommand", Self.body(for: command, to: robot, id: .random(in: 1000...9999))
-        )
+        let body = Self.body(for: action, with: inputs, on: robot, id: .random(in: 1000...9999))
+        let answer = try await request("dreame-iot-com\(route)/device/sendCommand", body)
         // A veces dice que todo ha ido bien, pero sin la respuesta del robot.
         guard let result = answer["result"] else { throw DreameError.unconfirmed }
         let code = result["code"]?.integer ?? 0
         guard code == 0 else { throw DreameError.refused(code: code, message: "el robot no puede hacerlo ahora") }
+        return result
+    }
+
+    // MARK: - Mapa
+
+    /// Se lo pide al robot, que lo prepara en el momento. Si no contesta, sirve el último que dejó en la nube.
+    func map(of robot: VacuumState) async throws -> VacuumMap {
+        let outputs: [Int: String]
+        do {
+            let question = #"{"req_type":1,"frame_type":"I","force_type":1}"#
+            let answer = try await perform((6, 1), with: [(2, .text(question))], on: robot)
+            let values = (answer["out"]?.list ?? []).compactMap { output in
+                output["piid"]?.integer.flatMap { number in output["value"]?.text.map { (number, $0) } }
+            }
+            outputs = Dictionary(values.filter { !$0.1.isEmpty }) { _, last in last }
+        } catch {
+            guard let latest = try? await latestOutputs(of: robot) else { throw error }
+            return try await map(in: latest, of: robot)
+        }
+        return try await map(in: outputs, of: robot)
+    }
+
+    /// Lo mismo que contestaría el robot, según la nube.
+    private func latestOutputs(of robot: VacuumState) async throws -> [Int: String] {
+        let answer = try await request("dreame-user-iot/iotstatus/props", [
+            "did": .text(robot.dreameID), "keys": .text("6.1,6.3,6.13")
+        ])
+        let values = (answer.list ?? []).compactMap { property -> (Int, String)? in
+            guard let number = property["key"]?.text?.split(separator: ".").last.flatMap({ Int($0) }),
+                  let value = property["value"]
+            else { return nil }
+            // Unas veces viene solo y otras, dentro de una lista.
+            let list = value.list ?? value.text.flatMap { try? JSONDecoder().decode(JSONValue.self, from: Data($0.utf8)).list }
+            return (list?.first ?? value).text.map { (number, $0) }
+        }
+        guard !values.isEmpty else { throw DreameError.noMap }
+        return Dictionary(values) { _, last in last }
+    }
+
+    /// El mapa puede venir en la propia respuesta (1) o en un fichero aparte (3), del que solo llega el nombre. Otros
+    /// robots usan un campo para las dos cosas (13), que empieza por 0 o por 1. Si está cifrado, detrás va la clave.
+    private func map(in outputs: [Int: String], of robot: VacuumState) async throws -> VacuumMap {
+        var (content, name) = (outputs[1], outputs[3])
+        if content == nil, name == nil, let parts = outputs[13]?.split(separator: ",", maxSplits: 1), parts.count == 2 {
+            if parts[0] == "0" { content = String(parts[1]) } else { name = String(parts[1]) }
+        }
+        if let parts = name?.split(separator: ",", maxSplits: 1), let file = parts.first {
+            content = (CollectionOfOne(try await download(String(file), of: robot)) + parts.dropFirst().map(String.init))
+                .joined(separator: ",")
+        }
+        guard let content else {
+            let received = outputs.keys.sorted().map(String.init).joined(separator: ", ")
+            throw DreameError.unreadableMap(reason: "el robot no lo ha mandado (\(received))")
+        }
+        do {
+            if let map = try? VacuumMapDecoder.map(from: content), !map.rooms.isEmpty { return map }
+            // Sin habitaciones puede ser que no las tenga o que solo estén en la lista de mapas guardados.
+            if let saved = try? await savedMap(of: robot), let map = try? VacuumMapDecoder.map(from: content, saved: saved) {
+                return map
+            }
+            return try VacuumMapDecoder.map(from: content)
+        } catch VacuumMapDecoder.Failure.empty {
+            throw DreameError.noMap
+        } catch VacuumMapDecoder.Failure.encrypted {
+            throw DreameError.unreadableMap(reason: "está cifrado de una forma que Dock no conoce")
+        } catch {
+            throw DreameError.unreadableMap(reason: "ha llegado algo que Dock no entiende (\(content.count))")
+        }
+    }
+
+    /// El que está en uso de la lista de mapas guardados, que va en su propio fichero.
+    private func savedMap(of robot: VacuumState) async throws -> VacuumMapDecoder.SavedMap? {
+        let answer = try await request("dreame-user-iot/iotstatus/props", [
+            "did": .text(robot.dreameID), "keys": .text("6.8")
+        ])
+        let location = answer.list?.first?["value"]
+        guard let name = (location?["object_name"] ?? location?["obj_name"])?.text else { return nil }
+        let list = try JSONDecoder().decode(JSONValue.self, from: Data(try await download(name, of: robot).utf8))
+        let maps = (list["mapstr"]?.list ?? []).compactMap { entry in
+            entry["map"]?.text.map { VacuumMapDecoder.SavedMap(text: $0, rotation: entry["angle"]?.integer) }
+        }
+        let current = list["curr_id"]?.integer
+        return maps.first { VacuumMapDecoder.identifier(of: $0.text) == current } ?? maps.first
+    }
+
+    private func download(_ name: String, of robot: VacuumState) async throws -> String {
+        let answer = try await request("dreame-user-iot/iotfile/getDownloadUrl", [
+            "did": .text(robot.dreameID), "model": .text(robot.model), "filename": .text(name),
+            "region": .text(stored?.region.rawValue ?? DreameRegion.eu.rawValue)
+        ])
+        guard let link = answer.text?.replacing("http://", with: "https://", maxReplacements: 1), let url = URL(string: link)
+        else { throw DreameError.unreadableMap(reason: "Dreamehome no dice dónde está") }
+        do {
+            // El enlace ya lleva su propio permiso: a quien guarda los ficheros no se le enseña la sesión.
+            return String(decoding: try await http.data(from: url), as: UTF8.self)
+        } catch {
+            let detail = error.localizedDescription.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            throw DreameError.unreadableMap(reason: "no se puede bajar, \(detail.prefix(1).lowercased())\(detail.dropFirst())")
+        }
     }
 
     // MARK: - Sesión
@@ -177,14 +282,18 @@ actor DreameCloudService: VacuumServing {
             .joined(separator: "&")
     }
 
-    static func body(for command: VacuumCommand, to robot: VacuumState, id: Int) -> [String: JSONValue] {
+    private static func body(
+        for action: (service: Int, number: Int), with inputs: [(property: Int, value: JSONValue)], on robot: VacuumState,
+        id: Int
+    ) -> [String: JSONValue] {
         // El robot y el número de la orden van repetidos, dentro y fuera: es como lo espera la nube.
         let header: [String: JSONValue] = ["did": .text(robot.dreameID), "id": .number(Double(id))]
-        let action = JSONValue.object([
-            "did": .text(robot.dreameID), "in": .list([]),
-            "siid": .number(Double(command.action.service)), "aiid": .number(Double(command.action.number))
+        let parameters = JSONValue.object([
+            "did": .text(robot.dreameID),
+            "in": .list(inputs.map { .object(["piid": .number(Double($0.property)), "value": $0.value]) }),
+            "siid": .number(Double(action.service)), "aiid": .number(Double(action.number))
         ])
-        let data = header.merging(["method": .text("action"), "params": action]) { field, _ in field }
+        let data = header.merging(["method": .text("action"), "params": parameters]) { field, _ in field }
         return header.merging(["data": .object(data)]) { field, _ in field }
     }
 

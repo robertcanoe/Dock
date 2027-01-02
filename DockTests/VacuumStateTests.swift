@@ -72,6 +72,21 @@ struct VacuumStateTests {
         #expect(VacuumCommand.pause.action == (2, 2))
         #expect(VacuumCommand.dock.action == (3, 1))
         #expect(VacuumCommand.locate.action == (7, 1))
+        #expect(Self.simple.allSatisfy { $0.inputs.isEmpty })
+
+        let clean = VacuumCommand.clean([VacuumRoomTask(room: 6, times: 2, suction: 3, water: 1)])
+        #expect(clean.action == (4, 1))
+        #expect(clean.inputs.map(\.property) == [1, 10])
+        #expect(clean.inputs.map(\.value) == [.number(18), .text(#"{"selects":[[6,2,3,1,1]]}"#)])
+    }
+
+    private static let simple: [VacuumCommand] = [.start, .pause, .dock, .locate]
+
+    /// Limpiar unas habitaciones no se puede empezar con otra limpieza a medias.
+    @Test(arguments: [(1, false), (3, false), (5, true), (6, true), (13, true), (2, true)])
+    func roomsNeedARobotThatIsFree(state: Int, isAllowed: Bool) {
+        #expect(robot(["2.1": state]).allows(.clean([VacuumRoomTask(room: 1)])) == isAllowed)
+        #expect(!robot(["2.1": state]).allows(.clean([])))
     }
 
     @Test(arguments: [
@@ -79,8 +94,8 @@ struct VacuumStateTests {
         (13, [.start, .locate]), (2, [.start, .dock, .locate]), (4, [.start, .dock, .locate])
     ] as [(Int, [VacuumCommand])])
     func onlyUsefulCommandsAreAllowed(state: Int, commands: [VacuumCommand]) {
-        #expect(VacuumCommand.allCases.filter(robot(["2.1": state]).allows) == commands)
-        #expect(VacuumCommand.allCases.filter(robot(["2.1": state], isOnline: false).allows).isEmpty)
+        #expect(Self.simple.filter(robot(["2.1": state]).allows) == commands)
+        #expect(Self.simple.filter(robot(["2.1": state], isOnline: false).allows).isEmpty)
     }
 
     @Test func commandsShowTheirExpectedResult() {
@@ -88,6 +103,7 @@ struct VacuumStateTests {
         let cleaning = docked.applying(.start)
         #expect(cleaning.activity == .cleaning)
         #expect(cleaning[.cleanedArea] == 0)
+        #expect(docked.applying(.clean([VacuumRoomTask(room: 1)])) == cleaning)
         #expect(cleaning.applying(.pause).activity == .paused)
         #expect(cleaning.applying(.dock).activity == .returning)
         #expect(docked.applying(.locate) == docked)

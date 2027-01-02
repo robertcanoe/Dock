@@ -92,6 +92,14 @@ private struct DemoSmartHome: SmartHomeServing {
 /// El robot obedece sin salir del iPhone y, si se le manda a la base, tarda un poco en llegar.
 private actor DemoVacuums: VacuumServing {
     private var listing = DemoData.vacuumListing()
+    /// Habitaciones de la última orden, si ha habido alguna.
+    private var rooms: Set<VacuumMap.Room.ID>?
+
+    init() {
+        #if DEBUG
+        if !VacuumMapMonitor.launchSelection.isEmpty { listing.state[.state] = 13 }
+        #endif
+    }
 
     func signIn(with credentials: DreameCredentials) {}
 
@@ -100,8 +108,21 @@ private actor DemoVacuums: VacuumServing {
         return [listing]
     }
 
+    func map(of robot: VacuumState) async throws -> VacuumMap {
+        try await Task.sleep(for: .seconds(0.5))
+        var map = try VacuumMapDecoder.map(from: DemoData.vacuumMap)
+        if let rooms {
+            map.activeRooms = rooms
+            map.path = []
+        }
+        if [.docked, .charging].contains(listing.state.activity) || rooms != nil { map.robot = map.base }
+        return map
+    }
+
     func send(_ command: VacuumCommand, to robot: VacuumState) {
         listing.state = robot.applying(command)
+        if case .clean(let tasks) = command { rooms = Set(tasks.map(\.room)) }
+        if command == .start, robot.activity != .paused { rooms = [] }
         guard command == .dock else { return }
         Task {
             try? await Task.sleep(for: .seconds(8))

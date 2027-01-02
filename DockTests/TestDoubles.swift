@@ -179,6 +179,8 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
     private var alwaysFails = false
     private var sendFailure: DreameError?
     private var received: [VacuumCommand] = []
+    private var mapAnswer: Result<VacuumMap, DreameError> = .failure(.noMap)
+    private var mapRequests = 0
 
     init(_ robots: [VacuumListing] = [], secrets: MemorySecrets = MemorySecrets()) {
         answers = [robots]
@@ -186,6 +188,9 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
     }
 
     var commands: [VacuumCommand] { lock.withLock { received } }
+    /// Veces que se ha pedido el mapa.
+    var mapCount: Int { lock.withLock { mapRequests } }
+    func answerMap(_ answer: Result<VacuumMap, DreameError>) { lock.withLock { mapAnswer = answer } }
     func answer(_ answers: [VacuumListing]...) { lock.withLock { self.answers = answers; readFailures = [] } }
     /// Falla siempre o solo la próxima vez.
     func failReading(with error: any Error, once: Bool = false) {
@@ -209,6 +214,13 @@ final class StubVacuums: VacuumServing, @unchecked Sendable {
             }
             return answers.count > 1 ? answers.removeFirst() : answers[0]
         }
+    }
+
+    func map(of robot: VacuumState) async throws -> VacuumMap {
+        try lock.withLock {
+            mapRequests += 1
+            return mapAnswer
+        }.get()
     }
 
     func send(_ command: VacuumCommand, to robot: VacuumState) async throws {

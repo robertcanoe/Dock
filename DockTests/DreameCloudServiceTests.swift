@@ -95,6 +95,106 @@ struct DreameCloudServiceTests {
         ]))
     }
 
+    // MARK: Mapa
+
+    /// Lo que se le pide al robot y lo que contesta: los datos del mapa, el nombre de un fichero o nada.
+    private func mapAnswer(_ outputs: [Int: String]) throws -> String {
+        let list = outputs.sorted { $0.key < $1.key }.map { JSONValue.object(["piid": .number(Double($0)), "value": .text($1)]) }
+        return #"{"code": 0, "data": {"result": {"code": 0, "out": \#(JSONValue.list(list).json)}}}"#
+    }
+
+    private static let link = #"{"code": 0, "data": "https://ficheros.ejemplo.com/mapa?firma=1"}"#
+
+    @Test func theMapIsAskedToTheRobot() async throws {
+        let http = StubHTTPClient(.failure(.offline), answers: [
+            ("sendCommand", try mapAnswer([1: "", 3: "ali/mapa.gz", 5: "1798900000000"])), ("getDownloadUrl", Self.link),
+            ("ficheros.ejemplo.com", DemoData.vacuumMap)
+        ])
+        let map = try await DreameCloudService(http: http, secrets: secrets()).map(of: robot)
+        #expect(map.rooms.count == 7)
+
+        #expect(http.requestedURLs.map(\.lastPathComponent) == ["sendCommand", "getDownloadUrl", "mapa"])
+        func body(_ index: Int) throws -> JSONValue {
+            try JSONDecoder().decode(JSONValue.self, from: #require(http.requests[index].body))
+        }
+        let question = try body(0)["data"]?["params"]
+        #expect(question?["siid"]?.integer == 6)
+        #expect(question?["aiid"]?.integer == 1)
+        #expect(question?["in"]?.list?.first?["piid"]?.integer == 2)
+        #expect(question?["in"]?.list?.first?["value"]?["frame_type"]?.text == "I")
+        #expect(try body(1) == .object([
+            "did": .text("790160690"), "model": .text("dreame.vacuum.r2492a"), "filename": .text("ali/mapa.gz"), "region": .text("eu")
+        ]))
+        // A quien guarda los ficheros no se le enseña la sesión.
+        #expect(http.requests[2].headers.isEmpty)
+    }
+
+    @Test func aSmallMapComesInTheAnswer() async throws {
+        let http = StubHTTPClient(.failure(.offline), answers: [("sendCommand", try mapAnswer([1: DemoData.vacuumMap]))])
+        #expect(try await DreameCloudService(http: http, secrets: secrets()).map(of: robot).rooms.count == 7)
+        #expect(http.requests.count == 1)
+    }
+
+    /// Dormido o sin wifi, el robot no contesta, pero el último mapa sigue en la nube.
+    @Test(arguments: [#""ali/mapa.gz""#, #""[\"ali/mapa.gz\"]""#, #"["ali/mapa.gz"]"#])
+    func withoutTheRobotTheLastMapIsUsed(name: String) async throws {
+        let http = StubHTTPClient(.failure(.offline), answers: [
+            ("sendCommand", #"{"code": 80001, "msg": "timeout"}"#), ("getDownloadUrl", Self.link),
+            ("iotstatus/props", #"{"code": 0, "data": [{"key": "6.1"}, {"key": "6.3", "value": \#(name)}]}"#),
+            ("ficheros.ejemplo.com", DemoData.vacuumMap)
+        ])
+        #expect(try await DreameCloudService(http: http, secrets: secrets()).map(of: robot).rooms.count == 7)
+    }
+
+    /// Algunos robots usan un solo campo: con un 0 delante va el mapa y con un 1, el nombre del fichero.
+    @Test(arguments: [13: "0,\(DemoData.vacuumMap)", 14: "1,ali/mapa.gz"])
+    func olderAnswersAreUnderstood(number: Int, value: String) async throws {
+        let http = StubHTTPClient(.failure(.offline), answers: [
+            ("sendCommand", try mapAnswer([13: value])), ("getDownloadUrl", Self.link), ("ficheros.ejemplo.com", DemoData.vacuumMap)
+        ])
+        #expect(try await DreameCloudService(http: http, secrets: secrets()).map(of: robot).rooms.count == 7)
+        #expect(http.requests.count == (number == 13 ? 1 : 3))
+    }
+
+    @Test func roomsCanComeFromTheListOfSavedMaps() async throws {
+        let small = MapFile(rows: ["1111", "1111", "1111", "1111"], identifier: 3), house = MapFile(identifier: 7)
+        let list = JSONValue.object([
+            "curr_id": .number(7), "mapstr": .list(try [small, house].map { .object(["map": .text(try $0.text), "angle": .text("90")]) })
+        ])
+        let location = #"{\"object_name\":\"ali/lista.json\",\"md5\":\"x\"}"#
+        let http = StubHTTPClient(.failure(.offline), answers: [
+            ("sendCommand", try mapAnswer([1: MapFile(rows: ["..", ".."]).text])), ("getDownloadUrl", Self.link),
+            ("iotstatus/props", #"{"code": 0, "data": [{"key": "6.8", "value": "\#(location)"}]}"#),
+            ("ficheros.ejemplo.com", list.json)
+        ])
+        let map = try await DreameCloudService(http: http, secrets: secrets()).map(of: robot)
+        #expect(map.rooms.count == 2)
+        #expect(map.height > map.width, "Girado, es más alto que ancho")
+    }
+
+    @Test func aFileThatCannotBeDownloadedSaysWhy() async throws {
+        let http = StubHTTPClient(.failure(.http(403)), answers: [
+            ("sendCommand", try mapAnswer([3: "ali/mapa.gz,clave"])), ("getDownloadUrl", Self.link)
+        ])
+        let service = DreameCloudService(http: http, secrets: secrets())
+        await #expect(throws: DreameError.unreadableMap(reason: "no se puede bajar, el servidor ha respondido con un error (403)")) {
+            try await service.map(of: robot)
+        }
+    }
+
+    @Test(arguments: [
+        ([5: "1798900000000"], DreameError.unreadableMap(reason: "el robot no lo ha mandado (5)")),
+        ([1: "esto no es"], .unreadableMap(reason: "ha llegado algo que Dock no entiende (10)")),
+        ([1: "\(DemoData.vacuumMap),clave"], .unreadableMap(reason: "está cifrado de una forma que Dock no conoce"))
+    ] as [([Int: String], DreameError)])
+    func aMapThatCannotBeReadIsExplained(outputs: [Int: String], error: DreameError) async throws {
+        let http = StubHTTPClient(.failure(.offline), answers: [
+            ("sendCommand", try mapAnswer(outputs)), ("iotstatus/props", #"{"code": 0, "data": []}"#)
+        ])
+        let service = DreameCloudService(http: http, secrets: secrets())
+        await #expect(throws: error) { try await service.map(of: robot) }
+    }
+
     @Test(arguments: [
         (#"{"code": 80001, "success": false, "msg": "timeout"}"#, 200, DreameError.unconfirmed),
         (#"{"code": 80001, "msg": "timeout"}"#, 504, .unconfirmed),
