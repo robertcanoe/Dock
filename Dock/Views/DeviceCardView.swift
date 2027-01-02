@@ -60,6 +60,8 @@ struct DeviceRowView: View {
                     .lineLimit(1)
                 DeviceStatusLine(status: device.status(issue: issue))
             }
+            // Como en la tarjeta, VoiceOver lee primero de qué dispositivo se trata.
+            .accessibilitySortPriority(1)
         } trailing: {
             if let battery = device.battery { BatteryReading(battery: battery) }
         }
