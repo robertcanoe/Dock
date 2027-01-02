@@ -42,13 +42,14 @@ Ninguno sale a internet. Los de `DockTests` usan Swift Testing y los de `DockUIT
 | Datos guardados | Que las bibliotecas de versiones anteriores se siguen abriendo |
 | Pantallas | Cada una con los datos de ejemplo, en claro y en oscuro, y con letra grande |
 | Plataforma | Que existen todos los símbolos, imágenes y páginas enlazadas, los permisos y el llavero |
-| Toques (`DockUITests`) | Que las tarjetas se arrastran, se abren y enseñan su menú, y que las ventanas no se cierran solas |
+| Toques (`DockUITests`) | Que las tarjetas se cambian de sitio, se abren y enseñan su menú, que se limpia solo la habitación elegida y que las ventanas no se cierran solas |
 
 ## Integración continua
 
 | Trabajo | Cuándo | Qué hace |
 | --- | --- | --- |
-| Tests | En cada *push* | Ejecuta los tests con Xcode 26 y con Xcode 27 |
+| Tests | En cada *push* | Ejecuta `DockTests` con Xcode 26 y con Xcode 27 |
+| Tests con toques | En cada *push* | Ejecuta `DockUITests` en el iOS más reciente |
 | Release para iPhone | En cada *push* | Comprueba la versión y los enlaces de la documentación, compila sin firmar y empaqueta `Dock.ipa` |
 | Publicar Dock.ipa | En `main`, si lo anterior pasa | Publica la versión, si su número es nuevo |
 | Capturas | En `feature/**` y `claude/**`, si cambia la app | Captura cada pantalla en claro, en oscuro y con letra grande |

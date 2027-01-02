@@ -23,7 +23,7 @@ Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de
 
 Los botones de la cabecera, de izquierda a derecha: ajustes, comprobar todo, cambiar entre cuadrícula y lista, y añadir un dispositivo. Para comprobar todo también puedes deslizar hacia abajo.
 
-**Para cambiarlos de sitio**, mantén pulsada una tarjeta y arrástrala donde la quieras, como los iconos del iPhone. Las demás se van apartando. Vale en cuadrícula, en lista y con cualquier filtro, y el orden se guarda.
+**Para cambiarlos de sitio**, mantén pulsada una tarjeta hasta que se levante y llévala donde la quieras, como los iconos del iPhone. Las demás se van apartando y, si te acercas a un borde, la página corre sola. Vale en cuadrícula, en lista y con cualquier filtro, y el orden se guarda.
 
 ### Qué dice cada tarjeta
 
@@ -42,7 +42,7 @@ Los botones de la cabecera, de izquierda a derecha: ajustes, comprobar todo, cam
 
 - **La batería**, en el iPhone y en el reloj. Si la lectura tiene más de una hora, al lado pone de cuándo es. Un «≈» quiere decir que iOS solo ha dado la redondeada. La del robot va en la línea de estado.
 - **La línea de estado** resume lo importante: «Al día · 27.3.1», «Actualización disponible», «Encendida», «22 °C · Frío», «Limpiando · 84 %», «Conectada · 28 ms», «Online · 14 ms» u «Offline».
-- **Los tres puntos** abren las acciones rápidas, sin entrar en la ficha: encender o apagar, las órdenes del robot, **Ya tengo la…**, comprobar ahora, editar, cómo se conecta con Starlink y, en los ordenadores con dos direcciones, cuál se prueba primero. Es el mismo menú que sale al mantener pulsada la tarjeta.
+- **Los tres puntos** abren las acciones rápidas, sin entrar en la ficha: encender o apagar, las órdenes del robot, **Ya tengo la…**, comprobar ahora, editar, cómo se conecta con Starlink y, en los ordenadores con dos direcciones, cuál se prueba primero.
 
 ## Las fichas
 

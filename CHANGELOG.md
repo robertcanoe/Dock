@@ -8,15 +8,17 @@ Cada versión lleva tres números, como **1.5.0**:
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
 
-## 1.7.0 · 2 de enero de 2027
+## 1.8.0 · 2 de enero de 2027
 
 Nuevo:
 
-- **Ordena tus dispositivos a tu gusto.** Mantén pulsada una tarjeta y arrástrala donde la quieras, en cuadrícula, en lista y con cualquier filtro. El orden se guarda.
+- **El mapa de tu casa en la ficha del robot.** Toca una habitación y limpia solo esa, o varias, o elige **Todo**. Ves la base, el robot y por dónde va pasando. Cada habitación se limpia con la potencia, el agua y las pasadas que le tengas puestas en Dreamehome. En la [guía del robot](https://github.com/robertcanoe/Dock/blob/main/docs/dreame.md#limpiar-con-el-mapa) está todo.
+- **Ordena tus dispositivos a tu gusto.** Mantén pulsada una tarjeta y llévala donde la quieras, como los iconos del iPhone. Vale en cuadrícula, en lista y con cualquier filtro, y el orden se guarda.
 - **RDP en los ordenadores**, además de SSH, VNC y web. El botón abre el escritorio en Windows App, la app gratuita de Microsoft, y vale para Windows y para Ubuntu. Se activa al editar el ordenador. En la [guía](https://github.com/robertcanoe/Dock/blob/main/docs/guia.md#ordenadores) está qué hay que activar en cada sistema.
 
 Mejoras:
 
+- Los tres puntos con las acciones de cada dispositivo están también en la vista de lista. Ya no salen al mantener pulsada la tarjeta, que ahora la cambia de sitio.
 - Si no tienes ninguna app para SSH, VNC o RDP, Dock te ofrece una en la App Store.
 - Si Tailscale no contesta, la ficha del ordenador lo dice y te recuerda que mires si está conectado en el iPhone.
 

@@ -256,7 +256,7 @@ Las dos vías hacen las mismas preguntas y entienden las mismas respuestas. Todo
 
 - **Tema.** `DockTheme` tiene los colores y las medidas, y `glassCard` y `glassControl`, las superficies. Los controles flotantes usan el Liquid Glass del sistema desde iOS 26 y material translúcido en los anteriores.
 - **Navegación.** `Navigator` guarda la pestaña, la hoja abierta, el filtro y la búsqueda, para que cualquier pantalla pueda cambiarlas.
-- **Orden.** El de la biblioteca es el de la lista que se guarda. `reorderable(_:among:dragged:)` usa el arrastre del sistema, que convive con el menú de mantener pulsado, y mueve el dispositivo en cuanto pasa por encima de otro.
+- **Orden.** El de la biblioteca es el de la lista que se guarda. El arrastre del sistema no llega a empezar en un botón que también tiene menú, así que `ReorderingArea` pone el suyo: una pulsación larga en la página que se desplaza, que levanta la tarjeta y la hace correr cerca de los bordes. `DeviceReordering` decide qué hueco le toca.
 - **Imágenes.** `DeviceArtwork` elige la de cada dispositivo según su modelo y su estado: la bombilla se enciende, el aire abre la lama el timbre y el robot cambian el piloto, y la antena pierde su haz de luz. Son renders propios, hechos con lo que hay en [`Art`](../Art/README.md).
 - **Gráficas.** Las hace Swift Charts. Los dos colores de `DockTheme` para las series están comprobados para que se distingan con daltonismo, en claro y en oscuro.
 - **Letra grande.** Las filas usan `AdaptiveRow`, que baja el texto a su propia línea con los tamaños de accesibilidad.
