@@ -113,7 +113,7 @@ private struct RemoteAccessButtons: View {
                 isPresented: Binding { unsupportedService != nil } set: { if !$0 { unsupportedService = nil } },
                 presenting: unsupportedService?.client
             ) { client in
-                if let store = URL(string: "https://apps.apple.com/app/\(client.storeID)") {
+                if let store = URL(string: "https://apps.apple.com/app/id\(String(client.storeID))") {
                     Button("Ver \(client.name)") { openURL(store) }
                 }
                 Button("Ahora no", role: .cancel) {}
@@ -160,11 +160,11 @@ private struct RemoteAccessButtons: View {
 
 private extension RemoteService.Kind {
     /// App gratuita que abre estos enlaces, por si no hay ninguna instalada. Los de la web los abre siempre Safari.
-    var client: (name: String, storeID: String)? {
+    var client: (name: String, storeID: Int)? {
         switch self {
-        case .ssh: ("Termius", "id549039908")
-        case .vnc: ("RealVNC Viewer", "id352019548")
-        case .rdp: ("Windows App", "id714464092")
+        case .ssh: ("Termius", 549_039_908)
+        case .vnc: ("RealVNC Viewer", 352_019_548)
+        case .rdp: ("Windows App", 714_464_092)
         case .web: nil
         }
     }

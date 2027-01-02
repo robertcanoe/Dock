@@ -37,6 +37,7 @@ jobs:
 
       # Con la firma local del simulador, porque sin firma no hay llavero que probar.
       - name: Compilar
+        id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing \
@@ -55,6 +56,7 @@ jobs:
 
       # Manejan el simulador como una persona y alguna vez se les escapa un toque: se repite la que falle.
       - name: Ejecutar DockUITests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild test-without-building \
