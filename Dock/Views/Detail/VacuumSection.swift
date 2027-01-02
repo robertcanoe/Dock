@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Estado y controles de un robot aspirador. El mapa y las habitaciones se dejan para la app de Dreamehome.
+/// Mapa, controles y estado de un robot aspirador.
 struct VacuumSection: View {
     let deviceID: Device.ID
     let robot: VacuumState
+
+    @State private var monitor = VacuumMapMonitor()
 
     var body: some View {
         if !robot.isOnline {
@@ -13,8 +15,9 @@ struct VacuumSection: View {
         } else if robot.activity == .error {
             IssueBanner(message: "Se ha parado. En la app de Dreamehome verás por qué.", tint: DockTheme.danger)
         }
+        VacuumMapSection(deviceID: deviceID, robot: robot, monitor: monitor)
+        ControlsSection(deviceID: deviceID, robot: robot, startsFromTheMap: monitor.map != nil)
         StatusSection(robot: robot)
-        ControlsSection(deviceID: deviceID, robot: robot)
     }
 }
 
@@ -87,13 +90,18 @@ private struct MetricTile: View {
 private struct ControlsSection: View {
     let deviceID: Device.ID
     let robot: VacuumState
+    /// El mapa ya tiene su botón para empezar. Aquí otro que limpia toda la casa se pulsaría sin querer.
+    let startsFromTheMap: Bool
 
     @Environment(DevicesViewModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// Los cuatro en una fila, para tenerlos a mano sin deslizar. Con letra grande, de dos en dos.
+    /// Todos en una fila, para tenerlos a mano sin deslizar. Con letra grande, de dos en dos.
     private var rows: [[VacuumCommand]] {
-        dynamicTypeSize.isAccessibilitySize ? [[.start, .pause], [.dock, .locate]] : [[.start, .pause, .dock, .locate]]
+        let canStart = !startsFromTheMap || robot.activity == .paused
+        let commands: [VacuumCommand] = (canStart ? [.start] : []) + [.pause, .dock, .locate]
+        guard dynamicTypeSize.isAccessibilitySize else { return [commands] }
+        return stride(from: 0, to: commands.count, by: 2).map { Array(commands[$0..<min($0 + 2, commands.count)]) }
     }
 
     var body: some View {
@@ -154,12 +162,10 @@ private struct CommandButton: View {
 }
 
 extension VacuumState {
-    /// Hay una limpieza a medias, aunque esté en pausa.
-    var isCleaningUnderway: Bool { activity == .cleaning || activity == .paused }
-
     func title(of command: VacuumCommand) -> String {
         switch command {
         case .start: activity == .paused ? "Reanudar" : "Limpiar"
+        case .clean: "Limpiar"
         case .pause: "Pausar"
         case .dock: "Volver a la base"
         case .locate: "Localizar"
@@ -170,7 +176,7 @@ extension VacuumState {
 extension VacuumCommand {
     var symbolName: String {
         switch self {
-        case .start: "play.fill"
+        case .start, .clean: "play.fill"
         case .pause: "pause.fill"
         case .dock: "house.fill"
         case .locate: "speaker.wave.2.fill"

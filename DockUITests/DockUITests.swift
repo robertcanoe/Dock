@@ -86,6 +86,22 @@ final class DockUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Editar"].waitForExistence(timeout: 10))
     }
 
+    // MARK: Mapa del robot
+
+    /// Se toca una habitación en el mapa y se limpia solo esa.
+    @MainActor
+    func testOnlyOneRoomIsCleaned() {
+        let app = launch("-demoMode", "YES", "-screen", "detail.vacuum", "-rooms", "1")
+        // El salón viene ya elegido: se cambia por el baño.
+        let bathroom = app.buttons["Baño"]
+        XCTAssertTrue(bathroom.waitForExistence(timeout: 30))
+        app.buttons["Salón"].tap()
+        XCTAssertTrue(app.buttons["Toca una habitación"].waitForExistence(timeout: 5))
+        bathroom.tap()
+        app.buttons["Limpiar Baño"].tap()
+        XCTAssertTrue(app.staticTexts["Limpiando: Baño"].waitForExistence(timeout: 10))
+    }
+
     // MARK: Ventanas
 
     /// La ventana para entrar en Starlink se cerraba sola al instante.

@@ -112,6 +112,34 @@ struct ScreenTests {
         render(VacuumSection(deviceID: device.id, robot: robot))
     }
 
+    /// Eligiendo habitaciones, limpiando unas y toda la casa, y un mapa que aún no tiene ninguna.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark], textSizes)
+    func mapsInAnyState(style: UIUserInterfaceStyle, textSize: DynamicTypeSize) async throws {
+        let device = DemoData.vacuum()
+        let cloud = StubVacuums()
+        let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([device]), vacuums: cloud))
+        for activity in [13, 1, 3] {
+            var robot = try #require(device.vacuum)
+            robot.values = ["2.1": activity]
+            let monitor = VacuumMapMonitor()
+            let section = VacuumMapSection(deviceID: device.id, robot: robot, monitor: monitor).environment(model)
+            render(section, style: style, textSize: textSize)
+            await monitor.refresh(device.id, in: model)
+            #expect(monitor.issue != nil)
+            render(section, style: style, textSize: textSize)
+
+            let house = try VacuumMapDecoder.map(from: DemoData.vacuumMap)
+            let empty = VacuumMap(width: 4, height: 9, cells: Array(repeating: VacuumMap.floor, count: 36), rooms: [])
+            for map in [house, empty] {
+                cloud.answerMap(.success(map))
+                await monitor.refresh(device.id, in: model)
+                render(section, style: style, textSize: textSize)
+            }
+            monitor.toggle(3)
+        }
+        cloud.answerMap(.failure(.noMap))
+    }
+
     /// Conectada, tapada, sin servicio, perdida y sin haberla visto nunca, por las dos vías.
     @Test(arguments: [StarlinkRoute.local, .remote], textSizes)
     func dishesInAnyState(route: StarlinkRoute, textSize: DynamicTypeSize) throws {

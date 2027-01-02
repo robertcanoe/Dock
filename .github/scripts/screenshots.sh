@@ -58,6 +58,8 @@ capture() {
   case "$1" in
     list) arguments=(-screen library -libraryLayout list) ;;
     first-run) arguments=(-screen library -demoMode NO) ;;
+    # El baño de la casa inventada.
+    detail.vacuum-rooms) arguments=(-screen detail.vacuum -rooms 3) ;;
     # Ajustes no cabe entero: se baja hasta la sección que interesa.
     settings.starlink) arguments=(-screen settings -row starlink) ;;
     first-run-settings.starlink) arguments=(-screen settings -row starlink -demoMode NO) ;;
@@ -83,13 +85,13 @@ xcrun simctl spawn "$device" defaults write com.apple.Preferences DidShowContinu
 for style in $styles; do
   screens="library list home home.99 nearby updates search settings settings.starlink add
     detail.iPhone detail.iPad detail.corosWatch detail.computer
-    detail.light detail.airConditioner detail.doorbell detail.vacuum
+    detail.light detail.airConditioner detail.doorbell detail.vacuum detail.vacuum-rooms
     detail.starlink detail.starlink.42 detail.starlink.99
     first-run first-run-home first-run-nearby first-run-settings first-run-settings.starlink"
   if [ "$style" = large-text ]; then
     xcrun simctl ui "$device" appearance light
     xcrun simctl ui "$device" content_size accessibility-large
-    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner detail.vacuum
+    screens="library home nearby updates settings detail.corosWatch detail.light detail.airConditioner detail.vacuum detail.vacuum-rooms
       detail.starlink detail.starlink.42"
   else
     xcrun simctl ui "$device" appearance "$style"

@@ -27,7 +27,7 @@ struct QuickActionsSection: View {
                 QuickActionButton(title: "Abrir Dreamehome", systemImage: "arrow.up.forward.app") {
                     open(app: "dreamehome://", storeID: "id1564419343")
                 }
-                Text("En Dreamehome tienes el mapa y la limpieza por habitaciones.")
+                Text("En Dreamehome puedes cambiar el mapa, los ajustes de cada habitación y los horarios.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
