@@ -256,7 +256,7 @@ private final class CannedServer: @unchecked Sendable {
         listener = try NWListener(using: .tcp, on: .any)
         listener.newConnectionHandler = { [weak self] connection in
             connection.start(queue: .global())
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, _, _ in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, _, _ in
                 self?.note(String(decoding: data ?? Data(), as: UTF8.self))
                 connection.send(content: Data(answer.utf8), completion: .contentProcessed { _ in connection.cancel() })
             }

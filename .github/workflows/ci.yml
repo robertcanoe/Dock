@@ -66,8 +66,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Elegir simulador de iPhone
-        run: echo "SIMULATOR_ID=$(.github/scripts/pick-simulator.py)" >> "$GITHUB_ENV"
+      # Se va encendiendo mientras se compila: recién encendido tarda tanto en contestar que los tests no llegan a empezar.
+      - name: Elegir y encender simulador de iPhone
+        run: |
+          id=$(.github/scripts/pick-simulator.py)
+          echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
 
       - name: Compilar
         run: |
@@ -81,11 +85,16 @@ jobs:
       - name: Ejecutar DockUITests
         run: |
           set -o pipefail
-          xcodebuild test-without-building \
-            -project Dock.xcodeproj -scheme Dock -only-testing:DockUITests \
-            -destination "id=$SIMULATOR_ID" \
-            -retry-tests-on-failure -test-iterations 2 \
-            -derivedDataPath "$DERIVED_DATA" | tee test.log
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          touch_tests() {
+            xcodebuild test-without-building \
+              -project Dock.xcodeproj -scheme Dock -only-testing:DockUITests \
+              -destination "id=$SIMULATOR_ID" \
+              -retry-tests-on-failure -test-iterations 2 \
+              -derivedDataPath "$DERIVED_DATA" | tee test.log
+          }
+          # Otra oportunidad solo si el simulador no ha dejado ni empezar.
+          touch_tests || { grep -q "failed to initialize for UI testing" test.log && touch_tests; }
 
       - name: Anotar errores y avisos
         if: always()
