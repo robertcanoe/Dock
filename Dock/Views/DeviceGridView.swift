@@ -14,6 +14,8 @@ struct DeviceGridView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
+    /// El que se está arrastrando para cambiarlo de sitio.
+    @State private var dragged: Device.ID?
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -38,6 +40,7 @@ struct DeviceGridView: View {
                             )
                         }
                     }
+                    .reorderingArea(dragged: $dragged)
                 case .list:
                     LazyVStack(spacing: 10) {
                         items {
@@ -46,6 +49,7 @@ struct DeviceGridView: View {
                             )
                         }
                     }
+                    .reorderingArea(dragged: $dragged)
                 }
             }
             .padding(.horizontal, DockTheme.margin)
@@ -97,9 +101,10 @@ struct DeviceGridView: View {
         [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 280 : 135), spacing: DockTheme.spacing)]
     }
 
-    /// Un botón por dispositivo, que abre su ficha.
+    /// Un botón por dispositivo, que abre su ficha y se puede arrastrar para cambiarlo de sitio.
     private func items(@ViewBuilder label: @escaping (Device) -> some View) -> some View {
-        ForEach(devices) { device in
+        let visible = devices
+        return ForEach(visible) { device in
             Button {
                 navigator.sheet = .detail(device.id)
             } label: {
@@ -107,9 +112,11 @@ struct DeviceGridView: View {
             }
             .buttonStyle(PressableStyle())
             .contentShape(
-                .contextMenuPreview, RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous)
+                [.contextMenuPreview, .dragPreview],
+                RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous)
             )
             .contextMenu { DeviceMenuItems(device: device) }
+            .reorderable(device, among: visible, dragged: $dragged)
             .deviceMenu(for: device)
         }
     }

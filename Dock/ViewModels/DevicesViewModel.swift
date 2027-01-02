@@ -161,6 +161,17 @@ final class DevicesViewModel {
         persist()
     }
 
+    /// Pone un dispositivo en el sitio de otro, como los iconos de la pantalla de inicio.
+    func move(_ id: Device.ID, to target: Device.ID) {
+        guard id != target, let from = devices.firstIndex(where: { $0.id == id }),
+              let to = devices.firstIndex(where: { $0.id == target })
+        else { return }
+        var reordered = devices
+        reordered.insert(reordered.remove(at: from), at: to)
+        devices = reordered
+        persist()
+    }
+
     /// Da por instalada la última versión publicada.
     func markAsUpdated(_ id: Device.ID) {
         edit(id) { $0.installedVersion = $0.confirmableVersion ?? $0.installedVersion }

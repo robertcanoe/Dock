@@ -267,6 +267,34 @@ struct DevicesViewModelTests {
         #expect(saved?.installedVersion == "27.2")
     }
 
+    @Test func aDeviceTakesThePlaceOfAnother() {
+        let store = MemoryDeviceStore(["a", "b", "c", "d"].map { Device(type: .iPad, name: $0) })
+        let model = DevicesViewModel(services: .stub(store: store))
+        func names() -> String { model.devices.map(\.name).joined() }
+        func move(_ name: String, to target: String) throws {
+            let id = try #require(model.devices.first { $0.name == name }?.id)
+            model.move(id, to: try #require(model.devices.first { $0.name == target }?.id))
+        }
+        #expect(throws: Never.self) {
+            try move("a", to: "c")
+            #expect(names() == "bcad")
+            try move("d", to: "b")
+            #expect(names() == "dbca")
+            try move("b", to: "c")
+            #expect(names() == "dcba")
+            try move("c", to: "c")
+            #expect(names() == "dcba")
+        }
+        model.move(UUID(), to: model.devices[0].id)
+        #expect(names() == "dcba")
+        // Al volver a abrir la app sigue igual, y editar uno no lo cambia de sitio.
+        #expect(store.load()?.map(\.name).joined() == "dcba")
+        var edited = model.devices[1]
+        edited.name = "C"
+        model.save(edited)
+        #expect(names() == "dCba")
+    }
+
     @Test func removedDevicesDisappearFromTheStore() {
         let store = MemoryDeviceStore([DemoData.iPhone(), DemoData.iPad(), DemoData.watch(), DemoData.computer()])
         let model = DevicesViewModel(services: .stub(store: store))
