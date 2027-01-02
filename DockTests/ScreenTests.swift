@@ -112,32 +112,40 @@ struct ScreenTests {
         render(VacuumSection(deviceID: device.id, robot: robot))
     }
 
-    /// Eligiendo habitaciones, limpiando unas y toda la casa, y un mapa que aún no tiene ninguna.
+    /// En su base, limpiando y en pausa: sin el mapa todavía, sin poder leerlo, con él y con uno que aún no tiene habitaciones.
     @Test(arguments: [UIUserInterfaceStyle.light, .dark], textSizes)
     func mapsInAnyState(style: UIUserInterfaceStyle, textSize: DynamicTypeSize) async throws {
         let device = DemoData.vacuum()
         let cloud = StubVacuums()
         let model = DevicesViewModel(services: .stub(store: MemoryDeviceStore([device]), vacuums: cloud))
+        let house = try VacuumMapDecoder.map(from: DemoData.vacuumMap)
+        let empty = VacuumMap(width: 4, height: 9, cells: Array(repeating: VacuumMap.floor, count: 36), rooms: [])
         for activity in [13, 1, 3] {
             var robot = try #require(device.vacuum)
             robot.values = ["2.1": activity]
-            let monitor = VacuumMapMonitor()
-            let section = VacuumMapSection(deviceID: device.id, robot: robot, monitor: monitor).environment(model)
-            render(section, style: style, textSize: textSize)
-            await monitor.refresh(device.id, in: model)
-            #expect(monitor.issue != nil)
-            render(section, style: style, textSize: textSize)
-
-            let house = try VacuumMapDecoder.map(from: DemoData.vacuumMap)
-            let empty = VacuumMap(width: 4, height: 9, cells: Array(repeating: VacuumMap.floor, count: 36), rooms: [])
-            for map in [house, empty] {
-                cloud.answerMap(.success(map))
-                await monitor.refresh(device.id, in: model)
+            func show(_ monitor: VacuumMapMonitor) {
+                let section = VacuumMapSection(deviceID: device.id, robot: robot, monitor: monitor).environment(model)
                 render(section, style: style, textSize: textSize)
             }
-            monitor.toggle(3)
+            show(VacuumMapMonitor())
+
+            // La ficha pide el mapa al abrirse, así que aquí se pide antes de enseñarla.
+            let missing = VacuumMapMonitor()
+            cloud.answerMap(.failure(.noMap))
+            await missing.refresh(device.id, in: model)
+            #expect(missing.issue != nil)
+            show(missing)
+
+            for map in [house, empty] {
+                let monitor = VacuumMapMonitor()
+                cloud.answerMap(.success(map))
+                await monitor.refresh(device.id, in: model)
+                #expect(monitor.map == map)
+                show(monitor)
+                monitor.toggle(3)
+                show(monitor)
+            }
         }
-        cloud.answerMap(.failure(.noMap))
     }
 
     /// Conectada, tapada, sin servicio, perdida y sin haberla visto nunca, por las dos vías.

@@ -19,13 +19,17 @@ struct VacuumMapView: View {
             ZStack(alignment: .topLeading) {
                 FloorPlan(map: map, highlighted: highlighted).equatable()
                 route(scale: scale)
-                if let base = map.base { BaseMarker().position(point(base, scale)) }
-                if let robot = map.robot {
-                    RobotMarker().position(point(robot, scale)).animation(.smooth(duration: 1), value: map.robot)
-                }
                 ForEach(map.rooms) { room in
                     label(for: room, maxWidth: max(44, room.width * scale)).position(point(room.center, scale))
                 }
+                // Encima de los nombres, pero sin quitarles los toques.
+                Group {
+                    if let base = map.base { BaseMarker().position(point(base, scale)) }
+                    if let robot = map.robot {
+                        RobotMarker().position(point(robot, scale)).animation(.smooth(duration: 1), value: map.robot)
+                    }
+                }
+                .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .onTapGesture { location in
@@ -161,8 +165,11 @@ private struct FloorPlan: View, Equatable {
         let floors: [UInt32] = isDark ? [0x93792B, 0x2D6E98, 0x4A63A8, 0x54843F] : [0xF8DC7C, 0xB5E0FC, 0xA9C3F5, 0xB5D68C]
         var palette = Array(repeating: Self.bytes(0, opacity: 0), count: 256)
         for room in map.rooms {
-            let isFaded = !highlighted.isEmpty && !highlighted.contains(room.id)
-            palette[room.id] = Self.bytes(floors[room.color % floors.count], opacity: isFaded ? 0.35 : 1)
+            palette[room.id] = if highlighted.contains(room.id) {
+                Self.bytes(isDark ? 0x2C63D6 : 0x7FB2FF, opacity: 1)
+            } else {
+                Self.bytes(floors[room.color % floors.count], opacity: highlighted.isEmpty ? 1 : 0.35)
+            }
         }
         palette[Int(VacuumMap.floor)] = Self.bytes(isDark ? 0x5A6070 : 0xD9DCE3, opacity: 0.8)
         palette[Int(VacuumMap.wall)] = Self.bytes(isDark ? 0xC3C8D4 : 0x85888F, opacity: 0.9)

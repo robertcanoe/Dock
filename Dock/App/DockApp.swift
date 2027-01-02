@@ -12,18 +12,9 @@ struct DockApp: App {
         BackgroundCheck.register()
     }
 
-    @ViewBuilder
-    private var screen: some View {
-        #if DEBUG
-        if UserDefaults.standard.bool(forKey: "dragLab") { DragLab() } else { MainTabView() }
-        #else
-        MainTabView()
-        #endif
-    }
-
     var body: some Scene {
         WindowGroup {
-            screen
+            MainTabView()
                 .environment(model)
                 .environment(navigator)
                 .preferredColorScheme(appearance.colorScheme)
