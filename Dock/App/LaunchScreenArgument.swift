@@ -30,6 +30,11 @@ extension UnitPoint {
     static var launchScroll: UnitPoint { UnitPoint(x: 0.5, y: UserDefaults.standard.double(forKey: "scroll")) }
 }
 
+extension StarlinkSignInPage {
+    /// Otra dirección en la que entrar, con el argumento `-signInAddress`: las pruebas no salen a internet.
+    static var launchAddress: String? { UserDefaults.standard.string(forKey: "signInAddress") }
+}
+
 extension ScrollViewProxy {
     /// Baja un formulario hasta la fila que diga el argumento `-row`.
     @MainActor

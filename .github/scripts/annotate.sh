@@ -17,7 +17,7 @@ for log in "$@"; do
   grep -E '^(error|xcodebuild: error|ld: |Undefined symbol)' "$log" | sort -u | head -10 |
     while IFS= read -r line; do echo "::error::$line"; done
 
-  grep -E 'recorded an issue|Expectation failed|Test run with|Fatal error|\*\* .* FAILED \*\*' "$log" | sort -u | head -30 |
+  grep -E "recorded an issue|Expectation failed|Test run with|Test Case .* failed|Fatal error|\*\* .* FAILED \*\*" "$log" | sort -u | head -30 |
     while IFS= read -r line; do
       case "$line" in
         *passed*) echo "::notice::$line" ;;

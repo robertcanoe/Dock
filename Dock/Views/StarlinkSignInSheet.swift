@@ -7,6 +7,13 @@ struct StarlinkSignInSheet: View {
     @Environment(DevicesViewModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
+    private static var address: String {
+        #if DEBUG
+        if let address = StarlinkSignInPage.launchAddress { return address }
+        #endif
+        return "https://www.starlink.com/account"
+    }
+
     /// Se crea al abrir la hoja: un navegador pesa demasiado para hacer uno cada vez que se redibuja lo de detrás.
     @State private var page: StarlinkSignInPage?
     @State private var signIn = StarlinkSignIn()
@@ -40,7 +47,7 @@ struct StarlinkSignInSheet: View {
         // Al deslizar por la página es fácil cerrarla sin querer a medio entrar.
         .interactiveDismissDisabled()
         .task {
-            guard let page = StarlinkSignInPage(address: "https://www.starlink.com/account") else { return }
+            guard let page = StarlinkSignInPage(address: Self.address) else { return }
             self.page = page
             await signIn.run(in: model) { await page.session() }
             if !Task.isCancelled { dismiss() }

@@ -14,11 +14,19 @@
 			remoteGlobalIDString = 783938E873F0A44AC05ED03D;
 			remoteInfo = Dock;
 		};
+		C41E5A7B90D24F6E8A3B1C01 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 512875E0038DDDDD5999EA8F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 783938E873F0A44AC05ED03D;
+			remoteInfo = Dock;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		826A8A950B4A6728EC68EFD1 /* Dock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dock.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B900FED1F8D3FADD176DDD4 /* DockTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C41E5A7B90D24F6E8A3B1C02 /* DockUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -45,6 +53,11 @@
 			path = DockTests;
 			sourceTree = "<group>";
 		};
+		C41E5A7B90D24F6E8A3B1C03 /* DockUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DockUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +75,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C41E5A7B90D24F6E8A3B1C04 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -70,6 +90,7 @@
 			children = (
 				6682B65AF80880F1306D2728 /* Dock */,
 				BB3660AED59CD2CAD96810A6 /* DockTests */,
+				C41E5A7B90D24F6E8A3B1C03 /* DockUITests */,
 				2E991E33A23F7353D14FBE9E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -79,6 +100,7 @@
 			children = (
 				826A8A950B4A6728EC68EFD1 /* Dock.app */,
 				2B900FED1F8D3FADD176DDD4 /* DockTests.xctest */,
+				C41E5A7B90D24F6E8A3B1C02 /* DockUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -131,6 +153,29 @@
 			productReference = 2B900FED1F8D3FADD176DDD4 /* DockTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C41E5A7B90D24F6E8A3B1C05 /* DockUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C41E5A7B90D24F6E8A3B1C0B /* Build configuration list for PBXNativeTarget "DockUITests" */;
+			buildPhases = (
+				C41E5A7B90D24F6E8A3B1C07 /* Sources */,
+				C41E5A7B90D24F6E8A3B1C04 /* Frameworks */,
+				C41E5A7B90D24F6E8A3B1C06 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C41E5A7B90D24F6E8A3B1C08 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C41E5A7B90D24F6E8A3B1C03 /* DockUITests */,
+			);
+			name = DockUITests;
+			packageProductDependencies = (
+			);
+			productName = DockUITests;
+			productReference = C41E5A7B90D24F6E8A3B1C02 /* DockUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -145,6 +190,10 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					D1054DDE211725EBB4E002E9 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 783938E873F0A44AC05ED03D;
+					};
+					C41E5A7B90D24F6E8A3B1C05 = {
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = 783938E873F0A44AC05ED03D;
 					};
@@ -166,6 +215,7 @@
 			targets = (
 				783938E873F0A44AC05ED03D /* Dock */,
 				D1054DDE211725EBB4E002E9 /* DockTests */,
+				C41E5A7B90D24F6E8A3B1C05 /* DockUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -179,6 +229,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0462E64832F59402D2B7CD2D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C41E5A7B90D24F6E8A3B1C06 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -202,6 +259,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C41E5A7B90D24F6E8A3B1C07 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -209,6 +273,11 @@
 			isa = PBXTargetDependency;
 			target = 783938E873F0A44AC05ED03D /* Dock */;
 			targetProxy = AA6FE49EE77EBE04D492E72E /* PBXContainerItemProxy */;
+		};
+		C41E5A7B90D24F6E8A3B1C08 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 783938E873F0A44AC05ED03D /* Dock */;
+			targetProxy = C41E5A7B90D24F6E8A3B1C01 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -440,6 +509,44 @@
 			};
 			name = Release;
 		};
+		C41E5A7B90D24F6E8A3B1C09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.robertcanoe.DockUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Dock;
+			};
+			name = Debug;
+		};
+		C41E5A7B90D24F6E8A3B1C0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.robertcanoe.DockUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Dock;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -466,6 +573,15 @@
 			buildConfigurations = (
 				1101F4D5AB3A625CE47CB727 /* Debug */,
 				9574F71FF819B45101F366BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C41E5A7B90D24F6E8A3B1C0B /* Build configuration list for PBXNativeTarget "DockUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C41E5A7B90D24F6E8A3B1C09 /* Debug */,
+				C41E5A7B90D24F6E8A3B1C0A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -49,13 +49,23 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test-without-building \
-            -project Dock.xcodeproj -scheme Dock \
+            -project Dock.xcodeproj -scheme Dock -only-testing:DockTests \
             -destination "id=$SIMULATOR_ID" \
             -derivedDataPath "$DERIVED_DATA" | tee test.log
 
+      # Manejan el simulador como una persona y alguna vez se les escapa un toque: se repite la que falle.
+      - name: Ejecutar DockUITests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Dock.xcodeproj -scheme Dock -only-testing:DockUITests \
+            -destination "id=$SIMULATOR_ID" \
+            -retry-tests-on-failure -test-iterations 3 \
+            -derivedDataPath "$DERIVED_DATA" | tee ui-test.log
+
       - name: Anotar errores y avisos
         if: always()
-        run: .github/scripts/annotate.sh build.log test.log
+        run: .github/scripts/annotate.sh build.log test.log ui-test.log
 
   device-build:
     name: Release para iPhone
