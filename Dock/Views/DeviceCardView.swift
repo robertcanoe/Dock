@@ -46,6 +46,8 @@ struct DeviceRowView: View {
     let device: Device
     var issue: String?
     var connection: DeviceConnection?
+    /// Deja sitio para el botón de tres puntos.
+    var hasMenu = false
 
     var body: some View {
         AdaptiveRow {
@@ -63,7 +65,10 @@ struct DeviceRowView: View {
             // Como en la tarjeta, VoiceOver lee primero de qué dispositivo se trata.
             .accessibilitySortPriority(1)
         } trailing: {
-            if let battery = device.battery { BatteryReading(battery: battery) }
+            HStack(spacing: 12) {
+                if let battery = device.battery { BatteryReading(battery: battery) }
+                if hasMenu { DeviceMenuSlot() }
+            }
         }
         .glassCard(padding: 14)
         .contentShape(RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous))
@@ -77,6 +82,7 @@ struct DeviceMenuSlot: View {
         DeviceMenuIcon()
             .hidden()
             .anchorPreference(key: Position.self, value: .center) { $0 }
+            .keepsItsTouches()
     }
 
     struct Position: PreferenceKey {
@@ -122,8 +128,8 @@ private struct DeviceMenu: View {
     }
 }
 
-/// Acciones de un dispositivo, para el botón de tres puntos y el menú contextual.
-struct DeviceMenuItems: View {
+/// Acciones de un dispositivo, para el botón de tres puntos.
+private struct DeviceMenuItems: View {
     let device: Device
 
     @Environment(DevicesViewModel.self) private var model

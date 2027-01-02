@@ -14,8 +14,8 @@ struct DeviceGridView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
-    /// El que se está arrastrando para cambiarlo de sitio.
-    @State private var dragged: Device.ID?
+    /// La tarjeta que se está cambiando de sitio.
+    @State private var reordering = DeviceReordering()
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -33,23 +33,11 @@ struct DeviceGridView: View {
                 }
                 switch layout {
                 case .grid:
-                    LazyVGrid(columns: columns, spacing: DockTheme.spacing) {
-                        items {
-                            DeviceCardView(
-                                device: $0, issue: model.issues[$0.id], connection: model.connection(of: $0)
-                            )
-                        }
-                    }
-                    .reorderingArea(dragged: $dragged)
+                    LazyVGrid(columns: columns, spacing: DockTheme.spacing) { items(label: card(for:)) }
+                        .reorderingArea(devices, with: reordering, card: card(for:))
                 case .list:
-                    LazyVStack(spacing: 10) {
-                        items {
-                            DeviceRowView(
-                                device: $0, issue: model.issues[$0.id], connection: model.connection(of: $0)
-                            )
-                        }
-                    }
-                    .reorderingArea(dragged: $dragged)
+                    LazyVStack(spacing: 10) { items(label: row(for:)) }
+                        .reorderingArea(devices, with: reordering, card: row(for:))
                 }
             }
             .padding(.horizontal, DockTheme.margin)
@@ -101,23 +89,29 @@ struct DeviceGridView: View {
         [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 280 : 135), spacing: DockTheme.spacing)]
     }
 
-    /// Un botón por dispositivo, que abre su ficha y se puede arrastrar para cambiarlo de sitio.
-    private func items(@ViewBuilder label: @escaping (Device) -> some View) -> some View {
+    private func card(for device: Device) -> DeviceCardView {
+        DeviceCardView(device: device, issue: model.issues[device.id], connection: model.connection(of: device))
+    }
+
+    private func row(for device: Device) -> DeviceRowView {
+        DeviceRowView(
+            device: device, issue: model.issues[device.id], connection: model.connection(of: device), hasMenu: true
+        )
+    }
+
+    /// Un botón por dispositivo, que abre su ficha. Si se mantiene pulsado, se cambia de sitio.
+    private func items(label: @escaping (Device) -> some View) -> some View {
         let visible = devices
         return ForEach(visible) { device in
             Button {
-                navigator.sheet = .detail(device.id)
+                // Al soltar una tarjeta que se ha movido, no se abre.
+                if reordering.dragged == nil { navigator.sheet = .detail(device.id) }
             } label: {
                 label(device)
             }
             .buttonStyle(PressableStyle())
-            .contentShape(
-                [.contextMenuPreview, .dragPreview],
-                RoundedRectangle(cornerRadius: DockTheme.cardRadius, style: .continuous)
-            )
-            .contextMenu { DeviceMenuItems(device: device) }
-            .reorderable(device, among: visible, dragged: $dragged)
             .deviceMenu(for: device)
+            .reorderable(device, among: visible, with: reordering)
         }
     }
 }

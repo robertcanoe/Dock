@@ -15,18 +15,82 @@ final class DockUITests: XCTestCase {
         return app
     }
 
+    // MARK: Cambiar de sitio
+
+    @MainActor
+    func testDraggingACardChangesItsPlace() {
+        let app = launch("-demoMode", "YES", "-libraryLayout", "grid")
+        let phone = app.card("Mi iPhone"), pad = app.card("Mi iPad"), watch = app.card("COROS Watch")
+        XCTAssertTrue(watch.waitForExistence(timeout: 30))
+        let places = [phone, pad, watch].map(\.frame.origin)
+
+        phone.drag(onto: watch)
+        // Los de en medio se corren un sitio.
+        XCTAssertTrue(phone.settles(at: places[2]), "El iPhone está en \(phone.frame) y no en \(places[2])")
+        XCTAssertTrue(pad.settles(at: places[0]), "El iPad está en \(pad.frame) y no en \(places[0])")
+        XCTAssertTrue(watch.settles(at: places[1]), "El reloj está en \(watch.frame) y no en \(places[1])")
+
+        // También con un filtro puesto, aunque no se vean todos.
+        app.buttons["Casa"].tap()
+        let light = app.card("Luz Habitación"), air = app.card("Aire Salón")
+        XCTAssertTrue(air.waitForExistence(timeout: 10))
+        let first = light.frame.origin
+        air.drag(onto: light)
+        XCTAssertTrue(air.settles(at: first), "El aire está en \(air.frame) y no en \(first)")
+    }
+
+    /// Con la biblioteca de verdad y en lista: se cierra la app, se abre otra vez y sigue igual.
+    @MainActor
+    func testTheOrderIsKept() {
+        let app = launch("-demoMode", "NO", "-libraryLayout", "list")
+        let phone = app.card("Mi iPhone"), watch = app.card("COROS PACE 3")
+        XCTAssertTrue(watch.waitForExistence(timeout: 30))
+        // Si se repite la prueba, el orden ya viene cambiado de la vez anterior.
+        let wasFirst = phone.frame.minY < watch.frame.minY
+        let place = watch.frame.origin
+
+        phone.drag(onto: watch)
+        XCTAssertTrue(phone.settles(at: place), "El iPhone está en \(phone.frame) y no en \(place)")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(watch.waitForExistence(timeout: 30))
+        XCTAssertEqual(phone.frame.minY < watch.frame.minY, !wasFirst)
+    }
+
+    /// Con muchos dispositivos no caben todos: al acercarse al borde, la lista tiene que correr sola.
+    @MainActor
+    func testDraggingToTheEdgeScrolls() {
+        let app = launch("-demoMode", "YES", "-libraryLayout", "grid")
+        let phone = app.card("Mi iPhone"), watch = app.card("COROS Watch")
+        XCTAssertTrue(watch.waitForExistence(timeout: 30))
+        let before = watch.frame.minY
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.97))
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            .press(forDuration: 1, thenDragTo: edge, withVelocity: .slow, thenHoldForDuration: 4)
+        let after = watch.exists ? watch.frame.minY : -.infinity
+        XCTAssertLessThan(after, before - 150, "La biblioteca no se ha movido: el reloj estaba en \(before)")
+    }
+
+    /// Mantener pulsada una tarjeta sin moverla no hace nada más: ni la abre ni la cambia de sitio.
     @MainActor
     func testACardStillOpensAndShowsItsMenu() {
-        let app = launch("-demoMode", "YES", "-libraryLayout", "grid")
-        let watch = app.card("COROS Watch")
-        XCTAssertTrue(watch.waitForExistence(timeout: 30))
-        watch.press(forDuration: 1.2)
-        let check = app.buttons["Comprobar ahora"]
-        XCTAssertTrue(check.waitForExistence(timeout: 10))
-        check.tap()
+        for layout in ["grid", "list"] {
+            let app = launch("-demoMode", "YES", "-libraryLayout", layout)
+            let watch = app.card("COROS Watch")
+            XCTAssertTrue(watch.waitForExistence(timeout: 30))
+            let place = watch.frame.origin
+            watch.press(forDuration: 1)
+            XCTAssertTrue(watch.settles(at: place))
+            XCTAssertFalse(app.buttons["Editar"].exists)
 
-        watch.tap()
-        XCTAssertTrue(app.buttons["Editar"].waitForExistence(timeout: 10))
+            app.buttons["Opciones de COROS Watch"].tap()
+            XCTAssertTrue(app.buttons["Comprobar ahora"].waitForExistence(timeout: 10))
+            app.buttons["Comprobar ahora"].tap()
+
+            watch.tap()
+            XCTAssertTrue(app.buttons["Editar"].waitForExistence(timeout: 10))
+        }
     }
 
     // MARK: Mapa del robot
