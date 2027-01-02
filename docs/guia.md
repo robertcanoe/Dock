@@ -23,6 +23,8 @@ Todo lo que se ve en Dock, pantalla por pantalla. Las capturas usan los datos de
 
 Los botones de la cabecera, de izquierda a derecha: ajustes, comprobar todo, cambiar entre cuadrícula y lista, y añadir un dispositivo. Para comprobar todo también puedes deslizar hacia abajo.
 
+**Para cambiarlos de sitio**, mantén pulsada una tarjeta y arrástrala donde la quieras, como los iconos del iPhone. Las demás se van apartando. Vale en cuadrícula, en lista y con cualquier filtro, y el orden se guarda.
+
 ### Qué dice cada tarjeta
 
 - **El punto** indica si el dispositivo está conectado. Verde es que sí y rojo, que ha perdido la conexión o que tiene un problema:
@@ -86,7 +88,17 @@ Dock conoce los PACE 4 Pro, PACE 4, PACE Pro, PACE 3, PACE 2, APEX 4, APEX 2 Pro
 Un Mac, un PC con Windows o Linux, o una Raspberry Pi. Puede tener dos direcciones, la de **Tailscale** y la **local**, y tú eliges cuál se prueba primero; la otra queda de respaldo.
 
 - Dock dice si responde, por qué ruta y en cuántos milisegundos.
-- Cada servicio activado (**SSH**, **VNC** o **web**) tiene un botón que abre la app que tengas instalada para ese tipo de enlace, y dice si su puerto está disponible. Los puertos se pueden cambiar al editar.
+- Cada servicio activado (**SSH**, **VNC**, **RDP** o **web**) tiene un botón que lo abre en su app y dice si su puerto está disponible. Si no tienes ninguna que sirva, Dock te ofrece una gratuita.
+- Los servicios y sus puertos se eligen al añadir el ordenador o al editarlo.
+
+| Servicio | Para qué | App | Qué activar en el ordenador |
+| --- | --- | --- | --- |
+| SSH | Terminal | [Termius](https://apps.apple.com/app/id549039908) u otra | En un Mac, **Sesión remota**. En Ubuntu, `sudo apt install openssh-server` |
+| VNC | Ver y manejar un Mac | [RealVNC Viewer](https://apps.apple.com/app/id352019548) u otra | **Compartir pantalla** |
+| RDP | Ver y manejar Windows o Ubuntu | [Windows App](https://apps.apple.com/app/id714464092) | **Escritorio remoto**, en los ajustes de sistema. En Windows, solo en las ediciones Pro |
+| Web | El panel de un router, un NAS… | Safari | — |
+
+Con **Tailscale** llegas al ordenador también desde fuera de casa. Tiene que estar conectado en los dos sitios, en el ordenador y en el iPhone; si no contesta, la ficha te lo recuerda. Y el ordenador tiene que estar despierto: en suspensión no responde.
 
 ### Luces
 
@@ -207,7 +219,7 @@ Sin internet se enseña lo último que se sabía, con un aviso arriba.
 | :---: | :---: | :---: |
 | <img src="capturas/library-large-text.webp" width="230" alt="La biblioteca con letra grande, en una sola columna"> | <img src="capturas/home-large-text.webp" width="230" alt="Los aparatos de casa con letra grande"> | <img src="capturas/detail.light-large-text.webp" width="230" alt="La ficha de una luz con letra grande"> |
 
-Dock respeta el tamaño de letra de iOS: con los más grandes, las tarjetas pasan a una columna y las filas se reordenan. Con VoiceOver, cada tarjeta se lee empezando por su nombre, y el punto y la batería tienen descripción.
+Dock respeta el tamaño de letra de iOS: con los más grandes, las tarjetas pasan a una columna y las filas se reordenan. Con VoiceOver, cada tarjeta se lee empezando por su nombre, y el punto y la batería tienen descripción. Para cambiarla de sitio están las acciones **Mover antes** y **Mover después**.
 
 ## Lo que Dock no puede hacer
 

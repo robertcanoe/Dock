@@ -58,12 +58,13 @@ Dock/
 ├── Views/        Pantallas, fichas (Detail), componentes y tema
 └── Resources/    Icono, imágenes de los dispositivos y fondo
 DockTests/        Tests con Swift Testing
+DockUITests/      Toques y gestos en el simulador, con XCTest
 Art/              Escenas 3D y programas que generan las imágenes
 docs/             Esta documentación
 .github/          Integración continua y publicación
 ```
 
-El proyecto usa carpetas sincronizadas de Xcode: un fichero nuevo dentro de `Dock/` o `DockTests/` entra en su target sin tocar `project.pbxproj`.
+El proyecto usa carpetas sincronizadas de Xcode: un fichero nuevo dentro de `Dock/`, `DockTests/` o `DockUITests/` entra en su target sin tocar `project.pbxproj`.
 
 ## Modelo de datos
 
@@ -141,7 +142,9 @@ Vive en el actor principal y es el único que cambia la biblioteca. Hay una sola
 
 ## Ordenadores
 
-`NetworkCheckService` abre una conexión TCP con `NWConnection` a cada puerto configurado, por orden de prioridad de las rutas, y se queda con la primera que responde. Que un puerto rechace la conexión también cuenta: el equipo está encendido.
+`NetworkCheckService` abre una conexión TCP con `NWConnection` a cada puerto configurado, por orden de prioridad de las rutas, y se queda con la primera que responde. Que un puerto rechace la conexión también cuenta: el equipo está encendido. No hay comprobaciones periódicas: se hace al abrir Dock o cuando se pide, así que en el registro de SSH queda una línea cada vez.
+
+Los accesos rápidos son enlaces que abre otra app. `ssh://` y `vnc://` llevan la dirección, pero el de [Windows App](https://learn.microsoft.com/windows-server/remote/remote-desktop-services/remote-desktop-uri) lleva los campos de un fichero `.rdp`: `rdp://full%20address=s%3Aequipo%3A3389`. Los dos puntos van codificados porque el ejemplo de Microsoft, que no lo hace, no es una dirección válida para `URL`.
 
 ## Smart Life
 
@@ -246,6 +249,7 @@ Las dos vías hacen las mismas preguntas y entienden las mismas respuestas. Todo
 
 - **Tema.** `DockTheme` tiene los colores y las medidas, y `glassCard` y `glassControl`, las superficies. Los controles flotantes usan el Liquid Glass del sistema desde iOS 26 y material translúcido en los anteriores.
 - **Navegación.** `Navigator` guarda la pestaña, la hoja abierta, el filtro y la búsqueda, para que cualquier pantalla pueda cambiarlas.
+- **Orden.** El de la biblioteca es el de la lista que se guarda. `reorderable(_:among:dragged:)` usa el arrastre del sistema, que convive con el menú de mantener pulsado, y mueve el dispositivo en cuanto pasa por encima de otro.
 - **Imágenes.** `DeviceArtwork` elige la de cada dispositivo según su modelo y su estado: la bombilla se enciende, el aire abre la lama el timbre y el robot cambian el piloto, y la antena pierde su haz de luz. Son renders propios, hechos con lo que hay en [`Art`](../Art/README.md).
 - **Gráficas.** Las hace Swift Charts. Los dos colores de `DockTheme` para las series están comprobados para que se distingan con daltonismo, en claro y en oscuro.
 - **Letra grande.** Las filas usan `AdaptiveRow`, que baja el texto a su propia línea con los tamaños de accesibilidad.
@@ -257,6 +261,7 @@ Cada fallo tiene un mensaje listo para enseñar, en `ServiceError`, `SmartHomeEr
 ## Decisiones que conviene conocer
 
 - **Los campos nuevos de los tipos que se guardan son opcionales.** Si no, quien actualice perdería su biblioteca. Hay tests con ficheros de versiones anteriores que lo comprueban.
+- **Una hoja no puede colgar de una `Section`.** SwiftUI repite en cada fila lo que se le pone a una sección, así que la hoja se intenta abrir varias veces y se cierra sola. Va en la pantalla entera, y `DockUITests` comprueba que se queda abierta.
 - **La tarea en segundo plano se registra a mano.** Con el modificador `.backgroundTask` de SwiftUI, la app pierde su color de acento en iOS 26.
 - **La batería exacta sale de un dato que Apple no documenta.** Desde iOS 17, `UIDevice` la da redondeada de 5 en 5. `SystemBatteryLevel` lee la que publica el sistema y solo la acepta si cuadra con la redondeada. Si un día falla, vuelve la redondeada, con «≈».
 - **Ni la clave de Tuya ni las sesiones de Dreamehome y Starlink entran en las copias de seguridad** (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`). Al restaurar en otro iPhone hay que volver a entrar.

@@ -15,7 +15,7 @@ Una app para iPhone que reúne en un solo sitio la batería y las actualizacione
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138)
 ![Sin dependencias](https://img.shields.io/badge/dependencias-0-38B28A)
 
-Versión actual: **1.6.2** · [Descargar](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa) · [Novedades](CHANGELOG.md) · [Documentación](docs/README.md)
+Versión actual: **1.7.0** · [Descargar](https://github.com/robertcanoe/Dock/releases/latest/download/Dock.ipa) · [Novedades](CHANGELOG.md) · [Documentación](docs/README.md)
 
 ## Qué hace
 
@@ -24,14 +24,14 @@ Versión actual: **1.6.2** · [Descargar](https://github.com/robertcanoe/Dock/re
 | **iPhone** | Batería exacta, versión de iOS y si hay una nueva | Nada: se pone al día solo |
 | **iPad** | Si hay una versión nueva de iPadOS para tu modelo | Darla por instalada de un toque |
 | **Reloj COROS** | Batería por Bluetooth y firmware nuevo, según las notas oficiales | Vincularlo, y darlo por actualizado si no lo dice él |
-| **Mac, PC, Linux y Raspberry Pi** | Si responden, por qué ruta y con qué latencia | Abrir SSH, VNC o web, por Tailscale o la red local |
+| **Mac, PC, Linux y Raspberry Pi** | Si responden, por qué ruta y con qué latencia | Abrir SSH, VNC, RDP o web, por Tailscale o la red local |
 | **Luces** | Encendidas o apagadas, con su color | Encender, brillo y color |
 | **Aires acondicionados** | Temperatura y modo | Encender, temperatura y modo |
 | **Timbre y otros de Smart Life** | Si comunican con el wifi | Encender los que tengan interruptor |
 | **Robot aspirador Dreame** | Batería, qué está haciendo, área y tiempo | Limpiar, pausar, volver a la base y localizarlo |
 | **Antena de Starlink** | Si da internet, velocidad, latencia, cortes, mapa del cielo y qué hay en el wifi | Elegir si se le pregunta en casa, desde fuera o en automático |
 
-Además, te avisa cuando sale una versión nueva y marca en rojo lo que pierde la conexión.
+Además, te avisa cuando sale una versión nueva, marca en rojo lo que pierde la conexión y te deja ordenarlo todo a tu gusto.
 
 ## Empezar
 

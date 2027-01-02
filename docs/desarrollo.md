@@ -21,6 +21,7 @@ Con un Mac y **Xcode 26** o posterior, abre `Dock.xcodeproj` y pulsa **⌘R**. E
 | `-screen <pantalla>` | Abre una pantalla concreta, solo en *Debug*: `home`, `nearby`, `updates`, `search`, `settings`, `add` o `detail.<tipo>` |
 | `-scroll <0 a 1>`, `-row starlink` | Abre la biblioteca o una ficha por esa altura, o Ajustes por esa sección, solo en *Debug*. Lo usan las capturas de lo que no cabe entero |
 | `-libraryLayout list` | Abre la biblioteca en lista |
+| `-signInAddress <dirección>` | Cambia la página en la que se entra en Starlink, solo en *Debug*, para que los tests no salgan a internet |
 
 ## Tests
 
@@ -31,7 +32,7 @@ xcodebuild test -project Dock.xcodeproj -scheme Dock \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Usan Swift Testing y ninguno sale a internet.
+Ninguno sale a internet. Los de `DockTests` usan Swift Testing y los de `DockUITests`, que tocan la app en el simulador como lo haría una persona, XCTest.
 
 | Grupo | Qué comprueba |
 | --- | --- |
@@ -40,6 +41,7 @@ Usan Swift Testing y ninguno sale a internet.
 | Datos guardados | Que las bibliotecas de versiones anteriores se siguen abriendo |
 | Pantallas | Cada una con los datos de ejemplo, en claro y en oscuro, y con letra grande |
 | Plataforma | Que existen todos los símbolos, imágenes y páginas enlazadas, los permisos y el llavero |
+| Toques (`DockUITests`) | Que las tarjetas se arrastran, se abren y enseñan su menú, y que las ventanas no se cierran solas |
 
 ## Integración continua
 
@@ -56,7 +58,7 @@ Dock usa tres números, como **1.5.0**: principal, novedades y arreglos. El [his
 
 Para publicar una:
 
-1. Sube `MARKETING_VERSION` en el proyecto. Está en las cuatro configuraciones y tiene que ser la misma.
+1. Sube `MARKETING_VERSION` en el proyecto. Está en todas las configuraciones y tiene que ser la misma.
 2. Añade la versión al principio de `CHANGELOG.md`, con su fecha. Escríbelo para quien usa la app: es lo que saldrá como novedades.
 3. Cambia **Versión actual** en el `README.md`.
 4. Comprueba que todo coincide:

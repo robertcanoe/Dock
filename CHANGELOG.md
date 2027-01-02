@@ -8,6 +8,18 @@ Cada versión lleva tres números, como **1.5.0**:
 
 En Dock la ves en **Ajustes → Acerca de**, con el número de compilación entre paréntesis. Las anteriores a la 1.4.0 se publicaron con el número 1.0 y se distinguen por la compilación: aquí tienen ya el que les corresponde.
 
+## 1.7.0 · 2 de enero de 2027
+
+Nuevo:
+
+- **Ordena tus dispositivos a tu gusto.** Mantén pulsada una tarjeta y arrástrala donde la quieras, en cuadrícula, en lista y con cualquier filtro. El orden se guarda.
+- **RDP en los ordenadores**, además de SSH, VNC y web. El botón abre el escritorio en Windows App, la app gratuita de Microsoft, y vale para Windows y para Ubuntu. Se activa al editar el ordenador. En la [guía](https://github.com/robertcanoe/Dock/blob/main/docs/guia.md#ordenadores) está qué hay que activar en cada sistema.
+
+Mejoras:
+
+- Si no tienes ninguna app para SSH, VNC o RDP, Dock te ofrece una en la App Store.
+- Si Tailscale no contesta, la ficha del ordenador lo dice y te recuerda que mires si está conectado en el iPhone.
+
 ## 1.6.2 · 29 de diciembre de 2026
 
 Arreglos:
